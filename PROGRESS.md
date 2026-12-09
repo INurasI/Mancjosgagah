@@ -41,6 +41,19 @@
 - Этапы 1/2 остаются незавершёнными; перед повторным запуском владелец должен настроить
   Actions Secret `MEGA_LINK`.
 
+## 2026-12-09 — дополнительные fail-closed workflow-гейты
+
+- CI теперь запускается при изменении любого workflow; добавлены action schema validation,
+  YAML parsing и `bash -n` для всех встроенных shell-шагов.
+- Android build workflow принимает только успешный Recomp run того же репозитория,
+  ветки и commit, скачивает только report artifact и повторно проверяет manifest через
+  `recomp_stats.py`. Пока Runtime/Gradle/APK нет, job явно завершается ошибкой; сборка
+  не изображается успешной.
+- QA workflow больше не запускает пустой Android emulator job и не выдаёт ложный PASS;
+  он явно сообщает, что APK и тестовые сценарии ещё не реализованы.
+- Локальная проверка: 36/36 unit-тестов, `py_compile`, CLI, action-validator и YAML/shell
+  validation всех 4 workflow (19 `run`-шагов) прошли. Реальных игровых данных нет.
+
 ## Этапы 1–8
 
 1. Исследование ISO — pending.

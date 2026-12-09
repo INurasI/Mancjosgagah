@@ -1,51 +1,112 @@
-name: Build Android APK (arm64-v8a)
+name: Android build gate (blocked until Stage 3/8)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["android/**", "runtime/**", ".github/workflows/build-android.yml"]
+    inputs:
+      recomp_run_id:
+        description: "ID успешного Recompilation (PPU/SPU) run для этого же commit"
+        required: true
+        type: string
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
   build:
+    name: Проверка Stage 2 и блокировка незавершённой Android-сборки
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout проекта
+        uses: actions/checkout@v4
 
-      - name: Проверка гейта рекомпиляции
+      - name: Проверка источника Stage 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECOMP_RUN_ID: ${{ inputs.recomp_run_id }}
         run: |
-          if [ ! -f recomp-stats.json ]; then
-            echo "::warning::recomp-stats.json не найден — Android-сборка возможна только после Этапа 2."
-            echo "Запустите workflow 'Recompilation (PPU/SPU)' и скачайте артефакт recomp-results."
-          else
-            python3 -c 'import json,sys; d=json.load(open("recomp-stats.json")); sys.exit(0 if d.get("gate",{}).get("passed") else 1)' \
-              || { echo "::error::Гейт рекомпиляции не пройден (см. recomp-stats.json)"; exit 1; }
-          fi
+          case "$RECOMP_RUN_ID" in
+            ''|*[!0-9]*)
+              echo "::error::recomp_run_id должен быть числовым Actions run ID."
+              exit 2
+              ;;
+          esac
+          curl --fail --silent --show-error --retry 2 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$RECOMP_RUN_ID" \
+            --output "$RUNNER_TEMP/recomp-run.json"
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
 
-      - uses: actions/setup-java@v4
+          try:
+              run = json.loads(Path(os.environ["RUNNER_TEMP"], "recomp-run.json").read_text())
+          except (OSError, json.JSONDecodeError) as exc:
+              print(f"::error::Не удалось прочитать метаданные Stage 2 run: {exc}")
+              sys.exit(1)
+
+          expected_repo = os.environ["GITHUB_REPOSITORY"].lower()
+          if run.get("name") != "Recompilation (PPU/SPU)":
+              print("::error::Указанный run не является workflow Recompilation (PPU/SPU).")
+              sys.exit(1)
+          if run.get("status") != "completed" or run.get("conclusion") != "success":
+              print("::error::Stage 2 run не завершился успешно; Android-сборка заблокирована.")
+              sys.exit(1)
+          if run.get("head_branch") != os.environ["GITHUB_REF_NAME"]:
+              print("::error::Stage 2 run должен быть из текущей ветки.")
+              sys.exit(1)
+          if run.get("head_sha") != os.environ["GITHUB_SHA"]:
+              print("::error::Stage 2 manifest должен относиться к точному commit этой сборки.")
+              sys.exit(1)
+          if run.get("repository", {}).get("full_name", "").lower() != expected_repo:
+              print("::error::Stage 2 run принадлежит другому репозиторию.")
+              sys.exit(1)
+          if run.get("head_repository", {}).get("full_name", "").lower() != expected_repo:
+              print("::error::Stage 2 run из fork запрещён.")
+              sys.exit(1)
+          print(f"Источник Stage 2 проверен: run {run['id']}, commit {run['head_sha']}.")
+          PY
+
+      - name: Скачать только отчёт Stage 2
+        uses: actions/download-artifact@v4
         with:
-          distribution: temurin
-          java-version: "17"
+          name: ice-age3-analysis-${{ inputs.recomp_run_id }}
+          run-id: ${{ inputs.recomp_run_id }}
+          github-token: ${{ github.token }}
+          path: stage2-report
 
-      - uses: android-actions/setup-android@v3
-
-      - name: NDK + CMake + Ninja
+      - name: Повторно проверить фактический manifest строгим гейтом
         run: |
-          sdkmanager "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0"
+          python3 - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
 
-      - name: Сборка libmain.so (arm64-v8a)
-        run: |
-          # Каркас Этапа 3: после гейта рекомпиляции здесь будет CMake+Ninja
-          # с android.toolchain.cmake, -ffp-contract=off, PS3RECOMP_RSX_VULKAN=ON
-          # (ориентир: demons-souls-recomp/android/build_so.sh).
-          echo "TODO(Этап 3): CMake configure + ninja libmain.so"
-          ls android/ runtime/ || true
+          try:
+              stats = json.loads(Path("stage2-report/recomp-stats.json").read_text(encoding="utf-8"))
+          except (OSError, json.JSONDecodeError) as exc:
+              print(f"::error::В Stage 2 artifact отсутствует валидный recomp-stats.json: {exc}")
+              sys.exit(1)
+          if stats.get("gate", {}).get("passed") is not True:
+              print("::error::Сохранённый strict gate Stage 2 не пройден.")
+              sys.exit(1)
+          if stats.get("gate", {}).get("stage2_only") is not True:
+              print("::error::Отчёт не помечен как результат Stage 2.")
+              sys.exit(1)
+          if stats.get("manifest_present") is not True or stats.get("manifest_status") != "complete":
+              print("::error::В отчёте нет полного manifest фактического запуска.")
+              sys.exit(1)
+          PY
+          python3 tools/recomp_stats.py \
+            --dir stage2-report \
+            --out stage2-report/revalidated-recomp-stats.json
 
-      - name: Сборка APK
+      - name: Stage 3/8 ещё не реализованы — APK не создаётся
         run: |
-          echo "TODO(Этап 8): Gradle assembleRelease (arm64-v8a), проверка архитектуры и целостности APK"
-          ls android/ || true
+          echo "::error::В репозитории пока нет Android Runtime, рабочего Gradle-проекта и сборочных скриптов. Stage 2 report проверен, но сборка/APK не выполнялись."
+          exit 1

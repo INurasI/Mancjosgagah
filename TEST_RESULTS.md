@@ -15,7 +15,10 @@
 | ISO CLI на синтетическом ISO с неизвестным регионом | ✅ exit 1; Markdown/JSON сохранены с blocker |
 | YAML-разбор всех workflow (`yaml` 2.8.1) | ✅ PASS |
 | Проверка схемы GitHub Actions (`action-validator` 0.6.0) | ✅ PASS; glob-проверка путей не поддерживается этим валидатором |
-| `bash -n` для 18 встроенных shell-шагов всех workflow | ✅ PASS |
+| `bash -n` для 19 встроенных shell-шагов всех workflow | ✅ PASS |
+| CI trigger/schema validator coverage | ✅ path filter covers all `.github/workflows/**`; local action-validator + YAML and shell checks pass |
+| Android build/QA scaffolds | ✅ статически проверены; Build требует успешный Stage 2 run/artifact и повторный gate, затем явно FAIL до реализации Runtime/APK; QA явно FAIL без harness |
+| GitHub CI после этого hardening | ⏳ ожидает push этой версии; remote CI run `48253083466` относится к предыдущему commit |
 | GitHub Actions CI run `48253083466` на commit `8c3de71` | ✅ success, unit tests и CLI прошли; Node 20 deprecation warning для checkout@v4/setup-python@v5 |
 | GitHub Actions Recomp run `48253083315` | ⚠️ preflight получил пустой `MEGA_LINK`; остальные игровые шаги пропущены |
 | Artifact run `48253083315` | ✅ 1.8 KB metadata-only; ISO/SELF/PRX/code не скачивались и не загружались |

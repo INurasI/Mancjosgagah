@@ -1,25 +1,17 @@
-name: QA (Android Emulator)
+name: Android QA (blocked until Stage 3/8)
 
 on:
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 permissions:
   contents: read
 
 jobs:
   qa:
+    name: QA harness is not implemented
     runs-on: ubuntu-latest
-    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Подготовка эмулятора
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: arm64-v8a
-          script: |
-            echo "TODO(Этап 6 QA): установка APK, запуск, logcat, FPS/Frame Time, скриншоты"
-            adb devices || true
-            echo "Эмулятор не доказывает производительность на TECNO Spark Go 1 — нужны замеры на реальном устройстве."
+      - name: Отказать до появления APK и проверяемых сценариев
+        run: |
+          echo "::error::Android APK, игровой Runtime и QA-сценарии ещё не реализованы; эмуляторные и игровые тесты не выполнялись."
+          exit 1
