@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import traceback
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -115,6 +116,14 @@ def _safe_exception_details(exc: Exception) -> str:
         value = getattr(exc, attribute, None)
         if isinstance(value, int) and not isinstance(value, bool):
             details.append(f"{attribute}={value}")
+    frames = traceback.extract_tb(exc.__traceback__)
+    if frames:
+        frame = frames[-1]
+        function = frame.name if re.fullmatch(r"[A-Za-z0-9_<>]+", frame.name) else "unknown"
+        details.append(f"frame={Path(frame.filename).name}:{frame.lineno}:{function}")
+    attribute_name = getattr(exc, "name", None)
+    if isinstance(attribute_name, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", attribute_name):
+        details.append(f"attribute={attribute_name}")
     return ", ".join(details)
 
 
