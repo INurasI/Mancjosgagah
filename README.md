@@ -5,21 +5,23 @@
 Это **не** эмулятор PS3, не Winlator/Wine и не запуск оригинального ELF в эмуляторе.
 
 > Статус: **Этап 0 выполнен; Stage 1 прошёл в последнем real Actions run
-> `48334334330` (commit `b7ce99f`); строгий Stage 2 завершился FAIL**. EBOOT: 15 556 PPU
-> TODO, один failed PPU-модуль, 42 unresolved dependencies и 42 unresolved HLE handlers.
-> SPU inventory: 2/2 registered, `complete=True`. CI run `48334334159` успешен.
+> `48338786385` (commit `795a5d0`); строгий Stage 2 завершился FAIL**. EBOOT: 15 556 PPU
+> TODO, один failed PPU-модуль, 36 unresolved dependencies и 36 unresolved HLE handlers.
+> SPU inventory: 2/2 registered, `complete=True`. Инструментальный CI run `48338786136` успешен.
 >
-> Check-run опубликовал все 584 opcode-family buckets: 32 с подробной сводкой и ещё 552
-> компактными family/count записями. Вместе они покрывают `15556/15556` TODO. Отдельная
-> annotation содержит symbol candidates для всех 42 HLE imports, но кандидаты не означают
-> наличие или корректность handlers. Диагностика не содержит raw instruction words или
-> адресов. Capstone 5.0.7 распознал 108/15 556 TODO, но reference decode не доказывает PS3
-> PPU semantics. Строгий Stage 2 gate не ослаблялся; игровой PASS, Android APK, 60 FPS и
-> полная совместимость не заявляются.
+> Новый run подтверждает, что source-audited runtime inventory учёл шесть уже wired
+> context-aware HLE handlers: прежние 42 unresolved сократились до 36. Локальный pinned
+> source audit подтвердил 45 direct registration calls, шесть разрешённых реализаций,
+> 1 244 generated NIDs и объединённые 1 250 unique handlers. Strict gate не менялся;
+> remaining 36 и PPU TODO всё ещё блокируют Stage 2. Check-run `148427113473` вновь
+> подтвердил полные 584/584 opcode-family buckets и `15556/15556` TODO. Raw instruction
+> words и адреса в диагностике не публикуются. PPU semantics, игровой PASS, Android APK,
+> 60 FPS и полная совместимость не заявляются.
 >
-> Metadata-only artifact `ice-age3-analysis-48334334330` создан (26 092 bytes, ID
-> `16301955362`), но ZIP не скачивался. ISO, SELF, PRX и generated C/C++ не хранятся в Git.
-> MEGA link/key остаются только в GitHub Secret `MEGA_LINK`.
+> Metadata-only artifact `ice-age3-analysis-48338786385` создан (26 120 bytes, ID
+> `16303451322`); скачать ZIP не удалось (`EOF` на signed storage host), поэтому manifest
+> source counters непосредственно из него не прочитаны. ISO, SELF, PRX и generated C/C++
+> не хранятся в Git. MEGA link/key остаются только в GitHub Secret `MEGA_LINK`.
 
 ## Быстрый старт (для будущих AI-агентов и разработчиков)
 

@@ -2,12 +2,14 @@
 
 ## Scope and confidence
 
-This is a diagnostic mapping for the 42 unresolved `(library, NID)` pairs first
-reported by real Recomp run `48326840846`; latest run `48334334330` reconfirmed the
-same 42 pairs and published their candidate names. Names are **symbol candidates only**. A name match
+This is a diagnostic mapping for the 42 original `(library, NID)` pairs first
+reported by real Recomp run `48326840846`. Run `48334334330` still showed all 42
+unresolved; after the runtime-inventory correction, run `48338786385` reports 36
+remaining unresolved pairs. Six were already boot-wired context handlers, not new
+symbol-based implementations. Names are **symbol candidates only**. A name match
 does not prove that `ps3recomp` contains a handler, that a third-party emulator's
-implementation matches retail behavior, or that the import can be marked resolved.
-No HLE handler count or Stage 2 gate condition is changed by this data.
+implementation matches retail behavior, or that an import can be marked resolved.
+This symbol map itself does not change handler counts or Stage 2 gate conditions.
 
 `tools/hle_nid_symbols.json` stores the candidates and source provenance. Its loader
 recomputes every NID from the symbol name and pinned PS3 suffix; a bad or duplicate
@@ -125,10 +127,12 @@ count as resolved without correcting and testing its ABI/behavior:
   RPCS3 registration or a NID database entry is not a substitute for
   implementing and validating those behaviors.
 
-The latest real Recomp result is still run `48334334330`: 15,556 PPU TODO,
-42 unresolved dependencies/HLE imports, and strict Stage 2 FAIL. The six source
-registrations are a verified checker correction awaiting a new real run; do not
-claim their runtime inclusion changes the old run. Next investigate the
-remaining HLE imports and PPU instruction families from evidence-backed sources.
-Do not insert empty handlers, return fabricated `CELL_OK`, or treat symbol
-candidates as a Stage 2 pass.
+The latest real Recomp result is run `48338786385`: 15,556 PPU TODO, one failed
+PPU module, 36 unresolved dependencies/HLE imports, and strict Stage 2 FAIL. This
+run confirms that the six source-audited runtime registrations are now counted;
+they were already wired in the pinned template and were not new implementations.
+Artifact metadata is available, but downloading its ZIP returned `EOF`, so the
+manifest's source-specific counters were not directly inspected. Next investigate
+the remaining HLE imports and PPU instruction families from evidence-backed
+sources. Do not insert empty handlers, return fabricated `CELL_OK`, or treat
+symbol candidates as a Stage 2 pass.

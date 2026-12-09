@@ -1,16 +1,21 @@
 # TEST_RESULTS.md — результаты проверок
 
-## 2026-12-09 — audit of boot-wired runtime HLE registrations (local; real rerun pending)
+## 2026-12-09 — runtime HLE integration and fresh real Recomp (`48338786385`)
 
 | Проверка | Результат |
 |---|---|
-| `pytest tools/test_tools.py -q` без Capstone / с Capstone | ✅ 60/60 в обоих окружениях; включая runtime HLE parser, fail-closed и placeholder tests |
-| Pinned `ppu_sysprx_register` source audit | ✅ 45/45 direct context-registration calls parsed; 6 source-audited runtime handlers are template-wired and included; generic `crt_ok` registrations are excluded |
+| Полный local test suite с Capstone / без Capstone | ✅ 60/60 в обоих окружениях; включая runtime HLE parser, fail-closed и placeholder tests |
+| Pinned `ppu_sysprx_register` source audit | ✅ 45/45 direct context-registration calls parsed; 6 source-audited handlers are template-wired; generic `crt_ok` registrations excluded |
+| HLE inventory counts in pinned source | ✅ 1,244 generated NIDs + 6 audited runtime NIDs, no overlap; union 1,250 unique handlers (local source count) |
 | Synthetic join against the 42 curated imports | ✅ 6 classified `hle-handler`; 36 remain `unresolved`; synthetic only |
-| Python/workflow validation | ✅ `py_compile`, YAML, 20 shell blocks, embedded workflow Python, `git diff --check` passed; action-validator passed with known glob-path warning |
-| Real ISO/Recomp run after this change | ⏳ not run yet; latest actual run remains `48334334330` and still reports 42 unresolved imports until new Stage 2 execution |
+| GitHub CI run `48338786136` on commit `795a5d0` | ✅ tools tests, workflow validation and CLI passed |
+| Real Recomp run `48338786385` on commit `795a5d0` | ⚠️ ISO download, Stage 1 and SELF setup passed; strict Stage 2 FAIL: EBOOT `TODO=15556`, one failed PPU module, 36 unresolved PPU dependencies/HLE imports |
+| PPU/SPU evidence from check-run `148427113473` | ⚠️ `functions=34537/26860`, `missing=0`; SPU `candidates=2`, `registered=2`, `unsupported=0`, `complete=True` |
+| Full family/annotation evidence | ✅ 584/584 buckets, `grouped-TODO=15556`, `module-TODO=15556`, `ungrouped-TODO=0`; 18 annotations, max length 3487; 36 remaining candidate pairs in a 1,722-character annotation |
+| Workflow/Python validation | ✅ `py_compile`, YAML, 20 shell blocks, embedded workflow Python, `git diff --check`; action-validator passed with known glob-path warning |
+| Artifact metadata | ℹ️ `ice-age3-analysis-48338786385`, 26 120 bytes, ID `16303451322`; ZIP/log download returned `EOF` on signed storage host, so manifest source counters were not independently read |
 
-No PPU instruction semantics, TODO counts, or gate conditions were changed. The next real Recomp run must confirm the six runtime-source classifications; Android Runtime remains gated on Stage 2.
+The real Recomp confirms six previously uncounted wired runtime handlers by reducing unresolved imports from 42 to 36. PPU TODO, instruction semantics and strict Stage 2 gate did not change; Stage 2 remains FAIL and Android Runtime remains gated.
 
 ## 2026-12-09 — HLE symbol candidates and real Recomp run (`48334334330`)
 
@@ -28,7 +33,7 @@ No PPU instruction semantics, TODO counts, or gate conditions were changed. The 
 | Artifact metadata | ℹ️ `ice-age3-analysis-48334334330`, 26 092 bytes, ID `16301955362`; ZIP не скачивался |
 | Реальный PPU/SPU Stage 2 / Android / игровой запуск | ❌ Stage 2 FAIL; Runtime/APK и игровой PASS не подтверждены |
 
-Symbol candidates улучшают только идентификационные подсказки: unresolved import status и строгий gate не меняются, candidate name не доказывает HLE behavior. Последний run повторно подтвердил 15 556 PPU TODO и 42 HLE blockers.
+Symbol candidates улучшают только идентификационные подсказки: candidate name не доказывает HLE behavior. Run `48334334330` (предыдущий commit) повторно подтвердил 15 556 PPU TODO и 42 HLE blockers; следующий run после inventory integration снизил unresolved count до 36, но строгий gate всё ещё FAIL.
 
 ## 2026-12-09 — previous real Stage 1/2 run and full family coverage (`48326840846`)
 

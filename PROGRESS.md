@@ -125,13 +125,22 @@
 - Проверка pinned HLE library C source нашла только две прямые `cellL10n` definitions (`l10n_convert_str`, `l10n_get_converter`); их ABI/return contract расходится с RPCS3 registration signature. Отдельный обзор runtime registration был проведён ниже.
 - Local verification на этом этапе: **56/56 tests** с Capstone и **56/56** без него; все map hashes проверены. Новая рекомпиляция на том commit подтвердила blockers, но не уменьшила PPU TODO/HLE count. Strict gate не менялся.
 
-## 2026-12-09 — runtime HLE registration audit (code change; real run pending)
+## 2026-12-09 — runtime HLE registration audit (code change; before real rerun)
 
 - Подтверждено, что generated `ppu_hle_nids.cpp` inventory не включал `ps3_hle_register_ctx` entries из runtime `ppu_sysprx.cpp`, хотя pinned `templates/project/main.cpp` вызывает `ppu_sysprx_register()` и CMake компилирует этот source.
 - Новый `tools/hle_runtime_inventory.py` fail-closed проверяет все 45 прямых registrations в этой функции, точные name/NID/handler definitions для шести подтверждённых handlers и wiring в template. `recompile_game.py` объединяет только эти шесть NIDs с generated C table; generic `crt_ok` registrations не засчитываются.
 - Синтетический join с 42 известными library/NID pairs: 6 становятся зарегистрированными HLE handlers; остаются 36 unresolved (среди них два намеренно исключённых `_sys_process_*spawn` success-only stubs). Это не результат ISO run.
-- Unit tests для helper покрывают boot wiring, неполный parser и запрет placeholder resolution. Полный прогон: **60/60 tests** с Capstone и **60/60** без; YAML, 20 shell blocks, embedded workflow Python, `py_compile`, diff check прошли. Требуется новый real Recomp run; старый `48334334330` по-прежнему показывает 42 unresolved HLE imports и `TODO=15556`.
+- Unit tests для helper покрывают boot wiring, неполный parser и запрет placeholder resolution. Полный прогон перед Recomp: **60/60 tests** с Capstone и **60/60** без; YAML, 20 shell blocks, embedded workflow Python, `py_compile`, diff check прошли. На момент записи real rerun ещё ожидался; фактический результат — в следующем разделе.
 - PPU instruction semantics, TODO metrics и строгий Stage 2 gate не изменялись; Android Runtime не начат.
+
+## 2026-12-09 — fresh real Recomp after runtime HLE inventory integration
+
+- Коммит `795a5d035c8b5163c15f3d116cf9c05b9d73bc79` прошёл CI run `48338786136`. Реальный Recomp `48338786385` прошёл ISO download, Stage 1 и SELF setup; Stage 2 завершился FAIL на прежних PPU TODO и оставшихся imports.
+- Check-run `148427113473` подтвердил `functions=34537/26860`, `missing=0`, `failed_modules=1`, EBOOT `TODO=15556`, `36` unresolved dependency records / `36` missing HLE imports, SPU `2/2 registered`, `0 unsupported`, `complete=True`. Сравнение с предыдущими 42 показывает, что шесть context-aware runtime handlers теперь учитываются в resolver. Сам gate не менялся.
+- Check-run сохранил 584/584 opcode-family buckets: grouped/module TODO `15556/15556`, ungrouped `0`; 18 annotations. Unresolved annotation содержит 36 оставшихся library/NID pairs (1 722 символа); raw instruction words не выводились.
+- Local audit exact pinned sources: generated HLE table `1,244` NIDs; runtime parser `complete=True`, `45` direct context registrations, шесть audited allowlisted runtime handlers, сгенерированная+runtime union `1,250` unique NIDs (без пересечения). Это source inventory; ZIP artifact manifest недоступен для прямой сверки этих полей.
+- Artifact metadata `ice-age3-analysis-48338786385`: 26 120 bytes, ID `16303451322`. `gh run download` и `gh run view --log` получили `EOF` на signed storage/log host; использованы доступные GitHub check-run annotations. ISO/SELF/PRX/game-generated C/C++ не сохранялись в workspace.
+- Полный local suite: **60/60** с Capstone и **60/60** без; CI run success. Строгий Stage 2 FAIL остаётся ожидаемым — `TODO=15556`, 36 unresolved imports, один failed module. Android Runtime не начинать.
 
 ## Этапы 1–8
 
