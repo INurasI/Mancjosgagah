@@ -164,6 +164,52 @@ def test_safe_diagnostic_excerpt_redacts_key_material():
     assert "<redacted>" in diagnostic
 
 
+def test_safe_diagnostic_excerpt_prefers_failure_and_redacts_url():
+    value = "phdr[3] -> 0x1000, 0x200 bytes\n"
+    value += "error: bad metadata from https://example.invalid/private-link\n"
+    value += "phdr[4] -> 0x81041C, 0x0 bytes"
+    diagnostic = recompile_game.safe_diagnostic_excerpt(value)
+    assert "error: bad metadata" in diagnostic
+    assert "phdr[3]" in diagnostic
+    assert "phdr[4]" not in diagnostic
+    assert "private-link" not in diagnostic
+    assert "<redacted-url>" in diagnostic
+
+
+def test_decode_module_reports_tool_exit_and_removes_partial_elf(tmp_path):
+    source = tmp_path / "EBOOT.BIN"
+    source.write_bytes(b"SCE\0" + bytes(32))
+    unfself = tmp_path / "unfself.py"
+    unfself.write_text("print('retail SELF')\n", encoding="utf-8")
+    decrypt = tmp_path / "decrypt.py"
+    decrypt.write_text(
+        "from pathlib import Path\n"
+        "import sys\n"
+        "out = Path(sys.argv[sys.argv.index('--output') + 1])\n"
+        "out.parent.mkdir(parents=True, exist_ok=True)\n"
+        "out.write_bytes(b'partial')\n"
+        "print('phdr[4] -> 0x81041C, 0x0 bytes')\n"
+        "sys.exit(23)\n",
+        encoding="utf-8")
+    keys = tmp_path / "keys.txt"
+    keys.write_text("dummy key file", encoding="utf-8")
+    destination = tmp_path / "decoded" / "EBOOT.elf"
+
+    try:
+        recompile_game.decode_module(
+            source, destination, unfself_tool=unfself, decrypt_tool=decrypt,
+            keys=keys, log_dir=tmp_path / "logs", label="EBOOT")
+    except recompile_game.PipelineError as exc:
+        message = str(exc)
+    else:
+        raise AssertionError("ошибка дочернего SELF-инструмента должна блокировать этап")
+
+    assert "код инструмента=23" in message
+    assert "ELF создан=true" in message
+    assert "phdr[4]" in message
+    assert not destination.exists()
+
+
 def test_normalize_nid_handles_hex_width_and_rejects_invalid_values():
     assert recompile_game.normalize_nid("0x123") == "00000123"
     assert recompile_game.normalize_nid("00000123") == "00000123"

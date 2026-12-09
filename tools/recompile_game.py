@@ -77,18 +77,33 @@ def tail(path: Path, count: int = 40) -> str:
         return ""
 
 
-def safe_diagnostic_excerpt(value: str, limit: int = 240) -> str:
-    """Keep one sanitized error line; never copy binary keys or full tool logs to reports."""
+def safe_diagnostic_excerpt(value: str, limit: int = 420) -> str:
+    """Keep a few sanitized failure lines; never copy keys or full tool logs to reports."""
     lines = [re.sub(r"\s+", " ", line).strip() for line in value.splitlines() if line.strip()]
     if not lines:
         return ""
-    excerpt = lines[-1]
-    excerpt = re.sub(
-        r"(?i)\b(key|erk|riv|klic|secret)\s*[:=]\s*[A-Za-z0-9+/=_-]{8,}",
-        r"\1=<redacted>", excerpt)
-    excerpt = re.sub(r"\b[0-9A-Fa-f]{32,}\b", "<redacted-key>", excerpt)
-    excerpt = re.sub(r"\b[A-Za-z0-9+/_=-]{40,}\b", "<redacted-token>", excerpt)
-    excerpt = re.sub(r"[\x00-\x1f\x7f]", " ", excerpt)
+
+    error_line = re.compile(
+        r"(?i)(?:^error:|traceback|exception|failed|failure|fatal|killed|"
+        r"segmentation fault|memoryerror|out of memory|wrong key|does not look right|"
+        r"no such file|permission denied|terminated|signal)")
+    cause_index = next((index for index in range(len(lines) - 1, -1, -1)
+                        if error_line.search(lines[index])), None)
+    if cause_index is None:
+        selected = lines[-3:]
+    else:
+        selected = lines[max(0, cause_index - 2):cause_index + 1]
+
+    sanitized = []
+    for line in selected:
+        line = re.sub(r"(?i)\b(key|erk|riv|klic|secret)\s*[:=]\s*[A-Za-z0-9+/=_-]{8,}",
+                      r"\1=<redacted>", line)
+        line = re.sub(r"\b[0-9A-Fa-f]{32,}\b", "<redacted-key>", line)
+        line = re.sub(r"\b[A-Za-z0-9+/_=-]{40,}\b", "<redacted-token>", line)
+        line = re.sub(r"https?://\S+", "<redacted-url>", line, flags=re.IGNORECASE)
+        line = re.sub(r"[\x00-\x1f\x7f]", " ", line)
+        sanitized.append(line)
+    excerpt = " | ".join(sanitized)
     return excerpt[:limit]
 
 
@@ -811,6 +826,7 @@ def decode_module(source: Path, destination: Path, *, unfself_tool: Path,
                   decrypt_tool: Path | None, keys: Path | None, log_dir: Path,
                   label: str) -> tuple[Path, str]:
     """Пропустить ELF, распаковать debug fSELF или расшифровать retail SELF."""
+    log_dir.mkdir(parents=True, exist_ok=True)
     with source.open("rb") as stream:
         magic = stream.read(4)
     if magic == b"\x7fELF":
@@ -837,10 +853,17 @@ def decode_module(source: Path, destination: Path, *, unfself_tool: Path,
                                    "--output", str(destination), "--keys", str(keys)],
                                   log_dir / f"{label}.decrypt.log", f"{label}: расшифровка SELF")
         method = "MIT decrypt_self.py (retail SELF)"
-    if code != 0 or not destination.is_file():
+    output_exists = destination.is_file()
+    if code != 0 or not output_exists:
+        try:
+            destination.unlink(missing_ok=True)
+        except OSError:
+            pass
         excerpt = safe_diagnostic_excerpt(detail)
-        suffix = f"; безопасная причина: {excerpt}" if excerpt else "; см. временный лог"
-        raise PipelineError(f"{label}: преобразование SELF завершилось ошибкой{suffix}")
+        suffix = f"; диагностика: {excerpt}" if excerpt else "; подробность отсутствует в логе"
+        raise PipelineError(
+            f"{label}: преобразование SELF завершилось ошибкой "
+            f"(код инструмента={code}, ELF создан={str(output_exists).lower()}){suffix}")
     with destination.open("rb") as stream:
         if stream.read(4) != b"\x7fELF":
             raise PipelineError(f"{label}: результат SELF не является ELF")
