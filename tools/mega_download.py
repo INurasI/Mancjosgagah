@@ -102,6 +102,22 @@ def _run_megacmd(url: str, out: Path) -> bool:
     return False
 
 
+def _safe_exception_details(exc: Exception) -> str:
+    """Return numeric transport diagnostics only; never include MEGA URL/key or exception text."""
+    details = [type(exc).__name__]
+    response = getattr(exc, "response", None)
+    status = getattr(response, "status_code", None)
+    if not isinstance(status, int) or isinstance(status, bool):
+        status = getattr(exc, "status_code", None)
+    if isinstance(status, int) and not isinstance(status, bool):
+        details.append(f"http_status={status}")
+    for attribute in ("code", "errno"):
+        value = getattr(exc, attribute, None)
+        if isinstance(value, int) and not isinstance(value, bool):
+            details.append(f"{attribute}={value}")
+    return ", ".join(details)
+
+
 def _run_mega_py(url: str, out: Path, filename: str) -> Path:
     """Скачать file-ссылку через mega.py (API + AES-CTR + проверка MAC MEGA)."""
     try:
@@ -111,7 +127,8 @@ def _run_mega_py(url: str, out: Path, filename: str) -> Path:
     try:
         result = Mega().download_url(url, dest_path=str(out), dest_filename=filename)
     except Exception as exc:  # library exceptions include HTTP and MEGA API errors
-        raise RuntimeError(f"mega.py не смог загрузить/проверить файл ({type(exc).__name__})") from exc
+        details = _safe_exception_details(exc)
+        raise RuntimeError(f"mega.py не смог загрузить/проверить файл ({details})") from None
     downloaded = Path(result) if result else out / filename
     if not downloaded.is_file():
         raise RuntimeError("mega.py завершился без созданного файла")
@@ -150,7 +167,7 @@ def main() -> int:
         print(f"Ошибка: {exc}", file=sys.stderr)
         return 2
 
-    print(f"[mega] Ссылка распознана: kind={parsed['kind']}, id={parsed['id']}, ключ=присутствует")
+    print(f"[mega] Ссылка распознана: kind={parsed['kind']}, ключ=присутствует")
     if args.dry_run:
         print("[mega] dry-run: сетевой запрос не выполнялся")
         return 0
@@ -199,9 +216,15 @@ def main() -> int:
         _save_manifest(manifest_path, manifest)
         print(f"[mega] Готово: {filename}, {size} байт, SHA-256 {digest}")
         return 0
-    except Exception as exc:  # noqa: BLE001 — report only sanitized diagnostic text
-        print(f"[mega] Ошибка: {exc}", file=sys.stderr)
-        print("[mega] Проверьте доступность публичной ссылки и квоту MEGA; ключ ссылки не выводится.",
+    except Exception as exc:  # noqa: BLE001 — never echo untrusted MEGA/library exception text
+        if isinstance(exc, (RuntimeError, ValueError)):
+            diagnostic = str(exc)
+        else:
+            diagnostic = type(exc).__name__
+        # The workflow-command annotation is useful even when runner log storage is unavailable.
+        print(f"::error title=MEGA download::{diagnostic}")
+        print(f"[mega] Ошибка: {diagnostic}", file=sys.stderr)
+        print("[mega] Проверьте формат ссылки, доступность файла и квоту MEGA; ключ не выводится.",
               file=sys.stderr)
         return 1
 

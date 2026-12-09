@@ -43,6 +43,11 @@ jobs:
             exit 2
           fi
 
+      - name: Проверка формата MEGA-ссылки без сетевого обращения
+        env:
+          MEGA_LINK: ${{ secrets.MEGA_LINK }}
+        run: python3 tools/mega_download.py --url "$MEGA_LINK" --dry-run
+
       - name: Checkout ps3recomp (зафиксированный commit)
         uses: actions/checkout@v7
         with:

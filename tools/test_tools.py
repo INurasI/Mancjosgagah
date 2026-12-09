@@ -56,6 +56,39 @@ def test_parse_mega_rejects_url_credentials_query_and_http():
         raise AssertionError(f"ссылка должна быть отклонена: {url}")
 
 
+def test_mega_dry_run_redacts_share_id_and_key(capsys, monkeypatch):
+    monkeypatch.setattr(sys, "argv", [
+        "mega_download.py", "--url", "https://mega.nz/file/ABC123#key456", "--dry-run"
+    ])
+    assert mega_download.main() == 0
+    output = capsys.readouterr().out
+    assert "ABC123" not in output
+    assert "key456" not in output
+    assert "ключ=присутствует" in output
+
+
+def test_mega_py_failure_diagnostic_redacts_url_and_key(monkeypatch, tmp_path):
+    class ApiError(Exception):
+        response = SimpleNamespace(status_code=403)
+        code = -9
+
+    class FakeMega:
+        def download_url(self, url, dest_path=None, dest_filename=None):
+            raise ApiError("failed URL https://mega.nz/file/ABC123#key456")
+
+    monkeypatch.setitem(sys.modules, "mega", SimpleNamespace(Mega=FakeMega))
+    try:
+        mega_download._run_mega_py(
+            "https://mega.nz/file/ABC123#key456", tmp_path, "game.iso")
+    except RuntimeError as exc:
+        diagnostic = str(exc)
+    else:
+        raise AssertionError("ожидался безопасный RuntimeError")
+    assert "ApiError" in diagnostic and "http_status=403" in diagnostic and "code=-9" in diagnostic
+    assert "ABC123" not in diagnostic and "key456" not in diagnostic
+    assert "failed URL" not in diagnostic
+
+
 def test_mega_py_adapter_uses_decrypting_client(tmp_path, monkeypatch):
     calls = {}
 
