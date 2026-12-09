@@ -52,7 +52,8 @@
 - QA workflow больше не запускает пустой Android emulator job и не выдаёт ложный PASS;
   он явно сообщает, что APK и тестовые сценарии ещё не реализованы.
 - Локальная проверка: 36/36 unit-тестов, `py_compile`, CLI, action-validator и YAML/shell
-  validation всех 4 workflow (19 `run`-шагов) прошли. Реальных игровых данных нет.
+  validation всех 4 workflow (19 `run`-шагов) прошли. GitHub CI run `48262383549` на commit
+  `3de3e83` — success (тесты, workflow validation, CLI). Реальных игровых данных нет.
 
 ## Этапы 1–8
 

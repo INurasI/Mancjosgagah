@@ -56,6 +56,6 @@
 - EBOOT/PRX imports и exports независимо сверяются с таблицами закреплённого ELF parser;
   непросканированные записи и data symbols блокируют Stage 2 PASS.
 
-> Локально проходят 36 синтетических unit-тестов; GitHub CI на commit `8c3de71` — success.
+> Локально проходят 36 синтетических unit-тестов; GitHub CI на commit `3de3e83` — success.
 > Recomp workflow запускался, но остановился до игровых шагов из-за Secret `MEGA_LINK`.
 > Новых игровых PASS нет.
