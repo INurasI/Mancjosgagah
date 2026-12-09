@@ -1110,9 +1110,7 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
         "ppu_data_word_count": ppu_data_count,
         "ppu_data_word_primaries": dict(sorted(
             ppu_data_primaries.items(), key=lambda item: (-item[1], item[0]))[:16]),
-        "ppu_data_word_classifier": (
-            f"Capstone {reference_version}" if reference_version is not None
-            else "unavailable (fail-closed: TODO retained)"),
+        "ppu_data_word_classifier": "rpcs3-validity@6868dfc2 + strict-SC (Cell authority)",
         "unsupported_instruction_rpcs3_invalid_count": (
             todo_rpcs3_invalid_count if _rpcs3_name is not None else None),
         "unsupported_spr_count": unsupported_spr_count,
@@ -1460,8 +1458,9 @@ def main() -> int:
         try:
             instrument_lifter_data_words(ps3recomp / "tools" / "ppu_lifter.py")
         except PpuDataWordsError as exc:
-            # Fail-closed: без классификации lifter продолжает emit-ить TODO для
-            # всех неподдержанных слов (наличие capstone не влияет на корректность).
+            # Fail-closed: классификация - чистый табличный lookup без
+            # зависимостей; ошибка означает структурное расхождение pinned
+            # lifter'а, при котором всё остаётся TODO (диагностика сохраняется).
             print(f"[recomp] Классификация data-слов не применена: {exc}",
                   file=sys.stderr)
     except HleOverlayError as exc:

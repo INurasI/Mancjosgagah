@@ -594,6 +594,28 @@ def test_instrument_lifter_data_words_is_fail_closed_and_idempotent(tmp_path):
     assert lifter.read_text(encoding="utf-8") == original
 
 
+def test_ppu_data_word_helper_classifies_by_rpcs3_table():
+    """The generated helper is a pure table lookup: RPCS3 = Cell authority."""
+    namespace: dict = {}
+    exec(compile(ppu_data_words._build_helper_source(), "ppu_data_helper", "exec"),
+         namespace)
+    is_data = namespace["_ppu_is_data_word"]
+    cases = {
+        # Data: zero word, attn-family, strict-SC exceptions, POWER7+ lenient
+        # Capstone artifacts, VLE/PMU primaries.
+        0x00000000: True, 0x00000226: True, 0x00000200: True,
+        0x44000000: True, 0x44000003: True, 0xE8410007: True,
+        0xE4100020: True, 0x10600213: True, 0x7C00001E: True, 0x7C0003F8: True,
+        # Real Cell-PPU instructions (RPCS3 decodes them).
+        0x44000001: False, 0x44000002: False, 0x7C000038: False,
+        0x7C00026C: False, 0x7C0003AC: False, 0xFC000018: False,
+        0xFC000080: False, 0x7C6321D6: False, 0x78000FA8: False,
+    }
+    mismatches = [(hex(w), e, is_data(w)) for w, e in cases.items() if is_data(w) != e]
+    assert mismatches == []
+    assert set(namespace["_PPU_STRICT_SC_WORDS"]) == {0x44000001, 0x44000002}
+
+
 def test_opcode_family_annotation_covers_top_32_and_compactly_lists_remaining_groups():
     groups = {f"op{index:02X}": 100 - index for index in range(80)}
     details = {
