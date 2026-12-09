@@ -27,8 +27,10 @@ FUNCTION_DEF = re.compile(
     r"(?:[A-Za-z_][A-Za-z0-9_]*_)?func_([0-9A-Fa-f]{8})\s*\([^;]*\)\s*\{\s*$")
 EXTERNAL_TARGET = re.compile(r"/\*\s*external\s*\*/")
 TODO_INSTRUCTION = re.compile(r"/\*\s*TODO\s*:")
-TODO_MNEMONIC = re.compile(r"/\*\s*TODO\s*:\s*([A-Za-z0-9_.]+)")
-TODO_ENCODING = re.compile(r"\[raw=0x([0-9A-Fa-f]{8})\]")
+TODO_MNEMONIC = re.compile(r"/\*\s*TODO\s*:\s*([A-Za-z0-9_.?]+)")
+TODO_ENCODING = re.compile(
+    r"\[(?:addr=0x[0-9A-Fa-f]{8}\s+)?raw=0x([0-9A-Fa-f]{8})\]")
+TODO_ADDRESS = re.compile(r"\[addr=0x([0-9A-Fa-f]{8})\]")
 UNSUPPORTED_SPR = re.compile(r"unsupported SPR\s*--\s*no-op", re.IGNORECASE)
 CONTINUATION_ADDRESS = re.compile(r"missing continuation\s+(0x[0-9A-Fa-f]+)", re.IGNORECASE)
 
@@ -38,12 +40,13 @@ class PipelineError(RuntimeError):
 
 
 def instrument_lifter_todo_encodings(lifter_path: Path) -> None:
-    """Add raw instruction words to temporary TODO comments, never to reports.
+    """Tag temporary TODO comments with source address and raw word.
 
-    The pinned upstream lifter otherwise drops the encoding when it emits a
-    TODO, making decoder gaps impossible to distinguish from data/reserved
-    opcodes. This source-only instrumentation changes comments, not generated
-    instruction behavior; the manifest stores grouped opcode counts, not words.
+    The pinned upstream lifter otherwise drops both fields when it emits a
+    TODO, making the encoding unavailable to an independent reference decoder.
+    This source-only instrumentation changes comments, not generated instruction
+    behavior; reports retain only opcode-family/reference-mnemonic counts, never
+    raw words, addresses, or generated source.
     """
     try:
         source = lifter_path.read_text(encoding="utf-8")
@@ -51,21 +54,38 @@ def instrument_lifter_todo_encodings(lifter_path: Path) -> None:
         raise PipelineError(f"не удалось прочитать ppu_lifter.py для диагностики: {exc}") from exc
 
     original = 'return f"/* TODO: {mn} {insn.operands} */;"'
+    previous = ('return f"/* TODO: {mn} {insn.operands} '
+                '[raw=0x{(insn.raw or 0):08X}] */;"')
     instrumented = ('return f"/* TODO: {mn} {insn.operands} '
-                    '[raw=0x{(insn.raw or 0):08X}] */;"')
+                    '[addr=0x{insn.addr:08X} raw=0x{(insn.raw or 0):08X}] */;"')
     if source.count(instrumented) == 1:
         return
-    if source.count(original) != 1:
+    if source.count(previous) == 1:
+        updated = source.replace(previous, instrumented, 1)
+    elif source.count(original) == 1:
+        updated = source.replace(original, instrumented, 1)
+    else:
         raise PipelineError(
             "закреплённый ppu_lifter.py не содержит единственную ожидаемую TODO-точку "
-            "для безопасной диагностики кодировок")
+            "для безопасной диагностики адресов/кодировок")
 
-    updated = source.replace(original, instrumented, 1)
     try:
         compile(updated, str(lifter_path), "exec")
         lifter_path.write_text(updated, encoding="utf-8")
     except (OSError, SyntaxError) as exc:
-        raise PipelineError(f"не удалось установить диагностику TODO-кодировок: {exc}") from exc
+        raise PipelineError(f"не удалось установить диагностику TODO-адресов/кодировок: {exc}") from exc
+
+
+def _create_ppc_reference_disassembler():
+    """Create optional Capstone reference decoder; never affects lift success."""
+    try:
+        import capstone
+        from capstone import CS_ARCH_PPC, CS_MODE_64, CS_MODE_BIG_ENDIAN, Cs
+        return Cs(CS_ARCH_PPC, CS_MODE_64 | CS_MODE_BIG_ENDIAN), str(capstone.__version__)
+    except Exception:
+        # Recomp requirements install Capstone, but local/unit-only use must not
+        # require third-party packages. Absence only disables this diagnostic.
+        return None, None
 
 
 def instruction_opcode_group(raw: int) -> str:
@@ -928,6 +948,11 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
     todo_count = encoded_todo_count = unsupported_spr_count = missing_cont_count = external_count = 0
     todo_mnemonics: Counter[str] = Counter()
     opcode_groups: Counter[str] = Counter()
+    reference_mnemonics: Counter[str] = Counter()
+    reference_group_mnemonics: Counter[str] = Counter()
+    encoded_words: Counter[int] = Counter()
+    reference_decoder, reference_version = _create_ppc_reference_disassembler()
+    reference_decoded_count = 0
     missing_continuations: list[str] = []
     for source in source_files:
         with source.open("r", encoding="utf-8", errors="replace") as stream:
@@ -940,12 +965,31 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
                     comment_end = line.find("*/", todo.end())
                     comment = line[todo.start():comment_end if comment_end >= 0 else len(line)]
                     mnemonic = TODO_MNEMONIC.search(comment)
+                    todo_mnemonic = mnemonic.group(1) if mnemonic else "unknown"
                     if mnemonic:
-                        todo_mnemonics[mnemonic.group(1)] += 1
+                        todo_mnemonics[todo_mnemonic] += 1
                     encoding = TODO_ENCODING.search(comment)
                     if encoding:
                         encoded_todo_count += 1
-                        opcode_groups[instruction_opcode_group(int(encoding.group(1), 16))] += 1
+                        raw = int(encoding.group(1), 16)
+                        encoded_words[raw] += 1
+                        group = instruction_opcode_group(raw)
+                        opcode_groups[group] += 1
+                        if reference_decoder is not None:
+                            address = TODO_ADDRESS.search(comment)
+                            pc = int(address.group(1), 16) if address else 0
+                            try:
+                                decoded = next(reference_decoder.disasm(
+                                    raw.to_bytes(4, "big"), pc, count=1), None)
+                            except Exception:
+                                decoded = None
+                            reference_mnemonic = (
+                                decoded.mnemonic.lower() if decoded is not None else "unrecognized")
+                            if decoded is not None:
+                                reference_decoded_count += 1
+                            reference_mnemonics[reference_mnemonic] += 1
+                            reference_group_mnemonics[
+                                f"{group}:{reference_mnemonic}"] += 1
                 if UNSUPPORTED_SPR.search(line):
                     unsupported_spr_count += 1
                 continuation = CONTINUATION_ADDRESS.search(line)
@@ -968,8 +1012,22 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
             todo_mnemonics.items(), key=lambda item: (-item[1], item[0]))[:20]),
         "unsupported_instruction_encoded_count": encoded_todo_count,
         "unsupported_instruction_unencoded_count": todo_count - encoded_todo_count,
+        "unsupported_instruction_distinct_encoding_count": len(encoded_words),
+        "unsupported_instruction_zero_encoding_count": encoded_words.get(0, 0),
+        "unsupported_instruction_max_encoding_repeat_count": max(
+            encoded_words.values(), default=0),
         "unsupported_instruction_opcode_groups": dict(sorted(
             opcode_groups.items(), key=lambda item: (-item[1], item[0]))[:32]),
+        "unsupported_instruction_reference_decoder": (
+            f"Capstone {reference_version}" if reference_version else None),
+        "unsupported_instruction_reference_decoded_count": reference_decoded_count,
+        "unsupported_instruction_reference_unrecognized_count": (
+            encoded_todo_count - reference_decoded_count
+            if reference_decoder is not None else None),
+        "unsupported_instruction_reference_mnemonics": dict(sorted(
+            reference_mnemonics.items(), key=lambda item: (-item[1], item[0]))[:24]),
+        "unsupported_instruction_reference_group_mnemonics": dict(sorted(
+            reference_group_mnemonics.items(), key=lambda item: (-item[1], item[0]))[:64]),
         "unsupported_spr_count": unsupported_spr_count,
         "missing_continuation_count": missing_cont_count,
         "missing_continuation_addresses": sorted(set(missing_continuations))[:100],
@@ -1217,8 +1275,27 @@ def _process_ppu_module(record: dict, module_kind: str, extracted_root: Path,
             if metrics["unsupported_instruction_unencoded_count"]:
                 details.append("raw encoding missing for "
                                f"{metrics['unsupported_instruction_unencoded_count']} TODOs")
+            if metrics["unsupported_instruction_encoded_count"]:
+                details.append(
+                    "encoding shape: "
+                    f"distinct={metrics['unsupported_instruction_distinct_encoding_count']}; "
+                    f"zero={metrics['unsupported_instruction_zero_encoding_count']}; "
+                    f"max-repeat={metrics['unsupported_instruction_max_encoding_repeat_count']}")
             if mnemonic_details:
                 details.append(f"mnemonics: {mnemonic_details}")
+            if metrics["unsupported_instruction_reference_decoder"]:
+                reference_groups = metrics["unsupported_instruction_reference_group_mnemonics"]
+                reference_details = ", ".join(
+                    f"{name}:{count}" for name, count in list(reference_groups.items())[:6])
+                reference_summary = (
+                    f"{metrics['unsupported_instruction_reference_decoder']} recognized "
+                    f"{metrics['unsupported_instruction_reference_decoded_count']}/"
+                    f"{metrics['unsupported_instruction_encoded_count']} encodings; "
+                    f"unrecognized={metrics['unsupported_instruction_reference_unrecognized_count']}"
+                )
+                if reference_details:
+                    reference_summary += f"; groups: {reference_details}"
+                details.append(f"reference decode (not semantic proof): {reference_summary}")
             suffix = f" ({'; '.join(details)})" if details else ""
             problems.append(f"TODO-инструкций: {metrics['unsupported_instruction_count']}{suffix}")
         if metrics["unsupported_spr_count"]:

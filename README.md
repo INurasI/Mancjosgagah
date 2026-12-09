@@ -5,14 +5,15 @@
 Это **не** эмулятор PS3, не Winlator/Wine и не запуск оригинального ELF в эмуляторе.
 
 > Статус: **Этап 0 выполнен; Stage 1 прошёл в реальном Actions run
-> `48286866030`; Stage 2 запущен, но строгий gate завершился FAIL**. EBOOT всё ещё
-> имеет неподдержанные инструкции/потерянное продолжение, а 42 HLE/dependency NID
-> не разрешены; SPU inventory сообщил 2/2 registered. Детали — в `BUGS.md`.
+> `48298065667`; строгий Stage 2 завершился FAIL**. EBOOT: 15 556 TODO, потерянное
+> продолжение `0x0067C348`; 42 unresolved HLE/dependency NID/edges; SPU inventory
+> сообщил 2/2 registered. Самые крупные TODO-группы и границы диагноза — в `BUGS.md`.
 > Не заявляем игровой PASS, Android APK, 60 FPS или полную совместимость.
 >
-> Metadata-only artifact создан, но полный JSON/Markdown пока не изучен локально.
-> ISO, SELF, PRX и generated C/C++ не хранятся в Git. MEGA link/key остаются только
-> в GitHub Secret `MEGA_LINK`.
+> Metadata-only artifact создан; GitHub annotations доступны, но скачивание JSON/Markdown
+> в sandbox завершилось `EOF` на недоступном artifact-storage host. Поэтому полный manifest
+> не изучен. ISO, SELF, PRX и generated C/C++ не хранятся в Git. MEGA link/key остаются
+> только в GitHub Secret `MEGA_LINK`.
 
 ## Быстрый старт (для будущих AI-агентов и разработчиков)
 

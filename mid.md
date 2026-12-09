@@ -2,24 +2,33 @@
 
 ## 1. Состояние (2026-12-09)
 
-Проект находится на активной ветке `arena/4393ab81-mancjosgagah`. Recomp run
-`48286866030` на commit `d84bceb8ad3a39aeb1a3368ab1c5bed0138c73cb` успешно скачал ISO,
-прошёл Stage 1 и SELF setup, затем выполнил реальный Stage 2, который завершился FAIL.
-Metadata-only artifact размером 16 KB создан, но `gh run download` в sandbox завершился
-`EOF`; Title ID/регион/версия/SHA-256 не были локально изучены. ISO и игровые бинарники
-не сохраняются в Git.
+Проект находится на активной ветке `arena/4393ab81-mancjosgagah`. Последний завершённый
+Recomp run `48298065667` на `ceefced7878175fc9ec1fd1acc7cb63314e3dcd7` успешно скачал ISO,
+прошёл Stage 1 и SELF setup, затем выполнил Stage 2, который завершился FAIL. Metadata-only
+artifact (16,604 bytes) создан; check-run annotations доступны, но `gh run download` и logs
+endpoint в sandbox завершились `EOF` на signed artifact-storage host. Title ID/регион/версия/
+SHA-256 из полного JSON/Markdown не изучены. ISO и игровые бинарники не сохраняются в Git.
 
 **Этап 0:** аудит upstream-проектов и базовая инфраструктура созданы.
 **Этап 1:** фактический шаг анализа завершился успешно; точные метаданные ещё нужно
 перенести из Actions artifact в compatibility profile.
-**Этап 2:** фактический run завершился FAIL: EBOOT содержит 15 556 TODO и потерянное
-продолжение `0x0067C348`; 42 PPU HLE NID/dependency edges не разрешены. SPU inventory
-прошёл (2 кандидата / 2 registered, complete). Статическая рекомпиляция не доказывает
-запуск/проходимость игры; Runtime/APK отсутствуют.
+**Этап 2:** последний run завершился FAIL: EBOOT 15 556 TODO и потерянное продолжение
+`0x0067C348`; 42 PPU HLE NID/dependency edges не разрешены. SPU inventory прошёл (2/2
+registered, complete). Статическая рекомпиляция не доказывает запуск/проходимость игры;
+Runtime/APK отсутствуют.
 
-Текущие изменения добавляют comment-only сбор opcode-family diagnostics для PPU TODO.
-Сами instruction words остаются только во временных generated files, а в manifest
-попадают агрегированные группы/counts. Изменение ещё требует нового реального Recomp run.
+Run `48298065667` сгруппировал 15 556/15 556 TODO-кодировок; крупнейшие families:
+`op00:10531`, `op11:634`, `op09:444`, `op01:401`, `op16:351`, `op05:349`,
+`op3F_xo3AC:311`, `op06:278`, `op3F_xo3C0:226`, `op3F_xo3C8:122`, `op3F_xo2CA:75`,
+`op3F_xo3A6:69`. Пinned decoder comparison установил только кодовый путь fallback, не
+валидность/семантику actual words; сырые words в artifacts/annotations не попадали.
+Старый mnemonic regex не включал `?`, из-за чего sentinel names `rld??`, `ld?`, `std?`
+отображались усечённо.
+
+Текущие изменения добавляют address только во временный TODO marker, считают optional
+Capstone reference decode per opcode family и агрегируют distinct/zero/max-repeat counts;
+в report останутся только агрегаты, не raw words/addresses/C/C++. Capstone — подсказка, gate
+не меняется. Новый реальный run с этим измерением ещё не запускался.
 
 ## 2. Текущий конвейер
 
@@ -103,10 +112,10 @@ PASS этого инструмента, если когда-либо будет 
 
 ## 7. Следующие шаги
 
-1. По возможности изучить JSON/Markdown metadata из artifact `48286866030`; sandbox download
-   завершился `EOF`, поэтому не придумывать Title ID/регион/версию/хеши.
-2. Запустить Recomp workflow после push новых opcode-family diagnostics; исследовать сгруппированные
-   неизвестные PPU кодировки по фактическим данным, сохраняя raw instruction words вне report.
+1. По возможности изучить JSON/Markdown metadata из artifact `48298065667`; sandbox download
+   завершился `EOF` на signed artifact-storage host, поэтому не придумывать Title ID/регион/версию/хеши.
+2. Завершить проверку текущего расширения Capstone-reference diagnostic, затем push в текущую ветку;
+   исследовать следующий real Recomp результат по opcode family, без публикации raw words.
 3. Разобрать все 42 unresolved HLE NID/library pairs, подтвердить имена и семантику, реализовать
    корректные обработчики, затем повторно проверять EBOOT/PRX tables и все зависимости.
 4. Устранить потерянное продолжение `0x0067C348`, проверить полный per-module inventory и

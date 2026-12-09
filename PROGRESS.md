@@ -65,6 +65,16 @@
 - Добавлена comment-only instrumentation закреплённого `ppu_lifter.py`: сырые instruction words остаются только во временном generated C/C++ и используются для агрегирования opcode-групп; в manifest публикуются только family counts. Новый реальный прогон ещё не запускался.
 - После этих изменений локально: **46/46 unit-тестов**, `py_compile`, `git diff --check`, action-validator, YAML/shell и embedded strict-gate Python syntax — PASS.
 
+## 2026-12-09 — Stage 2 opcode-family diagnostics (run 48298065667)
+
+- Recomp run `48298065667` на `ceefced7878175fc9ec1fd1acc7cb63314e3dcd7`: ISO download, Stage 1 и SELF setup прошли; строгий Stage 2 снова FAIL. Текущая сводка: `functions=34537/26860`, `missing=0`, `failed_modules=1`, `TODO=15556`; потерянное продолжение `0x0067C348`; unresolved HLE/dependency records=42. SPU inventory 2/2 registered, `complete=True`.
+- Group diagnostics (`encoded=15556/15556`): `op00:10531`, `op11:634`, `op09:444`, `op01:401`, `op16:351`, `op05:349`, `op3F_xo3AC:311`, `op06:278`, `op3F_xo3C0:226`, `op3F_xo3C8:122`, `op3F_xo2CA:75`, `op3F_xo3A6:69`. Сырые слова в report не выводились.
+- Сопоставление с pinned `ppu_disasm.py` подтвердило, что major families без decoder branch попадают в generic `.word`; `op11` (hex, primary 17) распознаётся только как `sc` при установленном bit 30; неизвестные FP XO в `op3F` дают `.word`, unknown op4 VMX получает `vmx_x...`. Это причина TODO на уровне пути декодера, но не доказывает ISA-valid encoding или игровую достижимость без raw word/context.
+- Подтверждена диагностическая потеря суффикса `?`: старый regex показывал `rld??`, `ld?`, `std?` как `rld`, `ld`, `std`. На следующую версию добавлены address marker только во временном generated file, необязательная Capstone reference-классификация и aggregate counts `distinct/zero/max-repeat`; manifest/annotation сохранят только mnemonic/family/shape counts, gate остаётся неизменным.
+- Artifact `ice-age3-analysis-48298065667` (16,604 bytes) существует; GitHub API/check annotations доступны. `gh run download` и endpoint run logs завершились `EOF` на signed storage host, поэтому JSON/Markdown локально не прочитан. Не считать annotations заменой полного manifest.
+- CI `48298065856` на `ceefced` — success, но он предшествует этой расширенной диагностике. Текущие локальные проверки: 48/48 tests без Capstone и 48/48 с Capstone, `py_compile`, `git diff --check`, action-validator, YAML, 20 shell steps и embedded Python syntax — PASS.
+- Исправлений PPU-семантики не сделано; следующий Recomp run нужен для проверки расширенной диагностики. Игровой PASS не заявляется.
+
 ## Этапы 1–8
 
 1. Исследование ISO — реальный run Stage 1 прошёл; точные metadata ещё нужно сохранить из Actions artifact.

@@ -1,23 +1,32 @@
 # TEST_RESULTS.md — результаты проверок
 
-## 2026-12-09 — первый реальный Stage 1/2 запуск и текущие тесты
+## 2026-12-09 — актуальный реальный Stage 1/2 run и opcode diagnostics
 
 | Проверка | Результат |
 |---|---|
-| GitHub CI run `48286866024` на commit `d84bceb` | ✅ success; этот CI предшествует текущим изменениям диагностики |
-| Реальный Recomp run `48286866030` | ⚠️ Secret preflight и ISO download прошли; Stage 1/SELF setup прошли; строгий Stage 2 завершился FAIL на PPU TODO/continuation и 42 unresolved HLE/dependency records |
-| SPU inventory run `48286866030` | ✅ candidates=2, registered=2, unsupported=0, `complete=True` |
-| Metadata-only artifact `48286866030` | ⚠️ 16 KB создан; загрузка в sandbox завершилась `EOF`, полный JSON/Markdown локально не изучен; игровых файлов в artifact не запрашивалось |
-| `python -m pytest tools/test_tools.py -q` после кодировки diagnostics | ✅ 46/46 PASS, только synthetic fixtures |
-| `python3 -m py_compile tools/*.py` и `git diff --check` | ✅ PASS после изменений кода и документации |
-| `action-validator@0.6.0` для всех workflow | ✅ PASS; предупреждение — glob paths не валидируются |
-| YAML/shell/embedded strict-gate Python syntax | ✅ PASS; проверка охватила все `run` steps всех workflow |
+| GitHub CI run `48298065856` на commit `ceefced` | ✅ success; тесты, workflow schema/shell validation и CLI jobs прошли |
+| Реальный Recomp run `48298065667` на `ceefced` | ⚠️ Secret preflight, ISO download, Stage 1 и SELF setup прошли; строгий Stage 2 FAIL: EBOOT 15 556 TODO, lost continuation `0x0067C348`, 42 unresolved HLE/dependency records |
+| PPU/SPU evidence `48298065667` | ⚠️ `functions=34537/26860`, `missing=0`, `failed_modules=1`, `TODO=15556`; SPU `candidates=2`, `registered=2`, `unsupported=0`, `complete=True` |
+| Opcode-family annotations | ⚠️ `encoded=15556/15556`; группы перечислены в `BUGS.md`. Сопоставлены с закреплённым upstream decoder, но без слов/контекста реальной игры не подтверждена ни одна ISA-семантика |
+| Metadata artifact `ice-age3-analysis-48298065667` | ⚠️ 16,604 bytes создан; `gh run download` и logs endpoint вернули `EOF` на signed artifact-storage host. GitHub API annotations доступны, полный JSON/Markdown локально не изучен |
+| Capstone/address-enhanced diagnostics | ⏳ Изменения в рабочей копии; следующий Recomp run ещё не запускался |
+| `pytest tools/test_tools.py -q` (без/с Capstone) | ✅ 48/48 + 48/48 PASS; только synthetic fixtures, без ISO/игровых данных |
 | Реальная полнота/играбельность Ice Age 3 | ❌ не подтверждена; Stage 2 gate остаётся FAIL |
 
-Новые изменения к `tools/recompile_game.py` добавляют временную comment-only instrumentation
-для raw PPU instruction encodings и сохраняют только opcode-family counts в report/annotation.
-Новый Recomp run с этими изменениями ещё не состоялся; никаких исходных instruction words,
-игровых C/C++ или бинарников в репозитории/artifact не сохраняют.
+В report/annotation никогда не записываются сырые PPU instruction words или generated C/C++.
+Новые временные markers добавляют адрес к TODO только на runner; report содержит только
+Capstone mnemonic/opcode-family и distinct/zero/max-repeat aggregates. Классификация Capstone —
+подсказка, не семантическое доказательство. Строгие gate conditions не меняются.
+
+## 2026-12-09 — предыдущий реальный Stage 1/2 run
+
+| Проверка | Результат |
+|---|---|
+| GitHub CI run `48286866024` на commit `d84bceb` | ✅ success; предшествовал первым real diagnostics |
+| Реальный Recomp run `48286866030` | ⚠️ Stage 1/SELF setup прошли; строгий Stage 2 завершился FAIL на PPU TODO/continuation и 42 unresolved HLE/dependency records |
+| SPU inventory run `48286866030` | ✅ candidates=2, registered=2, unsupported=0, `complete=True` |
+| Metadata-only artifact `48286866030` | ⚠️ 16 KB создан; скачивание в sandbox завершилось `EOF`; игровых файлов не запрашивалось |
+| `python -m pytest tools/test_tools.py -q` | ✅ 46/46 PASS, только synthetic fixtures |
 
 ## 2026-12-09 — локальные проверки и GitHub Actions
 

@@ -463,9 +463,9 @@ def test_scan_lift_output_groups_unsupported_opcode_fields_without_raw_words(tmp
     output.mkdir()
     (output / "ppu_recomp.cpp").write_text(
         "void func_00001000(ppu_context* ctx) {\n"
-        "    /* TODO: .word 0x00000000 [raw=0x00000000] */;\n"
+        "    /* TODO: .word 0x00000000 [addr=0x00001000 raw=0x00000000] */;\n"
         "    /* TODO: vmx_x531 v1, v2, v3 [raw=0x10221A13] */;\n"
-        "    /* TODO: ld? r1, 0x0(r2) [raw=0xE8000003] */;\n"
+        "    /* TODO: ld? r1, 0x0(r2) [addr=0x00001008 raw=0xE8000003] */;\n"
         "}\n",
         encoding="utf-8")
     metrics = recompile_game.scan_lift_output(output, {0x1000})
@@ -475,7 +475,10 @@ def test_scan_lift_output_groups_unsupported_opcode_fields_without_raw_words(tmp
     assert metrics["unsupported_instruction_opcode_groups"] == {
         "op00": 1, "op04_vx213": 1, "op3A_ds3": 1,
     }
-    assert "0x10221A13" not in str(metrics["unsupported_instruction_opcode_groups"])
+    assert metrics["unsupported_instruction_distinct_encoding_count"] == 3
+    assert metrics["unsupported_instruction_zero_encoding_count"] == 1
+    assert metrics["unsupported_instruction_max_encoding_repeat_count"] == 1
+    assert "0x10221A13" not in str(metrics)
 
 
 def test_instrument_lifter_todo_encodings_is_comment_only_and_idempotent(tmp_path):
@@ -486,10 +489,61 @@ def test_instrument_lifter_todo_encodings_is_comment_only_and_idempotent(tmp_pat
         encoding="utf-8")
     recompile_game.instrument_lifter_todo_encodings(lifter)
     once = lifter.read_text(encoding="utf-8")
-    assert "[raw=0x{(insn.raw or 0):08X}]" in once
+    assert "[addr=0x{insn.addr:08X} raw=0x{(insn.raw or 0):08X}]" in once
     assert "return f\"/* TODO:" in once
     recompile_game.instrument_lifter_todo_encodings(lifter)
     assert lifter.read_text(encoding="utf-8") == once
+
+
+def test_instrument_lifter_upgrades_older_raw_only_marker(tmp_path):
+    lifter = tmp_path / "ppu_lifter.py"
+    lifter.write_text(
+        'def lift(mn, insn):\n'
+        '    return f"/* TODO: {mn} {insn.operands} [raw=0x{(insn.raw or 0):08X}] */;"\n',
+        encoding="utf-8")
+    recompile_game.instrument_lifter_todo_encodings(lifter)
+    source = lifter.read_text(encoding="utf-8")
+    assert "[addr=0x{insn.addr:08X} raw=0x{(insn.raw or 0):08X}]" in source
+
+
+def test_scan_lift_output_preserves_unknown_mnemonic_suffixes_and_reference_decode(
+        tmp_path, monkeypatch):
+    class FakeDecoder:
+        def disasm(self, code, address, count=1):
+            word = int.from_bytes(code, "big")
+            mnemonic = {0x10221A13: "vperm", 0x7800001C: "rldicl"}.get(word)
+            return iter([SimpleNamespace(mnemonic=mnemonic)] if mnemonic else [])
+
+    monkeypatch.setattr(recompile_game, "_create_ppc_reference_disassembler",
+                        lambda: (FakeDecoder(), "test"))
+    output = tmp_path / "ppu"
+    output.mkdir()
+    (output / "ppu_recomp.cpp").write_text(
+        "void func_00001000(ppu_context* ctx) {\n"
+        "    /* TODO: ld? r3, 0x0(r4) [addr=0x00001000 raw=0xE8000003] */;\n"
+        "    /* TODO: std? r3, 0x0(r4) [addr=0x00001004 raw=0xF8000002] */;\n"
+        "    /* TODO: rld?? r3, r4, 0, 0 [addr=0x00001008 raw=0x7800001C] */;\n"
+        "    /* TODO: vmx_x531 v1, v2, v3 [addr=0x0000100C raw=0x10221A13] */;\n"
+        "}\n",
+        encoding="utf-8")
+
+    metrics = recompile_game.scan_lift_output(output, {0x1000})
+    assert metrics["unsupported_instruction_mnemonics"] == {
+        "ld?": 1, "rld??": 1, "std?": 1, "vmx_x531": 1,
+    }
+    assert metrics["unsupported_instruction_reference_decoder"] == "Capstone test"
+    assert metrics["unsupported_instruction_reference_decoded_count"] == 2
+    assert metrics["unsupported_instruction_reference_unrecognized_count"] == 2
+    assert metrics["unsupported_instruction_distinct_encoding_count"] == 4
+    assert metrics["unsupported_instruction_zero_encoding_count"] == 0
+    assert metrics["unsupported_instruction_max_encoding_repeat_count"] == 1
+    assert metrics["unsupported_instruction_reference_group_mnemonics"] == {
+        "op04_vx213:vperm": 1,
+        "op1E_subE:rldicl": 1,
+        "op3A_ds3:unrecognized": 1,
+        "op3E_ds2:unrecognized": 1,
+    }
+    assert "0x10221A13" not in str(metrics)
 
 
 def _fake_eboot_parser_state(exports=None, imports=None):

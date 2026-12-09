@@ -237,6 +237,44 @@ jobs:
                       encoded = module.get("unsupported_instruction_encoded_count", 0)
                       total = module.get("unsupported_instruction_count", 0)
                       print(f"::notice title=PPU TODO opcode groups::{label}; encoded={encoded}/{total}; {summary}")
+                      distinct = module.get("unsupported_instruction_distinct_encoding_count")
+                      zero = module.get("unsupported_instruction_zero_encoding_count")
+                      max_repeat = module.get(
+                          "unsupported_instruction_max_encoding_repeat_count")
+                      if all(isinstance(value, int) and not isinstance(value, bool)
+                             and value >= 0 for value in (distinct, zero, max_repeat)):
+                          print("::notice title=PPU TODO encoding shape::"
+                                f"{label}; distinct={distinct}; zero={zero}; max-repeat={max_repeat}")
+                      reference_pairs = module.get(
+                          "unsupported_instruction_reference_group_mnemonics", {})
+                      if isinstance(reference_pairs, dict):
+                          safe_reference_pairs = [
+                              (name, count) for name, count in reference_pairs.items()
+                              if isinstance(name, str)
+                              and re.fullmatch(
+                                  r"op[0-9A-F]{2}(?:_(?:vx|xo|sub|ds)[0-9A-F]{1,3})?:[A-Za-z0-9_.+-]{1,32}",
+                                  name)
+                              and isinstance(count, int) and not isinstance(count, bool) and count > 0]
+                          safe_reference_pairs.sort(key=lambda item: (-item[1], item[0]))
+                          reference_summary = ",".join(
+                              f"{name}:{count}" for name, count in safe_reference_pairs[:12])
+                          decoder = module.get("unsupported_instruction_reference_decoder")
+                          recognized = module.get(
+                              "unsupported_instruction_reference_decoded_count")
+                          unrecognized = module.get(
+                              "unsupported_instruction_reference_unrecognized_count")
+                          if not isinstance(decoder, str) or not decoder:
+                              reference_status = "decoder unavailable"
+                          else:
+                              if not isinstance(recognized, int) or isinstance(recognized, bool):
+                                  recognized = "unknown"
+                              if not isinstance(unrecognized, int) or isinstance(unrecognized, bool):
+                                  unrecognized = "unknown"
+                              reference_status = (
+                                  f"decoder={escape(decoder)}; recognized={recognized}/{encoded}; "
+                                  f"unrecognized={unrecognized}")
+                          print("::notice title=PPU TODO reference decode::"
+                                f"{label}; {reference_status}; {reference_summary}")
               hle = manifest.get("hle", {}) if isinstance(manifest, dict) else {}
               unresolved = hle.get("unresolved_nids_sample", []) if isinstance(hle, dict) else []
               nids = sorted({nid.upper() for nid in unresolved
