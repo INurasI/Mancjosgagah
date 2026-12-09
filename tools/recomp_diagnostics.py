@@ -32,7 +32,7 @@ def _mnemonic_summary(value: object) -> str:
 
 
 def format_opcode_family_detail_summary(module: object, label: object) -> str:
-    """Format up to 12 family aggregates as one notice, never exposing raw words.
+    """Format up to 32 family aggregates as one notice, never exposing raw words.
 
     GitHub Actions limits the number of visible annotations for a step. Keeping
     all family details in one notice prevents earlier summary notices from
@@ -63,7 +63,7 @@ def format_opcode_family_detail_summary(module: object, label: object) -> str:
         and bool(module["unsupported_instruction_reference_decoder"])
     )
     rendered = []
-    for group, todo_count in pairs[:12]:
+    for group, todo_count in pairs[:32]:
         detail = details.get(group)
         if not isinstance(detail, dict):
             continue

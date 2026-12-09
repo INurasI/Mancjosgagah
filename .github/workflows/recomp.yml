@@ -10,6 +10,7 @@ on:
       - "tools/mega_download.py"
       - "tools/iso_analyzer.py"
       - "tools/recompile_game.py"
+      - "tools/recomp_diagnostics.py"
       - "tools/recomp_stats.py"
       - "config/game.json"
 

@@ -503,8 +503,8 @@ def test_scan_lift_output_counts_exact_generic_qemu_attn_pattern_as_aggregate(
     assert "00000200" not in json.dumps(metrics)
 
 
-def test_opcode_family_annotation_summary_keeps_top_12_in_one_aggregate():
-    groups = {f"op{index:02X}": 100 - index for index in range(12)}
+def test_opcode_family_annotation_summary_keeps_top_32_in_one_aggregate():
+    groups = {f"op{index:02X}": 100 - index for index in range(32)}
     details = {
         group: {
             "distinct_encoding_count": 2,
@@ -526,7 +526,8 @@ def test_opcode_family_annotation_summary_keeps_top_12_in_one_aggregate():
     summary = recomp_diagnostics.format_opcode_family_detail_summary(module, "EBOOT")
     assert summary.startswith("EBOOT; ")
     assert all(f"{group}(TODO={count};" in summary for group, count in groups.items())
-    assert summary.count("generic-QEMU-ATTN-exact-pattern=") == 12
+    assert summary.count("generic-QEMU-ATTN-exact-pattern=") == 32
+    assert len(summary) < 12_000
     assert "raw=" not in summary and "0x00000200" not in summary
 
 
