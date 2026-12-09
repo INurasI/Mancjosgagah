@@ -23,6 +23,11 @@ from collections import Counter
 from pathlib import Path, PurePosixPath
 
 from hle_nid_symbols import load_hle_symbol_candidates
+from hle_overlays import (
+    HleOverlayError,
+    apply_verified_hle_overlays,
+    verify_hle_overlay_runtime,
+)
 from hle_runtime_inventory import scan_sysprx_runtime_hle
 
 FUNCTION_DEF = re.compile(
@@ -1400,7 +1405,16 @@ def main() -> int:
     output_root.mkdir(parents=True, exist_ok=True)
     (output_root / "modules").mkdir(parents=True, exist_ok=True)
     try:
+        verified_overlay_nids = apply_verified_hle_overlays(ps3recomp)
+        if verified_overlay_nids:
+            verify_hle_overlay_runtime(ps3recomp)
+            print("[recomp] Проверены wired HLE overlay NID: " +
+                  ", ".join(sorted(verified_overlay_nids)))
         instrument_lifter_todo_encodings(ps3recomp / "tools" / "ppu_lifter.py")
+    except HleOverlayError as exc:
+        print(f"[recomp] Проверка verified HLE overlay завершилась ошибкой: {exc}",
+              file=sys.stderr)
+        return 2
     except PipelineError as exc:
         print(f"[recomp] Не удалось подготовить диагностику PPU-кодировок: {exc}",
               file=sys.stderr)
@@ -1507,6 +1521,14 @@ def main() -> int:
                         generated_hle_nids.add(normalized)
     else:
         errors.append("gen_hle_nids.py не создал проверяемую таблицу обработчиков")
+
+    missing_overlay_nids = verified_overlay_nids - generated_hle_nids
+    if missing_overlay_nids:
+        hle_generator_complete = False
+        errors.append(
+            "verified HLE overlay NID отсутствует в generated runtime table: " +
+            ", ".join(sorted(missing_overlay_nids))
+        )
 
     # Context-aware registrations live outside gen_hle_nids.py's generated C
     # table. Count only the six audited sysprx handlers that are wired into the

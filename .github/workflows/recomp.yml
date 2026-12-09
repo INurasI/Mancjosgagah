@@ -14,6 +14,8 @@ on:
       - "tools/hle_nid_symbols.py"
       - "tools/hle_nid_symbols.json"
       - "tools/hle_runtime_inventory.py"
+      - "tools/hle_overlays.py"
+      - "tools/fixtures/test_cell_pamf_type_index.c"
       - "tools/recomp_stats.py"
       - "config/game.json"
 

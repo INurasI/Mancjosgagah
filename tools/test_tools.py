@@ -1,6 +1,7 @@
 """Автономные unit-тесты инструментов (без скачивания игры и без сети)."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import struct
@@ -18,6 +19,12 @@ import recomp_diagnostics
 import recompile_game
 from hle_runtime_inventory import scan_sysprx_runtime_hle
 from hle_nid_symbols import compute_ps3_nid
+from hle_overlays import (
+    FileOverlay,
+    HLE_OVERLAY_NIDS,
+    HleOverlayError,
+    _apply_file_overlays,
+)
 
 
 def test_public_game_config_does_not_store_mega_url_or_key():
@@ -1020,6 +1027,26 @@ def test_runtime_hle_resolution_uses_registered_behavior_not_symbol_candidates(t
     assert result["edges"][1]["symbol_candidate"] == "_sys_process_atexitspawn"
 
 
+def test_pamf_symbol_candidate_stays_unresolved_until_verified_overlay_nid_is_registered():
+    from hle_overlays import PAMF_NID, PAMF_SYMBOL
+
+    candidates = recompile_game.load_hle_symbol_candidates()
+    modules = [{
+        "path": "EBOOT.BIN", "kind": "EBOOT", "import_inventory_complete": True,
+        "export_inventory_complete": True,
+        "imports": [{"library": "cellPamf", "nid": PAMF_NID}],
+        "exports": [],
+    }]
+    unresolved = recompile_game.resolve_module_dependencies(modules, set(), candidates)
+    assert unresolved["edges"][0]["status"] == "unresolved"
+    assert unresolved["edges"][0]["symbol_candidate"] == PAMF_SYMBOL
+
+    verified = recompile_game.resolve_module_dependencies(
+        modules, set(HLE_OVERLAY_NIDS), candidates)
+    assert verified["edges"][0]["status"] == "hle-handler"
+    assert verified["unresolved_imports"] == 0
+
+
 def test_hle_symbol_candidate_database_has_hash_valid_names_for_all_known_imports():
     candidates = recompile_game.load_hle_symbol_candidates()
     assert len(candidates) == 42
@@ -1027,6 +1054,53 @@ def test_hle_symbol_candidate_database_has_hash_valid_names_for_all_known_import
     assert candidates[("celll10n".casefold(), "A298CAD2")]["symbol"] == "l10n_convert_str"
     assert candidates[("cellsail", "3A2D806C")]["symbol"] == "cellSailFutureGet"
     assert candidates[("sysprxforuser", "24A1EA07")]["symbol"] == "sys_ppu_thread_create"
+
+
+def test_verified_hle_overlay_is_content_addressed_and_idempotent(tmp_path):
+    original = b"exact upstream anchor\n"
+    patched = b"verified runtime handler\n"
+    overlay = FileOverlay(
+        path="libs/codec/example.c",
+        base_sha256=hashlib.sha256(original).hexdigest(),
+        patched_sha256=hashlib.sha256(patched).hexdigest(),
+        replacements=(("exact upstream anchor", "verified runtime handler"),),
+    )
+    target = tmp_path / overlay.path
+    target.parent.mkdir(parents=True)
+    target.write_bytes(original)
+
+    assert _apply_file_overlays(tmp_path, (overlay,)) == (overlay.path,)
+    assert target.read_bytes() == patched
+    assert _apply_file_overlays(tmp_path, (overlay,)) == (overlay.path,)
+    assert target.read_bytes() == patched
+
+
+def test_verified_hle_overlay_refuses_unrecognized_source_without_writing(tmp_path):
+    original = b"locally modified upstream source\n"
+    overlay = FileOverlay(
+        path="libs/codec/example.c",
+        base_sha256=hashlib.sha256(b"expected source\n").hexdigest(),
+        patched_sha256=hashlib.sha256(b"patched source\n").hexdigest(),
+        replacements=(("expected source", "patched source"),),
+    )
+    target = tmp_path / overlay.path
+    target.parent.mkdir(parents=True)
+    target.write_bytes(original)
+
+    try:
+        _apply_file_overlays(tmp_path, (overlay,))
+    except HleOverlayError as exc:
+        assert "refusing to patch an unverified revision" in str(exc)
+    else:
+        raise AssertionError("unrecognized source must fail closed")
+    assert target.read_bytes() == original
+
+
+def test_verified_pamf_overlay_nid_matches_symbol_hash():
+    from hle_overlays import PAMF_NID, PAMF_SYMBOL
+
+    assert HLE_OVERLAY_NIDS == frozenset({PAMF_NID})
+    assert compute_ps3_nid(PAMF_SYMBOL) == PAMF_NID
 
 
 def test_hle_symbol_candidate_database_rejects_a_hash_mismatch(tmp_path):
