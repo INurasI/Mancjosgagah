@@ -29,6 +29,7 @@ from hle_overlays import (
     verify_hle_overlay_runtime,
 )
 from hle_runtime_inventory import scan_sysprx_runtime_hle
+from ppu_data_words import PpuDataWordsError, instrument_lifter_data_words
 
 FUNCTION_DEF = re.compile(
     r"^\s*void\s+(?:__attribute__\(\(weak\)\)\s+)?"
@@ -39,6 +40,10 @@ TODO_MNEMONIC = re.compile(r"/\*\s*TODO\s*:\s*([A-Za-z0-9_.?]+)")
 TODO_ENCODING = re.compile(
     r"\[(?:addr=0x[0-9A-Fa-f]{8}\s+)?raw=0x([0-9A-Fa-f]{8})\]")
 TODO_ADDRESS = re.compile(r"\[addr=0x([0-9A-Fa-f]{8})\]")
+# Comment emitted by the data-word classification in tools/ppu_data_words.py:
+# words the RPCS3/Capstone cross-check deems data are demoted out of the TODO
+# stream, so the remaining TODO population is genuine unsupported semantics.
+PPU_DATA_MARKER = re.compile(r"/\*\s*ppu-data\s+primary=0x([0-9A-Fa-f]{2})\s*\*/")
 UNSUPPORTED_SPR = re.compile(r"unsupported SPR\s*--\s*no-op", re.IGNORECASE)
 CONTINUATION_ADDRESS = re.compile(r"missing continuation\s+(0x[0-9A-Fa-f]+)", re.IGNORECASE)
 # Exact fixed-word ATTN pattern in QEMU's generic PPC decode table at
@@ -967,6 +972,18 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
     emitted: set[int] = set()
     todo_count = encoded_todo_count = unsupported_spr_count = missing_cont_count = external_count = 0
     todo_mnemonics: Counter[str] = Counter()
+    ppu_data_count = 0
+    ppu_data_primaries: Counter[str] = Counter()
+    todo_rpcs3_invalid_count = 0
+    try:
+        from ppu_isa_table import (
+            build_decode_table as _ppu_build_decode_table,
+            rpcs3_instruction_name as _rpcs3_name,
+        )
+        _rpcs3_decode_table = _ppu_build_decode_table()
+    except Exception:
+        _rpcs3_name = None
+        _rpcs3_decode_table = None
     opcode_groups: Counter[str] = Counter()
     opcode_group_encodings: dict[str, Counter[int]] = {}
     reference_mnemonics: Counter[str] = Counter()
@@ -1018,6 +1035,12 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
                             reference_by_group.setdefault(group, Counter())[reference_mnemonic] += 1
                             reference_group_mnemonics[
                                 f"{group}:{reference_mnemonic}"] += 1
+                        if _rpcs3_name is not None and _rpcs3_name(
+                                raw, _rpcs3_decode_table) is None:
+                            todo_rpcs3_invalid_count += 1
+                for data in PPU_DATA_MARKER.finditer(line):
+                    ppu_data_count += 1
+                    ppu_data_primaries[f"op{data.group(1).upper()}"] += 1
                 if UNSUPPORTED_SPR.search(line):
                     unsupported_spr_count += 1
                 continuation = CONTINUATION_ADDRESS.search(line)
@@ -1084,6 +1107,14 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
             reference_mnemonics.items(), key=lambda item: (-item[1], item[0]))[:24]),
         "unsupported_instruction_reference_group_mnemonics": dict(sorted(
             reference_group_mnemonics.items(), key=lambda item: (-item[1], item[0]))[:64]),
+        "ppu_data_word_count": ppu_data_count,
+        "ppu_data_word_primaries": dict(sorted(
+            ppu_data_primaries.items(), key=lambda item: (-item[1], item[0]))[:16]),
+        "ppu_data_word_classifier": (
+            f"Capstone {reference_version}" if reference_version is not None
+            else "unavailable (fail-closed: TODO retained)"),
+        "unsupported_instruction_rpcs3_invalid_count": (
+            todo_rpcs3_invalid_count if _rpcs3_name is not None else None),
         "unsupported_spr_count": unsupported_spr_count,
         "missing_continuation_count": missing_cont_count,
         "unresolved_external_target_count": external_count,
@@ -1154,6 +1185,9 @@ def _process_ppu_module(record: dict, module_kind: str, extracted_root: Path,
         "functions_emitted": 0,
         "missing_function_count": 0,
         "unsupported_instruction_count": 0,
+        "ppu_data_word_count": 0,
+        "ppu_data_word_classifier": None,
+        "unsupported_instruction_rpcs3_invalid_count": None,
         "unsupported_spr_count": 0,
         "missing_continuation_count": 0,
         "unresolved_external_target_count": 0,
@@ -1351,6 +1385,18 @@ def _process_ppu_module(record: dict, module_kind: str, extracted_root: Path,
                 if reference_details:
                     reference_summary += f"; groups: {reference_details}"
                 details.append(f"reference decode (not semantic proof): {reference_summary}")
+            if metrics["ppu_data_word_count"]:
+                data_primaries = metrics["ppu_data_word_primaries"]
+                primaries = ", ".join(
+                    f"{name}:{count}" for name, count in list(data_primaries.items())[:6])
+                rpcs3_invalid = metrics.get("unsupported_instruction_rpcs3_invalid_count")
+                data_summary = (
+                    f"{metrics['ppu_data_word_count']} data-words demoted "
+                    f"[{metrics['ppu_data_word_classifier']}]"
+                    + (f"; primaries: {primaries}" if primaries else ""))
+                if rpcs3_invalid:
+                    data_summary += f"; TODO rpcs3-invalid residual={rpcs3_invalid}"
+                details.append(f"ppu-data classification: {data_summary}")
             suffix = f" ({'; '.join(details)})" if details else ""
             problems.append(f"TODO-инструкций: {metrics['unsupported_instruction_count']}{suffix}")
         if metrics["unsupported_spr_count"]:
@@ -1411,6 +1457,13 @@ def main() -> int:
             print("[recomp] Проверены wired HLE overlay NID: " +
                   ", ".join(sorted(verified_overlay_nids)))
         instrument_lifter_todo_encodings(ps3recomp / "tools" / "ppu_lifter.py")
+        try:
+            instrument_lifter_data_words(ps3recomp / "tools" / "ppu_lifter.py")
+        except PpuDataWordsError as exc:
+            # Fail-closed: без классификации lifter продолжает emit-ить TODO для
+            # всех неподдержанных слов (наличие capstone не влияет на корректность).
+            print(f"[recomp] Классификация data-слов не применена: {exc}",
+                  file=sys.stderr)
     except HleOverlayError as exc:
         print(f"[recomp] Проверка verified HLE overlay завершилась ошибкой: {exc}",
               file=sys.stderr)

@@ -286,6 +286,21 @@ jobs:
                                   f"unrecognized={unrecognized}")
                           print("::notice title=PPU TODO reference decode::"
                                 f"{label}; {reference_status}; top-mnemonics={reference_summary}")
+                      data_count = module.get("ppu_data_word_count")
+                      data_classifier = module.get("ppu_data_word_classifier")
+                      data_primaries = module.get("ppu_data_word_primaries", {})
+                      rpcs3_invalid = module.get("unsupported_instruction_rpcs3_invalid_count")
+                      if isinstance(data_count, int) and not isinstance(data_count, bool) and data_count > 0:
+                          primary_summary = ",".join(
+                              f"{name}:{count}" for name, count in list(data_primaries.items())[:8]
+                              if isinstance(name, str) and isinstance(count, int)
+                              and not isinstance(count, bool) and count > 0) \
+                              if isinstance(data_primaries, dict) else ""
+                          print("::notice title=PPU ppu-data classification::"
+                                f"{label}; demoted={data_count}; "
+                                f"classifier={escape(str(data_classifier))}; "
+                                f"primaries={primary_summary}; "
+                                f"rpcs3-invalid-residual={rpcs3_invalid}")
               hle = manifest.get("hle", {}) if isinstance(manifest, dict) else {}
               unresolved = hle.get("unresolved_nids_sample", []) if isinstance(hle, dict) else []
               nids = sorted({nid.upper() for nid in unresolved

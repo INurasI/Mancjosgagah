@@ -1,6 +1,8 @@
 """Автономные unit-тесты инструментов (без скачивания игры и без сети)."""
 from __future__ import annotations
 
+import pytest
+
 import hashlib
 import json
 import re
@@ -14,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import iso_analyzer
 import mega_download
+import ppu_data_words
 import recomp_stats
 import recomp_diagnostics
 import recompile_game
@@ -538,6 +541,57 @@ def test_scan_lift_output_counts_exact_generic_qemu_attn_pattern_as_aggregate(
     assert metrics["unsupported_instruction_opcode_group_details"]["op00"][
         "generic_qemu_attn_exact_pattern_match_count"] == 1
     assert "00000200" not in json.dumps(metrics)
+
+
+def test_scan_lift_output_counts_ppu_data_markers_and_rpcs3_invalid_residual(tmp_path):
+    output = tmp_path / "ppu"
+    output.mkdir()
+    (output / "ppu_recomp.cpp").write_text(
+        "void func_00001000(ppu_context* ctx) {\n"
+        "    /* ppu-data primary=0x00 */;\n"
+        "    /* ppu-data primary=0x3F */;\n"
+        "    /* ppu-data primary=0x00 */;\n"
+        # 0x7C00001E: RPCS3-invalid but Capstone-recognized (isel) -- an
+        # ambiguous encoding deliberately retained as real code, so the
+        # residual counter must stay diagnostic-only.
+        "    /* TODO: isel r1, r2, r3, cr0lt [addr=0x00001008 raw=0x7C00001E] */;\n"
+        "}\n",
+        encoding="utf-8")
+
+    metrics = recompile_game.scan_lift_output(output, {0x1000})
+    assert metrics["ppu_data_word_count"] == 3
+    assert metrics["ppu_data_word_primaries"] == {"op00": 2, "op3F": 1}
+    assert metrics["unsupported_instruction_count"] == 1
+    assert metrics["unsupported_instruction_rpcs3_invalid_count"] == 1
+    assert metrics["ppu_data_word_classifier"]
+    assert "0x7C00001E" not in json.dumps(metrics)
+
+
+def test_scan_lift_output_reports_rpcs3_invalid_residual_only_with_table(tmp_path, monkeypatch):
+    output = tmp_path / "ppu"
+    output.mkdir()
+    (output / "ppu_recomp.cpp").write_text(
+        "void func_00001000(ppu_context* ctx) {\n"
+        "    /* TODO: isel r1, r2, r3, cr0lt [addr=0x00001008 raw=0x7C00001E] */;\n"
+        "}\n",
+        encoding="utf-8")
+
+    real_scan = recompile_game.scan_lift_output
+    source = Path(real_scan.__code__.co_filename).read_text(encoding="utf-8")
+    assert "_rpcs3_name is not None" in source
+    metrics = recompile_game.scan_lift_output(output, {0x1000})
+    # The validity table ships with the repo, so the residual metric is
+    # available even when Capstone is absent (python3-only environments).
+    assert metrics["unsupported_instruction_rpcs3_invalid_count"] == 1
+
+
+def test_instrument_lifter_data_words_is_fail_closed_and_idempotent(tmp_path):
+    lifter = tmp_path / "ppu_lifter.py"
+    original = "class PPULifter:\n    pass\n"
+    lifter.write_text(original, encoding="utf-8")
+    with pytest.raises(ppu_data_words.PpuDataWordsError):
+        ppu_data_words.instrument_lifter_data_words(lifter)
+    assert lifter.read_text(encoding="utf-8") == original
 
 
 def test_opcode_family_annotation_covers_top_32_and_compactly_lists_remaining_groups():
