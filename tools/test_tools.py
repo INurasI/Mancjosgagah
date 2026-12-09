@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import struct
 import sys
 import types
@@ -448,15 +449,17 @@ def test_scan_lift_output_recognizes_unprefixed_and_prefixed_functions(tmp_path)
         "    /* missing continuation 0x00003000: halt */ return;\n"
         "}\n",
         encoding="utf-8")
-    metrics = recompile_game.scan_lift_output(output, {0x1000, 0x2000})
+    metrics = recompile_game.scan_lift_output(output, {0x1000, 0x2000, 0x4000})
     assert metrics["functions_emitted"] == 2
-    assert metrics["missing_function_count"] == 0
+    assert metrics["missing_function_count"] == 1
+    assert "missing_functions_sample" not in metrics
     assert metrics["unsupported_instruction_count"] == 1
     assert metrics["unsupported_instruction_mnemonics"] == {"unknown_opcode": 1}
     assert metrics["unsupported_instruction_encoded_count"] == 0
     assert metrics["unsupported_instruction_unencoded_count"] == 1
     assert metrics["missing_continuation_count"] == 1
-    assert metrics["missing_continuation_addresses"] == ["0x00003000"]
+    assert "missing_continuation_addresses" not in metrics
+    assert not re.search(r"0x[0-9A-Fa-f]{6,}", json.dumps(metrics))
 
 
 def test_scan_lift_output_groups_unsupported_opcode_fields_without_raw_words(tmp_path):
@@ -480,6 +483,31 @@ def test_scan_lift_output_groups_unsupported_opcode_fields_without_raw_words(tmp
     assert metrics["unsupported_instruction_zero_encoding_count"] == 1
     assert metrics["unsupported_instruction_max_encoding_repeat_count"] == 1
     assert "0x10221A13" not in str(metrics)
+
+
+def test_scan_lift_output_retains_all_opcode_families_without_raw_addresses(tmp_path, monkeypatch):
+    monkeypatch.setattr(recompile_game, "_create_ppc_reference_disassembler",
+                        lambda: (None, None))
+    output = tmp_path / "ppu"
+    output.mkdir()
+    lines = ["void func_00001000(ppu_context* ctx) {"]
+    expected_groups = {}
+    for primary in range(40):
+        raw = primary << 26
+        address = 0x1000 + primary * 4
+        group = recompile_game.instruction_opcode_group(raw)
+        expected_groups[group] = 1
+        lines.append(f"    /* TODO: unknown [addr=0x{address:08X} raw=0x{raw:08X}] */;")
+    lines.append("}")
+    (output / "ppu_recomp.cpp").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    metrics = recompile_game.scan_lift_output(output, {0x1000})
+    assert metrics["unsupported_instruction_count"] == 40
+    assert metrics["unsupported_instruction_opcode_groups"] == expected_groups
+    assert len(metrics["unsupported_instruction_opcode_group_details"]) == 40
+    assert not re.search(r"0x[0-9A-Fa-f]{6,}", json.dumps(metrics))
+    assert "missing_functions_sample" not in metrics
+    assert "missing_continuation_addresses" not in metrics
 
 
 def test_scan_lift_output_counts_exact_generic_qemu_attn_pattern_as_aggregate(

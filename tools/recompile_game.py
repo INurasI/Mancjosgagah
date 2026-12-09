@@ -960,7 +960,6 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
     group_generic_qemu_attn_matches: Counter[str] = Counter()
     reference_decoder, reference_version = _create_ppc_reference_disassembler()
     reference_decoded_count = 0
-    missing_continuations: list[str] = []
     for source in source_files:
         with source.open("r", encoding="utf-8", errors="replace") as stream:
             for line in stream:
@@ -1007,15 +1006,14 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
                 continuation = CONTINUATION_ADDRESS.search(line)
                 if continuation:
                     missing_cont_count += 1
-                    missing_continuations.append(f"0x{int(continuation.group(1), 16):08X}")
     header = output_dir / "ppu_recomp.h"
     if header.is_file():
         with header.open("r", encoding="utf-8", errors="replace") as stream:
             external_count = sum(1 for line in stream if EXTERNAL_TARGET.search(line))
-    missing = sorted(expected_addresses - emitted)
+    missing_function_count = len(expected_addresses - emitted)
     opcode_group_details = {}
     for group, total in sorted(
-            opcode_groups.items(), key=lambda item: (-item[1], item[0]))[:32]:
+            opcode_groups.items(), key=lambda item: (-item[1], item[0])):
         group_encodings = opcode_group_encodings[group]
         group_reference = reference_by_group.get(group, Counter())
         recognized_by_reference = sum(
@@ -1044,8 +1042,7 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
         "functions_found": len(expected_addresses),
         "functions_emitted": len(emitted),
         "functions_matched": len(expected_addresses & emitted),
-        "missing_function_count": len(missing),
-        "missing_functions_sample": [f"0x{address:08X}" for address in missing[:100]],
+        "missing_function_count": missing_function_count,
         "unsupported_instruction_count": todo_count,
         "unsupported_instruction_mnemonics": dict(sorted(
             todo_mnemonics.items(), key=lambda item: (-item[1], item[0]))[:20]),
@@ -1058,7 +1055,7 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
         "unsupported_instruction_generic_qemu_attn_exact_pattern_match_count": (
             generic_qemu_attn_matches),
         "unsupported_instruction_opcode_groups": dict(sorted(
-            opcode_groups.items(), key=lambda item: (-item[1], item[0]))[:32]),
+            opcode_groups.items(), key=lambda item: (-item[1], item[0]))),
         "unsupported_instruction_opcode_group_details": opcode_group_details,
         "unsupported_instruction_reference_decoder": (
             f"Capstone {reference_version}" if reference_version else None),
@@ -1072,7 +1069,6 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
             reference_group_mnemonics.items(), key=lambda item: (-item[1], item[0]))[:64]),
         "unsupported_spr_count": unsupported_spr_count,
         "missing_continuation_count": missing_cont_count,
-        "missing_continuation_addresses": sorted(set(missing_continuations))[:100],
         "unresolved_external_target_count": external_count,
         "source_files": len(source_files),
     }
@@ -1343,9 +1339,8 @@ def _process_ppu_module(record: dict, module_kind: str, extracted_root: Path,
         if metrics["unsupported_spr_count"]:
             problems.append(f"неподдержанных SPR: {metrics['unsupported_spr_count']}")
         if metrics["missing_continuation_count"]:
-            addresses = ", ".join(metrics["missing_continuation_addresses"][:8])
-            suffix = f" ({addresses})" if addresses else ""
-            problems.append(f"потерянных продолжений: {metrics['missing_continuation_count']}{suffix}")
+            problems.append(
+                f"потерянных продолжений: {metrics['missing_continuation_count']}")
         if metrics["unresolved_external_target_count"]:
             problems.append(f"внешних целей без функции: {metrics['unresolved_external_target_count']}")
         if problems:
