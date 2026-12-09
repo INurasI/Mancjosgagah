@@ -503,8 +503,8 @@ def test_scan_lift_output_counts_exact_generic_qemu_attn_pattern_as_aggregate(
     assert "00000200" not in json.dumps(metrics)
 
 
-def test_opcode_family_annotation_summary_keeps_top_32_in_bounded_aggregates():
-    groups = {f"op{index:02X}": 100 - index for index in range(32)}
+def test_opcode_family_annotation_covers_top_32_and_compactly_lists_remaining_groups():
+    groups = {f"op{index:02X}": 100 - index for index in range(80)}
     details = {
         group: {
             "distinct_encoding_count": 2,
@@ -520,15 +520,52 @@ def test_opcode_family_annotation_summary_keeps_top_32_in_bounded_aggregates():
     module = {
         "unsupported_instruction_opcode_groups": groups,
         "unsupported_instruction_opcode_group_details": details,
+        "unsupported_instruction_count": sum(groups.values()) + 5,
         "unsupported_instruction_reference_decoder": "Capstone test",
     }
 
     summaries = recomp_diagnostics.format_opcode_family_detail_summaries(module, "EBOOT")
     combined = "\n".join(summaries)
-    assert len(summaries) == 2
+    ranked = sorted(groups.items(), key=lambda item: (-item[1], item[0]))
+    assert len([item for item in summaries if "family-details " in item]) == 2
+    assert len([item for item in summaries if "other-family-TODO " in item]) == 1
     assert all(len(summary) < 4096 for summary in summaries)
-    assert all(f"{group}(TODO={count};" in combined for group, count in groups.items())
+    assert all(f"{group}(TODO={count};" in combined for group, count in ranked[:32])
+    assert all(f"{group}:{count}" in combined for group, count in ranked[32:])
+    assert "family-coverage groups=80" in combined
+    assert f"grouped-TODO={sum(groups.values())}" in combined
+    assert f"module-TODO={sum(groups.values()) + 5}" in combined
+    assert "ungrouped-TODO=5" in combined and "grouped-excess=0" in combined
     assert combined.count("generic-QEMU-ATTN-exact-pattern=") == 32
+    assert "raw=" not in combined and "0x00000200" not in combined
+
+
+def test_opcode_family_annotations_bound_a_large_tail_and_list_every_group():
+    groups = {f"op{index:02X}": 100 for index in range(32)}
+    groups.update({f"op{index:02X}": 1 for index in range(32, 64)})
+    groups.update({f"op04_vx{index:03X}": 1 for index in range(1024)})
+    groups.update({f"op3F_xo{index:03X}": 1 for index in range(228)})
+    module = {
+        "unsupported_instruction_opcode_groups": groups,
+        "unsupported_instruction_opcode_group_details": {},
+        "unsupported_instruction_count": sum(groups.values()),
+    }
+
+    summaries = recomp_diagnostics.format_opcode_family_detail_summaries(module, "EBOOT")
+    combined = "\n".join(summaries)
+    tail_summaries = [item for item in summaries if "other-family-TODO " in item]
+    listed_tail = {
+        entry.rsplit(":", 1)[0]
+        for summary in tail_summaries
+        for entry in summary.split(": ", 1)[1].split(",")
+    }
+    expected_tail = set(groups) - {f"op{index:02X}" for index in range(32)}
+    assert len(expected_tail) == 1284
+    assert listed_tail == expected_tail
+    assert len(summaries) <= 10
+    assert all(len(summary) < 4096 for summary in summaries)
+    assert "other-groups=1284" in combined and "other-TODO=1284" in combined
+    assert "grouped-TODO=4484" in combined and "ungrouped-TODO=0" in combined
     assert "raw=" not in combined and "0x00000200" not in combined
 
 

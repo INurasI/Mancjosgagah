@@ -6,6 +6,7 @@ import re
 _GROUP_PATTERN = re.compile(r"op[0-9A-F]{2}(?:_(?:vx|xo|sub|ds)[0-9A-F]{1,3})?")
 _MNEMONIC_PATTERN = re.compile(r"[A-Za-z0-9_.+-]{1,32}")
 _MAX_ANNOTATION_CHARS = 3500
+_MAX_DETAILED_FAMILIES = 32
 
 
 def _count(value: object) -> str:
@@ -32,12 +33,39 @@ def _mnemonic_summary(value: object) -> str:
     return ",".join(f"{mnemonic}:{count}" for mnemonic, count in pairs[:6])
 
 
-def format_opcode_family_detail_summaries(module: object, label: object) -> list[str]:
-    """Format up to 32 family aggregates into bounded notices, never raw words.
+def _chunk_family_messages(label: str, category: str, items: list[str], separator: str) -> list[str]:
+    if not items:
+        return []
 
-    GitHub truncates an annotation message at 4096 characters. This function
-    keeps each message below 3500 characters and validates every dynamic field.
-    Raw instruction words, addresses, and generated source are never included.
+    # Reserve space for the longest expected chunk index, so the final message
+    # remains below the Actions annotation limit after the index is added.
+    prefix = f"{label}; {category} 999/999: "
+    chunks: list[list[str]] = []
+    current: list[str] = []
+    for item in items:
+        candidate = prefix + separator.join([*current, item])
+        if current and len(candidate) > _MAX_ANNOTATION_CHARS:
+            chunks.append(current)
+            current = [item]
+        else:
+            current.append(item)
+    if current:
+        chunks.append(current)
+
+    total = len(chunks)
+    return [
+        f"{label}; {category} {index}/{total}: " + separator.join(chunk)
+        for index, chunk in enumerate(chunks, start=1)
+    ]
+
+
+def format_opcode_family_detail_summaries(module: object, label: object) -> list[str]:
+    """Summarize all validated opcode groups in bounded, safe annotations.
+
+    The 32 largest groups retain full aggregate details. Remaining groups are
+    listed compactly as family/count pairs so their TODO counts are accounted
+    for without overflowing GitHub's 4096-character annotation limit. No raw
+    instruction words, addresses, or generated source are included.
     """
     if not isinstance(module, dict):
         return []
@@ -62,11 +90,35 @@ def format_opcode_family_detail_summaries(module: object, label: object) -> list
         isinstance(module.get("unsupported_instruction_reference_decoder"), str)
         and bool(module["unsupported_instruction_reference_decoder"])
     )
-    rendered = []
-    for group, todo_count in pairs[:32]:
+
+    top_pairs = pairs[:_MAX_DETAILED_FAMILIES]
+    other_pairs = pairs[_MAX_DETAILED_FAMILIES:]
+    grouped_todo = sum(count for _, count in pairs)
+    top_todo = sum(count for _, count in top_pairs)
+    other_todo = grouped_todo - top_todo
+    module_todo = module.get("unsupported_instruction_count")
+    module_todo_valid = (
+        isinstance(module_todo, int)
+        and not isinstance(module_todo, bool)
+        and module_todo >= 0
+    )
+    ungrouped_todo = max(0, module_todo - grouped_todo) if module_todo_valid else "unknown"
+    excess_todo = max(0, grouped_todo - module_todo) if module_todo_valid else "unknown"
+    unlisted_group_entries = len(groups) - len(pairs)
+    coverage = (
+        f"{safe_label}; family-coverage groups={len(pairs)}; "
+        f"grouped-TODO={grouped_todo}; module-TODO={_count(module_todo)}; "
+        f"top-{_MAX_DETAILED_FAMILIES}-TODO={top_todo}; "
+        f"other-groups={len(other_pairs)}; other-TODO={other_todo}; "
+        f"ungrouped-TODO={ungrouped_todo}; grouped-excess={excess_todo}; "
+        f"unlisted-group-entries={unlisted_group_entries}"
+    )
+
+    rendered_details = []
+    for group, todo_count in top_pairs:
         detail = details.get(group)
         if not isinstance(detail, dict):
-            continue
+            detail = {}
         if decoder_available:
             reference = (
                 f"{_count(detail.get('reference_decoded_count'))} recognized/"
@@ -74,7 +126,7 @@ def format_opcode_family_detail_summaries(module: object, label: object) -> list
             )
         else:
             reference = "unavailable"
-        rendered.append(
+        rendered_details.append(
             f"{group}(TODO={todo_count};"
             f"distinct={_count(detail.get('distinct_encoding_count'))};"
             f"zero={_count(detail.get('zero_encoding_count'))};"
@@ -85,24 +137,12 @@ def format_opcode_family_detail_summaries(module: object, label: object) -> list
             f"mnemonics={_mnemonic_summary(detail.get('reference_decoded_mnemonics'))})"
         )
 
-    if not rendered:
-        return []
-
-    prefix = f"{safe_label}; family-details: "
-    chunks: list[list[str]] = []
-    current: list[str] = []
-    for item in rendered:
-        candidate = prefix + " | ".join([*current, item])
-        if current and len(candidate) > _MAX_ANNOTATION_CHARS - 32:
-            chunks.append(current)
-            current = [item]
-        else:
-            current.append(item)
-    if current:
-        chunks.append(current)
-
-    total = len(chunks)
-    return [
-        f"{safe_label}; family-details {index}/{total}: " + " | ".join(chunk)
-        for index, chunk in enumerate(chunks, start=1)
-    ]
+    messages = [coverage]
+    messages.extend(
+        _chunk_family_messages(safe_label, "family-details", rendered_details, " | ")
+    )
+    compact_other = [f"{group}:{count}" for group, count in other_pairs]
+    messages.extend(
+        _chunk_family_messages(safe_label, "other-family-TODO", compact_other, ",")
+    )
+    return messages
