@@ -142,6 +142,15 @@
 - Artifact metadata `ice-age3-analysis-48338786385`: 26 120 bytes, ID `16303451322`. `gh run download` и `gh run view --log` получили `EOF` на signed storage/log host; использованы доступные GitHub check-run annotations. ISO/SELF/PRX/game-generated C/C++ не сохранялись в workspace.
 - Полный local suite: **60/60** с Capstone и **60/60** без; CI run success. Строгий Stage 2 FAIL остаётся ожидаемым — `TODO=15556`, 36 unresolved imports, один failed module. Android Runtime не начинать.
 
+## 2026-12-09 — verified `cellPamf` HLE overlay и real Recomp (`48350480632`)
+
+- Новый content-hash-guarded `tools/hle_overlays.py`: fail-closed overlay для `libs/codec/cellPamf.{h,c}` на pinned `ps3recomp` `e85647a` (base/patched SHA-256 проверяются, запись через temporary + `os.replace`, повторный запуск идемпотентен). Overlay исправляет коды libpamf на SDK-значения и реализует `cellPamfReaderSetStreamWithTypeAndIndex` (`28B4E2C1`) с type-relative выбором stream.
+- Native fixture `tools/fixtures/test_cell_pamf_type_index.c` компилируется против точного patched `cellPamf.c`, перехватывает `ps3_hle_register`, вызывает generated `ppu_hle_register_all()` и вызывает registered handler через eight-GPR generic adapter: type-relative AVC idx0→abs1/idx1→abs3, M2V→abs0, SDK error codes, uninit/null reader, границы. `recompile_game.py` применяет overlay до лифтинга и отказывает, если verified NID отсутствует в generated table; resolver считает PAMF unresolved без verified registration.
+- Helper-проверка на pinned source: ровно одна регистрация `28B4E2C1` в generated tables, all-module table компилируется, fixture линкуется с cellPamf-only registration TU и проходит; CMake glob, `${HLE_NID_TABLE}`, `ppu_hle.cpp` в project CMake, `ppu_hle_init()` в `main.cpp` — wiring audit прошёл. Локально **64/64** tests в обоих окружениях; `py_compile`, `git diff --check`, YAML + 20 shell steps, pinned `test_pamf_uninit_reader.py`, `mktemp -p` — всё прошло.
+- Commit `d329172` прошёл CI run `48350480522`. Real Recomp `48350480632` (check-run `148469319629`) прошёл ISO download, Stage 1 и SELF setup; strict Stage 2 FAIL: `functions=34537/26860`, `missing=0`, `failed_modules=1`, EBOOT `TODO=15556`, **35** unresolved dependency records / 35 missing HLE imports, SPU `2/2 registered`, `complete=True`.
+- Unresolved annotation (1 664 символа) больше **не содержит** `cellPamf:28B4E2C1` — единственное изменение между `795a5d0` и `d329172` — verified overlay, поэтому снижение 36 → 35 объясняется им; остальные 35 pairs без изменений. Два `_sys_process_*spawn` `crt_ok` registrations остаются намеренно unresolved.
+- `gh run view --log` и снова вернул `EOF` (signed storage/log host); ISO/SELF/PRX/game-generated C/C++ не сохранялись. Strict gate не менялся; Android Runtime не начат.
+
 ## Этапы 1–8
 
 1. Исследование ISO — реальный run Stage 1 прошёл; точные metadata ещё нужно сохранить из Actions artifact.

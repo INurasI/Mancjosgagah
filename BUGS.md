@@ -35,25 +35,25 @@
 - **Следующий диагностический шаг:** все 584 family buckets теперь атрибутированы на real ISO. Приоритет для дальнейшего исследования — большой `op3F` хвост (1 810 TODO в 254 buckets), затем `op13`, `op04` и `op1F`; family aggregation сама по себе не определяет ISA semantics. Перед любым PPU decoder/lifter изменением требуется authoritative подтверждение применимости инструкции к PS3 PPU. Не публиковать raw words/addresses/generated C/C++, не менять неподтверждённую семантику и не ослаблять gate.
 - **SPU:** annotation run `48303427064` сообщил `candidates=2`, `registered=2`, `unsupported=0`, `complete=True`, `no_candidates_confirmed=False`; SPU не был причиной FAIL.
 
-### B-003. Не найдены HLE-обработчики для 36 оставшихся PPU NID
-- **Факт:** latest real run `48338786385` подтвердил 36 уникальных unresolved HLE NID и 36 unresolved PPU dependency records. Шесть ранее пропускавшихся, уже wired runtime context handlers теперь учитываются; оставшиеся imports продолжают блокировать Stage 2.
+### B-003. Не найдены HLE-обработчики для 35 оставшихся PPU NID
+- **Факт:** latest real run `48350480632` подтвердил 35 уникальных unresolved HLE NID и 35 unresolved PPU dependency records. Шесть wired context handlers и verified `cellPamf` overlay учитываются; оставшиеся imports продолжают блокировать Stage 2.
+- **Verified `cellPamf` overlay:** run `48350480632` (commit `d329172`, check-run `148469319629`) уменьшил unresolved с 36 до 35: `cellPamf:28B4E2C1` больше нет в списке. Причина ровно одна — content-hash-guarded overlay `cellPamfReaderSetStreamWithTypeAndIndex` с native ABI/behavior fixture и проверкой generated registration (см. [docs/HLE_NID_RESEARCH.md](docs/HLE_NID_RESEARCH.md)); других изменений в runs между `795a5d0` и `d329172` не было.
 - **Symbol candidates:** все 42 пары сопоставлены с именами по проверенной hash-схеме: 37 через `REG_FUNC`/`REG_FNID` в RPCS3 snapshot `6868dfc`, 5 через pinned `ps3recomp` NID database. Имена сами по себе не считаются handlers; [таблица и разбор](docs/HLE_NID_RESEARCH.md).
 - **Подтверждённый accounting bug и rerun:** прежний checker читал только generated C HLE table и пропускал шесть реально wired context registrations в pinned runtime `ppu_sysprx.cpp`. Новый parser проверяет все 45 прямых registration calls, boot call в template и включение CMake; разрешает только шесть audited handlers (`_cellGcmInitBody`, `sys_ppu_thread_create`, `sys_ppu_thread_get_id`, `sys_initialize_tls`, `sys_time_get_system_time`, `sys_ppu_thread_exit`). Новый real run `48338786385` действительно снизил unresolved imports/dependency records с 42 до 36; PPU TODO и строгий gate не изменились. Исходный ZIP недоступен, поэтому manifest source counters отдельно не вычитаны.
 - **Placeholder protection:** два `_sys_process_*spawn` registrations ведут к `crt_ok` (unconditional success) и намеренно не считаются resolved; `sys_prx_register_library` также остаётся без handler. Candidate name не меняет статус edge. Остальные импортированные функции остаются unresolved до проверки поведения.
 - **Implementation review:** в pinned HLE library C source найдены `l10n_convert_str` и `l10n_get_converter`, но ABI/return semantics не совпадают с RPCS3 source contract; их нельзя безопасно регистрировать без исправления и тестов. Остальные кандидаты не имеют точных definitions в проверенных HLE libraries или шести runtime handlers.
-- **Оставшиеся unresolved pairs из check-run `148427113473` (36):**
+- **Оставшиеся unresolved pairs из check-run `148469319629` (35):**
   - `cellGcmSys`: `3A33C1FD`
   - `cellL10n`: `2AD091C6`, `A298CAD2`, `CC1633CC`
-  - `cellPamf`: `28B4E2C1`
   - `cellResc`: `0D3C22CE`
   - `cellSail`: `0247C69E`, `0D0C2F0C`, `17932B26`, `1872331B`, `18B4629D`, `3A2D806C`, `44A20E79`, `47632810`, `4AE979DF`, `4CC54F8E`, `5783A454`, `752F8585`, `76488BB1`, `7EB8D6B5`, `9553AF65`, `A37FED15`, `C044FAB1`, `C2D90EC9`, `D1462438`, `D1D55A90`, `DDEBD2A5`, `EEC22809`, `F25F197D`, `FFD58AA4`
   - `cellSysutil`: `3E22CB4B`, `4DD03A4E`
   - `sceNpTrophy`: `48BD97C7`
   - `sysPrxForUser`: `2C847572`, `42B23552`, `96328741`
-- **Следующий шаг:** сначала зафиксировать/тестировать верный `cellL10n` ABI по проверяемому API-контракту, затем исследовать оставшиеся 36 imports и реализовывать только поведение с подтверждённым контрактом. Symbol candidates из diagnostics не считать resolved. Пустые заглушки/фиктивный `CELL_OK` запрещены; пока хотя бы один import не разрешён, Stage 2 остаётся FAIL.
+- **Следующий шаг:** сначала зафиксировать/тестировать верный `cellL10n` ABI по проверяемому API-контракту, затем исследовать оставшиеся 35 imports и реализовывать только поведение с подтверждённым контрактом. Symbol candidates из diagnostics не считать resolved. Пустые заглушки/фиктивный `CELL_OK` запрещены; пока хотя бы один import не разрешён, Stage 2 остаётся FAIL.
 
 ### B-004. Реальная полнота PPU exports/imports ещё не подтверждена по полному JSON
-- **Факт:** latest run `48338786385` зафиксировал один failed PPU module и 36 unresolved dependency records. Check-run annotations не показывают отдельного blocker по таблицам, но полный manifest ZIP не скачивался (signed artifact download завершился `EOF`); per-module completeness flags, общий edge inventory и детали релокаций не перепроверены.
+- **Факт:** latest run `48350480632` зафиксировал один failed PPU module и 35 unresolved dependency records. Check-run annotations не показывают отдельного blocker по таблицам, но полный manifest ZIP не скачивался (download run log снова вернул `EOF`); per-module completeness flags, общий edge inventory и детали релокаций не перепроверены.
 - **Следующий шаг:** если metadata artifact станет доступен, проверить completeness flags EBOOT exports, PRX imports/exports и релокаций по каждому модулю; не делать вывод о PASS только по annotations.
 
 ### B-005. Android Runtime/Vulkan/аудио/управление/сохранения/Launcher не реализованы
@@ -74,5 +74,6 @@
 - `recomp_stats.py` требует фактический manifest PPU/SPU/HLE и полный dependency graph; неизвестные NID, неполные inventory, unlinked cross-module imports и ошибки pipeline дают FAIL.
 - EBOOT/PRX imports/exports сверяются с таблицами закреплённого ELF parser; synthetic fixtures проверяют логику, но не подтверждают её для всех структур Ice Age 3.
 - GitHub CI run `48338786136` на commit `795a5d0` прошёл. Локально полный suite: **60/60 PASS** с Capstone и **60/60 PASS** без него; `py_compile`, `git diff --check`, YAML/shell, embedded workflow Python и CLI validation также прошли. Новый Recomp `48338786385` подтвердил 36 unresolved после учёта шести runtime handlers, 584 family buckets и неизменный `TODO=15556`; strict Stage 2 FAIL. Action-validator выдаёт известное предупреждение, что glob validation для `/on/push/paths` не поддерживается.
+- Verified `cellPamf` overlay (commit `d329172`): локальный suite **64/64 PASS** в обоих окружениях; helper-проверка native behavior + ровно одна generated registration `28B4E2C1` + линковка fixture с generated table + wiring audit прошли. GitHub CI run `48350480522` прошёл; Recomp `48350480632` подтвердил 35 unresolved (36 → 35, `cellPamf` больше не в списке), `TODO=15556` и strict Stage 2 FAIL; download log снова `EOF`.
 
 > Последний real Stage 2 run `48338786385` завершился FAIL. Artifact metadata (`26 120` bytes, ID `16303451322`) доступна, но ZIP download завершился `EOF`; check-run annotations доступны. Полный PPU/SPU PASS, Android APK и игровой PASS не подтверждены.

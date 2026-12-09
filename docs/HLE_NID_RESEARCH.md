@@ -182,13 +182,15 @@ Apart from the six previously audited context handlers and the verified
 NID-list entries, near-name functions, and success-only stubs are not sufficient
 without a compatible implementation and checked runtime wiring.
 
-The latest real Recomp result is still the pre-overlay run `48338786385`:
-15,556 PPU TODO, one failed PPU module, 36 unresolved dependencies/HLE imports,
-and strict Stage 2 FAIL. The overlay has passed its targeted native and table
-checks, but a fresh real Recomp has not yet confirmed the expected import-count
-change. The prior artifact metadata is available, but downloading its ZIP
-returned `EOF`, so the old manifest's source-specific counters were not directly
-inspected. Next run Recomp on the patched source and investigate the remaining
-imports and PPU instruction families from evidence-backed sources. Do not insert
-empty handlers, return fabricated `CELL_OK`, or treat symbol candidates as a
-Stage 2 pass.
+The first real Recomp on the overlaid source, run `48350480632` on commit
+`d329172` (check-run `148469319629`), confirms the expected change: the
+"Unresolved PPU dependencies" annotation now lists 35 pairs, and
+`cellPamf:28B4E2C1` is no longer among them — the verified overlay handler is
+the only reason the count moved. PPU evidence is unchanged (`TODO=15556`, one
+failed PPU module, strict Stage 2 FAIL), so the gate still blocks. The tools
+CI run `48350480522` on the same commit passed. Downloading the run log ZIP
+again returned `EOF`, so source-specific manifest counters were not directly
+inspected; annotation counts remain the published evidence. Next investigate
+the remaining imports and PPU instruction families from evidence-backed
+sources. Do not insert empty handlers, return fabricated `CELL_OK`, or treat
+symbol candidates as a Stage 2 pass.

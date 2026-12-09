@@ -48,3 +48,15 @@
 - **Причина:** upstream `unfself.py` предназначен только для debug/fSELF, а retail
   EBOOT/PRX требуют отдельного decrypt-процесса. Источники и лицензии — в
   `THIRD_PARTY_NOTICES.md`.
+
+## D9. HLE-обработчики добавляются только как verified content-hash-guarded overlays
+- **Решение:** новый HLE-код для внешнего pinned `ps3recomp` вносится через
+  `tools/hle_overlays.py`: каждый source patch адресуется base/patched SHA-256,
+  применяется атомарно и fail-closed; NID засчитывается только после native
+  guest-behavior fixture, ровно одной generated registration, компиляции
+  generated table и проверки runtime wiring. Первый применённый overlay —
+  `cellPamfReaderSetStreamWithTypeAndIndex` (`28B4E2C1`).
+- **Причина:** upstream должен оставаться непатченным в Git; имя символа или
+  наличие исходника не доказывают ABI/поведение. Real Recomp run
+  `48350480632` подтвердил снижение unresolved с 36 до 35 при неизменном
+  строгом Stage 2 gate.

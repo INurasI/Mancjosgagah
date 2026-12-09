@@ -5,23 +5,26 @@
 Это **не** эмулятор PS3, не Winlator/Wine и не запуск оригинального ELF в эмуляторе.
 
 > Статус: **Этап 0 выполнен; Stage 1 прошёл в последнем real Actions run
-> `48338786385` (commit `795a5d0`); строгий Stage 2 завершился FAIL**. EBOOT: 15 556 PPU
-> TODO, один failed PPU-модуль, 36 unresolved dependencies и 36 unresolved HLE handlers.
-> SPU inventory: 2/2 registered, `complete=True`. Инструментальный CI run `48338786136` успешен.
+> `48350480632` (commit `d329172`); строгий Stage 2 завершился FAIL**. EBOOT: 15 556 PPU
+> TODO, один failed PPU-модуль, 35 unresolved dependencies и 35 unresolved HLE handlers.
+> SPU inventory: 2/2 registered, `complete=True`. Инструментальный CI run `48350480522` успешен.
 >
-> Новый run подтверждает, что source-audited runtime inventory учёл шесть уже wired
-> context-aware HLE handlers: прежние 42 unresolved сократились до 36. Локальный pinned
-> source audit подтвердил 45 direct registration calls, шесть разрешённых реализаций,
-> 1 244 generated NIDs и объединённые 1 250 unique handlers. Strict gate не менялся;
-> remaining 36 и PPU TODO всё ещё блокируют Stage 2. Check-run `148427113473` вновь
-> подтвердил полные 584/584 opcode-family buckets и `15556/15556` TODO. Raw instruction
-> words и адреса в диагностике не публикуются. PPU semantics, игровой PASS, Android APK,
-> 60 FPS и полная совместимость не заявляются.
+> Прогресс HLE: six source-audited context handlers сократили 42 до 36, а verified
+> content-hash-guarded `cellPamf` overlay (`cellPamfReaderSetStreamWithTypeAndIndex`,
+> `28B4E2C1`) — с 36 до 35: run `48350480632` больше не содержит `cellPamf` в списке
+> unresolved. Overlay проверен native ABI/behavior fixture, ровно одной generated
+> registration, компиляцией/линковкой generated table и runtime wiring; локальный
+> suite 64/64. Strict gate не менялся; remaining 35 и PPU TODO всё ещё блокируют
+> Stage 2. Check-run `148469319629` вновь подтвердил полные 584/584 opcode-family
+> buckets и `15556/15556` TODO. Raw instruction words и адреса в диагностике не
+> публикуются. PPU semantics, игровой PASS, Android APK, 60 FPS и полная
+> совместимость не заявляются.
 >
-> Metadata-only artifact `ice-age3-analysis-48338786385` создан (26 120 bytes, ID
-> `16303451322`); скачать ZIP не удалось (`EOF` на signed storage host), поэтому manifest
-> source counters непосредственно из него не прочитаны. ISO, SELF, PRX и generated C/C++
-> не хранятся в Git. MEGA link/key остаются только в GitHub Secret `MEGA_LINK`.
+> Metadata-only artifact создан и в этот раз; скачать ZIP/log снова не удалось
+> (`EOF` на signed storage host), поэтому manifest source counters непосредственно
+> из него не прочитаны — published evidence остаётся в check-run annotations.
+> ISO, SELF, PRX и generated C/C++ не хранятся в Git. MEGA link/key остаются только
+> в GitHub Secret `MEGA_LINK`.
 
 ## Быстрый старт (для будущих AI-агентов и разработчиков)
 

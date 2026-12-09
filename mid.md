@@ -3,17 +3,20 @@
 ## 1. Состояние (2026-12-09)
 
 Проект работает на ветке `arena/4393ab81-mancjosgagah`, последний implementation commit —
-`795a5d035c8b5163c15f3d116cf9c05b9d73bc79`. GitHub CI run `48338786136` прошёл.
-Свежий real Recomp run `48338786385` на этом commit загрузил ISO, прошёл Stage 1 и SELF setup,
-но завершился FAIL на строгом Stage 2. Artifact metadata `ice-age3-analysis-48338786385`
-(26 120 bytes, ID `16303451322`) доступна; ZIP/log не удалось скачать (`EOF` signed host).
+`d329172` (verified `cellPamf` HLE overlay). GitHub CI run `48350480522` прошёл.
+Свежий real Recomp run `48350480632` на этом commit загрузил ISO, прошёл Stage 1 и SELF setup,
+но завершился FAIL на строгом Stage 2. Artifact metadata создана и в этот раз;
+ZIP/log снова не удалось скачать (`EOF` signed host), published evidence — check-run
+`148469319629` annotations.
 
 **Stage 2:** EBOOT `TODO=15556`, `failed_modules=1`, `functions=34537/26860`, `missing=0`;
-36 PPU dependencies и 36 HLE handlers unresolved (в предыдущем run было 42). SPU inventory:
+35 PPU dependencies и 35 HLE handlers unresolved (42 → 36 после учёта шести wired context
+handlers, 36 → 35 после verified `cellPamf` overlay; `cellPamf:28B4E2C1` больше нет в списке).
+SPU inventory:
 2 candidates, 2 registered, 0 unsupported, `complete=True`. Строгий Stage 2 gate не пройден и не менялся.
-Local pinned-source audit: 1 244 generated NIDs + 6 runtime context NIDs, 1 250 unique union;
+Local pinned-source audit: 1 244 generated NIDs + 6 runtime context NIDs + 1 verified overlay NID;
 scanner parsed 45 direct registrations and completed. Артефакт ZIP недоступен, поэтому эти counters
-проверены локальным source scan, а не manifest download.
+проверены локальным source scan и annotations, а не manifest download.
 
 **PPU aggregate:** `encoded=15556/15556`, `distinct=4018`, `zero=2665`, `max-repeat=2665`;
 Capstone 5.0.7 распознал 108 из 15 556 TODO, не распознал 15 448. Это reference decode,
@@ -51,7 +54,7 @@ MEGA (публичный ISO, ссылка только в локальном en
                                           └─ Android-интеграция — только после PASS
 ```
 
-Последний real run `48338786385` фактически скачал ISO, прошёл Stage 1/SELF setup и запустил Stage 2; strict gate завершился FAIL на 15 556 PPU TODO и 36 unresolved dependencies/HLE imports. Дальнейшие этапы за gate не начаты.
+Последний real run `48350480632` фактически скачал ISO, прошёл Stage 1/SELF setup и запустил Stage 2; strict gate завершился FAIL на 15 556 PPU TODO и 35 unresolved dependencies/HLE imports. Дальнейшие этапы за gate не начаты.
 
 ## 3. Структура и статус компонентов
 
@@ -117,6 +120,6 @@ PASS этого инструмента, если когда-либо будет 
 
 1. Для latest run создан metadata-only artifact `ice-age3-analysis-48338786385` (26 120 bytes, ID `16303451322`); `gh run download` вернул `EOF` на signed storage host. Если потребуется установить Title ID/регион/версию/hash, читать только JSON/Markdown metadata.
 2. Все 584 PPU family buckets опубликованы и сверены по сумме; дальнейший PPU decoder/lifter анализ должен опираться на PS3 PPU-authoritative evidence. Приоритетные агрегированные prefixes: `op3F`, `op13`, `op04`, `op1F`. Не публиковать raw words/addresses и не менять неподтверждённую семантику.
-3. `tools/hle_nid_symbols.json` содержит исходные 42 hash-validated candidates; после runtime inventory остаются 36 unresolved. Сначала проверить/исправить ABI `cellL10n` с тестами (две definitions есть, но сейчас несовместимы с зарегистрированным contract), затем изучать/реализовывать остальные imports только по подтверждённому поведению.
+3. `tools/hle_nid_symbols.json` содержит исходные 42 hash-validated candidates; после runtime inventory и verified `cellPamf` overlay остаются 35 unresolved. Сначала проверить/исправить ABI `cellL10n` с тестами (две definitions есть, но сейчас несовместимы с зарегистрированным contract), затем изучать/реализовывать остальные imports только по подтверждённому поведению.
 4. Продолжить расследование PPU TODO/continuation/inventory с безопасными diagnostics; повторить строгий `recomp_stats.py` после только подтверждённых исправлений. Не менять критерии gate.
 5. Только после подтверждённого Stage 2 начинать Android Runtime; затем Vulkan, аудио, ввод, сохранения, Launcher и QA на настоящем TECNO Spark Go 1.

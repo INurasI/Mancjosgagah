@@ -1,5 +1,25 @@
 # TEST_RESULTS.md — результаты проверок
 
+## 2026-12-09 — verified `cellPamf` HLE overlay и real Recomp (`48350480632`)
+
+| Проверка | Результат |
+|---|---|
+| Overlay helper на pinned `sp00nznet/ps3recomp` `e85647a` | ✅ Overlay применился (content-hash guarded, fail-closed); `cellPamf.c` patched SHA-256 `2d4f19fb…`, `cellPamf.h` — `11c9d634…` |
+| Native guest-ABI fixture `tools/fixtures/test_cell_pamf_type_index.c` | ✅ Type-relative selection (AVC idx0→abs1, idx1→abs3), M2V→abs0, ошибки SDK (`0x80610501/02/03/07/08`), uninit/null reader, границы; вызов через eight-GPR generic adapter |
+| Generated HLE table | ✅ Ровно одна регистрация `28B4E2C1=cellPamfReaderSetStreamWithTypeAndIndex` в `--all` и `cellPamf` tables; all-module table компилируется как C++ TU |
+| Runtime wiring | ✅ Fixture перехватывает `ps3_hle_register`, вызывает generated `ppu_hle_register_all()`, вызывает handler через registered pointer; CMake glob, `${HLE_NID_TABLE}`, `ppu_hle.cpp` в project, `ppu_hle_init()` в `main.cpp` — все проверки helper прошли |
+| Локальный suite | ✅ **64/64** в `/tmp/ia3-pytest-venv` и **64/64** в `/tmp/ia3-capstone-venv`; `py_compile`, `git diff --check`, workflow YAML + 20 shell steps; pinned `test_pamf_uninit_reader.py` PASS; `mktemp -p` проверен |
+| GitHub CI run `48350480522` на commit `d329172` | ✅ tools tests, workflow validation и CLI прошли |
+| Real Recomp run `48350480632` на commit `d329172` | ⚠️ ISO download, Stage 1 и SELF setup прошли; strict Stage 2 FAIL: `TODO=15556`, один failed PPU module, **35** unresolved PPU dependencies/HLE imports (было 36) |
+| Unresolved pairs (check-run `148469319629`) | ✅ `cellPamf:28B4E2C1` больше нет в annotation; остальные 35 пар без изменений; изменение счётчика объясняется только verified overlay |
+| PPU/SPU evidence | ⚠️ `functions=34537/26860`, `missing=0`; SPU `candidates=2`, `registered=2`, `unsupported=0`, `complete=True` |
+| Run log/artifact ZIP | ℹ️ `gh run view --log` и снова вернул `EOF` (signed storage host); published evidence — check-run annotations |
+| Реальный PPU/SPU Stage 2 / Android / игровой запуск | ❌ Stage 2 FAIL; Runtime/APK и игровой PASS не подтверждены |
+
+Реальный Recomp впервые подтверждает verified HLE overlay: unresolved imports снизились с 36 до 35
+исключительно за счёт проверенного `cellPamf` handler. Strict Stage 2 gate не ослаблялся: `TODO=15556`
+и один failed PPU module остаются блокерами; Android Runtime остаётся закрыт за gate.
+
 ## 2026-12-09 — runtime HLE integration and fresh real Recomp (`48338786385`)
 
 | Проверка | Результат |
