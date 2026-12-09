@@ -155,6 +155,15 @@ def test_recompile_stops_when_stage1_report_is_incomplete(tmp_path, monkeypatch)
     assert not out.exists()
 
 
+def test_safe_diagnostic_excerpt_redacts_key_material():
+    key = "A" * 64
+    diagnostic = recompile_game.safe_diagnostic_excerpt(
+        f"debug output\nerror: no SELF key for APP; key={key}")
+    assert "no SELF key for APP" in diagnostic
+    assert key not in diagnostic
+    assert "<redacted>" in diagnostic
+
+
 def test_normalize_nid_handles_hex_width_and_rejects_invalid_values():
     assert recompile_game.normalize_nid("0x123") == "00000123"
     assert recompile_game.normalize_nid("00000123") == "00000123"

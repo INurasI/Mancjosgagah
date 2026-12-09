@@ -77,6 +77,21 @@ def tail(path: Path, count: int = 40) -> str:
         return ""
 
 
+def safe_diagnostic_excerpt(value: str, limit: int = 240) -> str:
+    """Keep one sanitized error line; never copy binary keys or full tool logs to reports."""
+    lines = [re.sub(r"\s+", " ", line).strip() for line in value.splitlines() if line.strip()]
+    if not lines:
+        return ""
+    excerpt = lines[-1]
+    excerpt = re.sub(
+        r"(?i)\b(key|erk|riv|klic|secret)\s*[:=]\s*[A-Za-z0-9+/=_-]{8,}",
+        r"\1=<redacted>", excerpt)
+    excerpt = re.sub(r"\b[0-9A-Fa-f]{32,}\b", "<redacted-key>", excerpt)
+    excerpt = re.sub(r"\b[A-Za-z0-9+/_=-]{40,}\b", "<redacted-token>", excerpt)
+    excerpt = re.sub(r"[\x00-\x1f\x7f]", " ", excerpt)
+    return excerpt[:limit]
+
+
 def run_logged(command: list[str], logfile: Path, label: str) -> tuple[int, str]:
     logfile.parent.mkdir(parents=True, exist_ok=True)
     with logfile.open("w", encoding="utf-8", errors="replace") as stream:
@@ -811,19 +826,21 @@ def decode_module(source: Path, destination: Path, *, unfself_tool: Path,
     info_text = (result.stdout or "") + (result.stderr or "")
     info_log.write_text(info_text, encoding="utf-8", errors="replace")
     if result.returncode == 0 and "debug/fSELF - no keys needed" in info_text:
-        code, _ = run_logged([sys.executable, str(unfself_tool), str(source),
-                              "--output", str(destination)],
-                             log_dir / f"{label}.unfself.log", f"{label}: распаковка debug fSELF")
+        code, detail = run_logged([sys.executable, str(unfself_tool), str(source),
+                                  "--output", str(destination)],
+                                 log_dir / f"{label}.unfself.log", f"{label}: распаковка debug fSELF")
         method = "ps3recomp-unfself"
     else:
         if decrypt_tool is None or keys is None or not keys.is_file():
             raise PipelineError(f"{label}: retail SELF зашифрован, но нет decrypt_self.py/файла ключей")
-        code, _ = run_logged([sys.executable, str(decrypt_tool), str(source),
-                              "--output", str(destination), "--keys", str(keys)],
-                             log_dir / f"{label}.decrypt.log", f"{label}: расшифровка SELF")
+        code, detail = run_logged([sys.executable, str(decrypt_tool), str(source),
+                                   "--output", str(destination), "--keys", str(keys)],
+                                  log_dir / f"{label}.decrypt.log", f"{label}: расшифровка SELF")
         method = "MIT decrypt_self.py (retail SELF)"
     if code != 0 or not destination.is_file():
-        raise PipelineError(f"{label}: преобразование SELF завершилось ошибкой; см. лог")
+        excerpt = safe_diagnostic_excerpt(detail)
+        suffix = f"; безопасная причина: {excerpt}" if excerpt else "; см. временный лог"
+        raise PipelineError(f"{label}: преобразование SELF завершилось ошибкой{suffix}")
     with destination.open("rb") as stream:
         if stream.read(4) != b"\x7fELF":
             raise PipelineError(f"{label}: результат SELF не является ELF")
