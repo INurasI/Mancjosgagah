@@ -1,6 +1,6 @@
 # TEST_RESULTS.md — результаты проверок
 
-## 2026-12-09 — инструменты и workflow (локально)
+## 2026-12-09 — локальные проверки и GitHub Actions
 
 | Проверка | Результат |
 |---|---|
@@ -13,25 +13,27 @@
 | MEGA `--dry-run` | ✅ ссылка распознана; сетевой запрос не выполнялся |
 | ISO CLI на синтетическом ISO с корректными PARAM.SFO/EBOOT | ✅ exit 0; отчёт Stage 1 полный |
 | ISO CLI на синтетическом ISO с неизвестным регионом | ✅ exit 1; Markdown/JSON сохранены с blocker |
-| YAML-разбор обоих workflow (`yaml` 2.8.1) | ✅ PASS |
+| YAML-разбор всех workflow (`yaml` 2.8.1) | ✅ PASS |
 | Проверка схемы GitHub Actions (`action-validator` 0.6.0) | ✅ PASS; glob-проверка путей не поддерживается этим валидатором |
-| `bash -n` для встроенных shell-шагов `recomp.yml` | ✅ PASS |
+| `bash -n` для 18 встроенных shell-шагов всех workflow | ✅ PASS |
+| GitHub Actions CI run `48253083466` на commit `8c3de71` | ✅ success, unit tests и CLI прошли; Node 20 deprecation warning для checkout@v4/setup-python@v5 |
+| GitHub Actions Recomp run `48253083315` | ⚠️ preflight получил пустой `MEGA_LINK`; остальные игровые шаги пропущены |
+| Artifact run `48253083315` | ✅ 1.8 KB metadata-only; ISO/SELF/PRX/code не скачивались и не загружались |
 | MEGA API на настоящем ISO | ⏳ не запускался; ранее sandbox-проба API завершилась TLS EOF |
-| Workflow `Recompilation (PPU/SPU)` в GitHub Actions | ⏳ не запускался; проверена только локальная схема/синтаксис |
 | ISO Ice Age 3 / Title ID / регион / версия | ⏳ не подтверждены |
 | SELF decrypt / PPU+SPU lift на бинарниках игры | ⏳ не запускались |
 | Сборка Runtime/APK/эмулятор/TECNO Spark Go 1 | ⏳ не выполнялись; за гейтом Stage 2 |
 
 **Ограничение:** положительный fixture статистического гейта — искусственный JSON для
 проверки логики. Он не является данными/результатом Ice Age 3 и не закрывает Stage 1/2.
-Полный `actionlint` локально не запускался; валидированы YAML-схема и синтаксис shell,
-но не фактическое исполнение workflow на GitHub-hosted runner.
+Полный `actionlint` локально не запускался; `action-validator` не проверяет glob-пути.
+GitHub CI выполнил тесты на runner; Recomp workflow проверен только до preflight Secret —
+загрузки/анализа ISO и лифтинга игры не было.
 
-## 2026-12-09 — исходный CI до исправлений
+## 2026-12-09 — исходный CI до усиления
 
 GitHub Actions run `48238380060`, workflow `CI (инструменты)` — success, 13s, commit
-`aca4b4e`. Этот прогон относился к предыдущей версии инструментов и не подтверждает
-текущие изменения. Новый CI ожидает push.
+`aca4b4e`; это исторический прогон предыдущей версии инструментов.
 
 ## Шаблон будущих игровых тестов
 

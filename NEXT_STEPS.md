@@ -1,10 +1,12 @@
 # NEXT_STEPS.md — ближайшие задачи
 
 ## Задача 1. Запуск исследования ISO (Этап 1)
-- **Статус:** workflow ещё не запускался.
-- **Действие:** перед push владелец репозитория добавляет Actions Secret `MEGA_LINK`
-  (публичный репозиторий не хранит URL/key). Затем push изменений в `.github/workflows/recomp.yml`
-  в текущую рабочую ветку запускает workflow; после появления в default branch доступен manual run.
+- **Статус:** commit `8c3de71` запустил Recomp workflow `48253083315`; preflight завершился
+  ошибкой, потому что `MEGA_LINK` был пустым в job. ISO не скачивался.
+- **Действие:** владелец репозитория добавляет/проверяет Actions Secret `MEGA_LINK`
+  (публичный репозиторий не хранит URL/key), затем повторно запускает workflow
+  `48253083315` из GitHub Actions. Альтернатива — push безопасного изменения одного из
+  файлов-триггеров в текущую ветку; в default branch доступен manual run.
 - **Проверить:** успешную загрузку через MEGA-клиент; ISO9660/PARAM.SFO; EBOOT, PRX,
   standalone SPU-кандидаты; SHA-256. Отчёт Actions не должен содержать бинарники.
 - **Критерии:** `analysis_complete=true`, Title ID/версия найдены, хеш ISO и модулей

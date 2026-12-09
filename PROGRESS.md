@@ -34,9 +34,12 @@
   В job добавлен безусловный финальный отказ при непройденном гейте, `continue-on-error`
   на шаге лифтинга/статистики удалён.
 - Проверки локально: **36/36 unit-тестов**, `py_compile`, CLI, синтетические ISO/dependency cases,
-  YAML/schema validation и `bash -n` shell-шагов прошли.
-- Workflow GitHub Actions, MEGA download и лифтинг игры **ещё не запускались**. Этапы 1/2
-  остаются незавершёнными до фактического Actions run и проверки его метаданных.
+  YAML/schema validation и `bash -n` всех 18 shell-шагов прошли.
+- Push commit `8c3de71`: CI tools прошёл (Actions run `48253083466`). Recomp workflow
+  (`48253083315`) завершился на preflight: переменная `MEGA_LINK` в job оказалась пустой;
+  ISO download, Stage 1 и лифтинг не запускались. Только отчётный artifact (1.8 KB), без игровых файлов.
+- Этапы 1/2 остаются незавершёнными; перед повторным запуском владелец должен настроить
+  Actions Secret `MEGA_LINK`.
 
 ## Этапы 1–8
 
