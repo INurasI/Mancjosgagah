@@ -1,14 +1,14 @@
 # NEXT_STEPS.md — ближайшие задачи
 
 ## Задача 1. Зафиксировать реальные metadata ISO (Этап 1)
-- **Статус:** Recomp run `48298065667` прошёл загрузку ISO и шаг `Анализ ISO (Этап 1)`, затем продолжил к SELF и Stage 2.
-- **Ограничение:** metadata-only artifact (16,604 bytes) создан, но `gh run download` завершился `EOF` на signed artifact-storage host; Title ID, регион, версия и SHA-256 пока не перенесены в `compat/`/репозиторий. Check-run annotations доступны.
-- **Действие:** при разрешённом доступе к artifact прочитать только JSON/Markdown metadata. Не скачивать/публиковать ISO, SELF, PRX или C/C++ игры.
+- **Статус:** Recomp run `48301655900` прошёл загрузку ISO и шаг `Анализ ISO (Этап 1)`, затем продолжил к SELF и Stage 2.
+- **Ограничение:** metadata-only artifact `ice-age3-analysis-48301655900` (17,668 bytes) создан, но `gh run download` завершился `EOF` на signed artifact-storage host; Title ID, регион, версия и SHA-256 пока не перенесены в `compat/`/репозиторий. Check-run annotations доступны.
+- **Действие:** при доступе к artifact прочитать только JSON/Markdown metadata. Не скачивать/публиковать ISO, SELF, PRX или C/C++ игры.
 
 ## Задача 2. Закрыть реальные Stage 2 PPU/HLE блокеры
-- **Статус:** run `48298065667` завершился FAIL: EBOOT 15 556 TODO и потерянное продолжение `0x0067C348`, 42 unresolved HLE/dependency edges. SPU inventory прошёл: 2/2 registered, `complete=True`.
-- **Текущая диагностика:** annotations показали крупнейшие families `op00:10531`, `op11:634`, `op09:444`, `op01:401`, `op16:351`, `op05:349`, `op3F_xo3AC:311`, `op06:278`, `op3F_xo3C0:226`, `op3F_xo3C8:122`, `op3F_xo2CA:75`, `op3F_xo3A6:69`. С pinned disassembler сопоставлены пути `.word`/generic VMX fallback, но без сырых слов нельзя объявить эти кодировки валидными или зарезервированными. TODO mnemonic counters старого прогона теряли `?` у `rld??`, `ld?`, `std?`.
-- **Действие:** обновлённая instrumentation для следующего полного run пишет address/raw только во временные TODO-комментарии и сохраняет в report только агрегаты Capstone-reference mnemonic по opcode family плюс counts `distinct/zero/max-repeat` без слов. Capstone — подсказка, не семантическое доказательство; строгий gate не зависит от reference decode. По результату подтверждать valid instructions и менять decoder/lifter только с адресным/контекстным разбором и синтетическим тестом; отдельно разбирать все 42 HLE NID/library pairs.
+- **Статус:** run `48301655900` завершился FAIL: EBOOT 15 556 TODO и потерянное продолжение `0x0067C348`, 42 unresolved HLE/dependency edges. SPU inventory прошёл: 2/2 registered, `complete=True`.
+- **Текущая диагностика:** Capstone 5.0.7 распознал лишь 108/15 556 TODO; 15 448 остались unrecognized. Из 10 531 `op00`-групповых TODO 10 508 не распознаны, 23 распознаны. В общей статистике 2 665 TODO-слов нулевые; unique=4 018, max-repeat=2 665. Это не доказывает invalid/reserved для нераспознанных слов; artifact JSON недоступен, чтобы разложить 108 recognized по mnemonic/family.
+- **Действие:** обновлённая instrumentation в текущей рабочей копии добавляет per-family aggregate: Capstone recognized/unrecognized, top mnemonics и counts distinct/zero/max-repeat. Сырые words/addresses/C/C++ не публикуются. Прогнать Recomp ещё раз после push, посмотреть annotations; до этого не менять PPU semantics. Затем разбирать все 42 HLE NID/library pairs и исправлять только подтверждённые случаи.
 - **Критерии:** строгий gate остаётся без изменений: 100% найденных PPU-функций, ноль TODO/unsupported SPR/потерянных continuations/external targets, полный EBOOT/PRX export/import inventory, полный library/NID dependency graph без неизвестных/неоднозначных/unlinked imports, подтверждённые релокации и полный SPU inventory. Если SPU-кода нет, автоматический PASS запрещён без отдельного подтверждения.
 - **При FAIL:** сохранить причины/metadata и обновить `BUGS.md`; не подменять семантику заглушками и не ослаблять gate.
 - **Ограничение:** статический кодогенератор не доказывает запуск или проходимость игры.

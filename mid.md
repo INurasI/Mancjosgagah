@@ -3,11 +3,11 @@
 ## 1. Состояние (2026-12-09)
 
 Проект находится на активной ветке `arena/4393ab81-mancjosgagah`. Последний завершённый
-Recomp run `48298065667` на `ceefced7878175fc9ec1fd1acc7cb63314e3dcd7` успешно скачал ISO,
-прошёл Stage 1 и SELF setup, затем выполнил Stage 2, который завершился FAIL. Metadata-only
-artifact (16,604 bytes) создан; check-run annotations доступны, но `gh run download` и logs
-endpoint в sandbox завершились `EOF` на signed artifact-storage host. Title ID/регион/версия/
-SHA-256 из полного JSON/Markdown не изучены. ISO и игровые бинарники не сохраняются в Git.
+Recomp run `48301655900` на `a5894f323c86e401495bb5c9f98b36e81219a729` успешно скачал ISO,
+прошёл Stage 1 и SELF setup, но strict Stage 2 завершился FAIL. Artifact (17,668 bytes)
+создан; check-run annotations доступны, `gh run download` завершился `EOF` на signed
+artifact-storage host. Title ID/регион/версия/SHA-256 полного JSON/Markdown не изучены.
+ISO и игровые бинарники не сохраняются в Git.
 
 **Этап 0:** аудит upstream-проектов и базовая инфраструктура созданы.
 **Этап 1:** фактический шаг анализа завершился успешно; точные метаданные ещё нужно
@@ -17,18 +17,18 @@ SHA-256 из полного JSON/Markdown не изучены. ISO и игров
 registered, complete). Статическая рекомпиляция не доказывает запуск/проходимость игры;
 Runtime/APK отсутствуют.
 
-Run `48298065667` сгруппировал 15 556/15 556 TODO-кодировок; крупнейшие families:
+Runs `48298065667` и `48301655900` сгруппировали 15 556/15 556 TODO-кодировок. Top families:
 `op00:10531`, `op11:634`, `op09:444`, `op01:401`, `op16:351`, `op05:349`,
 `op3F_xo3AC:311`, `op06:278`, `op3F_xo3C0:226`, `op3F_xo3C8:122`, `op3F_xo2CA:75`,
-`op3F_xo3A6:69`. Пinned decoder comparison установил только кодовый путь fallback, не
-валидность/семантику actual words; сырые words в artifacts/annotations не попадали.
-Старый mnemonic regex не включал `?`, из-за чего sentinel names `rld??`, `ld?`, `std?`
-отображались усечённо.
+`op3F_xo3A6:69`. Capstone 5.0.7 распознал 108/15 556, остальные 15 448 не распознаны.
+`op00`: 10 508/10 531 unrecognized, 23 recognized. Encoding shape: distinct=4 018,
+zero=2 665, max-repeat=2 665. Capstone unrecognized не доказывает reserved/invalid.
+Старый mnemonic regex терял `?`; новый run точно отразил `rld??`, `ld?`, `std?`.
 
-Текущие изменения добавляют address только во временный TODO marker, считают optional
-Capstone reference decode per opcode family и агрегируют distinct/zero/max-repeat counts;
-в report останутся только агрегаты, не raw words/addresses/C/C++. Capstone — подсказка, gate
-не меняется. Новый реальный run с этим измерением ещё не запускался.
+Текущие локальные изменения добавляют per-family summary (recognized/unrecognized, top
+Capstone mnemonics, distinct/zero/max-repeat) к annotation; report продолжит хранить только
+агрегаты без raw words/addresses/C/C++. Capstone — подсказка, strict gate не меняется.
+Это refinement ещё не прошёл новый реальный Recomp run; PPU semantics не исправлялась.
 
 ## 2. Текущий конвейер
 
@@ -112,10 +112,10 @@ PASS этого инструмента, если когда-либо будет 
 
 ## 7. Следующие шаги
 
-1. По возможности изучить JSON/Markdown metadata из artifact `48298065667`; sandbox download
+1. По возможности изучить JSON/Markdown metadata из artifact `48301655900`; sandbox download
    завершился `EOF` на signed artifact-storage host, поэтому не придумывать Title ID/регион/версию/хеши.
-2. Завершить проверку текущего расширения Capstone-reference diagnostic, затем push в текущую ветку;
-   исследовать следующий real Recomp результат по opcode family, без публикации raw words.
+2. Завершить проверку per-family Capstone annotation refinement, push в текущую ветку и проверить
+   следующий real Recomp результат без публикации raw words.
 3. Разобрать все 42 unresolved HLE NID/library pairs, подтвердить имена и семантику, реализовать
    корректные обработчики, затем повторно проверять EBOOT/PRX tables и все зависимости.
 4. Устранить потерянное продолжение `0x0067C348`, проверить полный per-module inventory и

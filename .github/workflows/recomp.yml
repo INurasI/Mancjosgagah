@@ -245,20 +245,58 @@ jobs:
                              and value >= 0 for value in (distinct, zero, max_repeat)):
                           print("::notice title=PPU TODO encoding shape::"
                                 f"{label}; distinct={distinct}; zero={zero}; max-repeat={max_repeat}")
-                      reference_pairs = module.get(
-                          "unsupported_instruction_reference_group_mnemonics", {})
-                      if isinstance(reference_pairs, dict):
-                          safe_reference_pairs = [
-                              (name, count) for name, count in reference_pairs.items()
-                              if isinstance(name, str)
-                              and re.fullmatch(
-                                  r"op[0-9A-F]{2}(?:_(?:vx|xo|sub|ds)[0-9A-F]{1,3})?:[A-Za-z0-9_.+-]{1,32}",
-                                  name)
+                      decoder = module.get("unsupported_instruction_reference_decoder")
+                      family_details = module.get(
+                          "unsupported_instruction_opcode_group_details", {})
+                      if isinstance(family_details, dict):
+                          for group, group_count in pairs[:12]:
+                              detail = family_details.get(group)
+                              if not isinstance(detail, dict):
+                                  continue
+                              detail_distinct = detail.get("distinct_encoding_count", "unknown")
+                              detail_zero = detail.get("zero_encoding_count", "unknown")
+                              detail_repeat = detail.get("max_encoding_repeat_count", "unknown")
+                              decoded = detail.get("reference_decoded_count")
+                              undecoded = detail.get("reference_unrecognized_count")
+                              if not isinstance(decoder, str) or not decoder:
+                                  reference_group = "reference=unavailable"
+                              else:
+                                  if not isinstance(decoded, int) or isinstance(decoded, bool):
+                                      decoded = "unknown"
+                                  if not isinstance(undecoded, int) or isinstance(undecoded, bool):
+                                      undecoded = "unknown"
+                                  reference_group = (
+                                      f"reference={decoded} recognized/{undecoded} unrecognized")
+                              decoded_mnemonics = detail.get(
+                                  "reference_decoded_mnemonics", {})
+                              if isinstance(decoded_mnemonics, dict):
+                                  safe_mnemonics = [
+                                      (mnemonic, count) for mnemonic, count in decoded_mnemonics.items()
+                                      if isinstance(mnemonic, str)
+                                      and re.fullmatch(r"[A-Za-z0-9_.+-]{1,32}", mnemonic)
+                                      and isinstance(count, int) and not isinstance(count, bool)
+                                      and count > 0]
+                                  safe_mnemonics.sort(key=lambda item: (-item[1], item[0]))
+                                  mnemonic_summary = ",".join(
+                                      f"{mnemonic}:{count}" for mnemonic, count in safe_mnemonics[:6])
+                              else:
+                                  mnemonic_summary = ""
+                              print("::notice title=PPU TODO opcode family detail::"
+                                    f"{label}; {group}; TODO={group_count}; "
+                                    f"distinct={detail_distinct}; zero={detail_zero}; "
+                                    f"max-repeat={detail_repeat}; {reference_group}; "
+                                    f"mnemonics={mnemonic_summary}")
+                      reference_mnemonics = module.get(
+                          "unsupported_instruction_reference_mnemonics", {})
+                      if isinstance(reference_mnemonics, dict):
+                          safe_mnemonics = [
+                              (mnemonic, count) for mnemonic, count in reference_mnemonics.items()
+                              if isinstance(mnemonic, str) and mnemonic != "unrecognized"
+                              and re.fullmatch(r"[A-Za-z0-9_.+-]{1,32}", mnemonic)
                               and isinstance(count, int) and not isinstance(count, bool) and count > 0]
-                          safe_reference_pairs.sort(key=lambda item: (-item[1], item[0]))
+                          safe_mnemonics.sort(key=lambda item: (-item[1], item[0]))
                           reference_summary = ",".join(
-                              f"{name}:{count}" for name, count in safe_reference_pairs[:12])
-                          decoder = module.get("unsupported_instruction_reference_decoder")
+                              f"{mnemonic}:{count}" for mnemonic, count in safe_mnemonics[:12])
                           recognized = module.get(
                               "unsupported_instruction_reference_decoded_count")
                           unrecognized = module.get(
@@ -274,7 +312,7 @@ jobs:
                                   f"decoder={escape(decoder)}; recognized={recognized}/{encoded}; "
                                   f"unrecognized={unrecognized}")
                           print("::notice title=PPU TODO reference decode::"
-                                f"{label}; {reference_status}; {reference_summary}")
+                                f"{label}; {reference_status}; top-mnemonics={reference_summary}")
               hle = manifest.get("hle", {}) if isinstance(manifest, dict) else {}
               unresolved = hle.get("unresolved_nids_sample", []) if isinstance(hle, dict) else []
               nids = sorted({nid.upper() for nid in unresolved

@@ -75,6 +75,14 @@
 - CI `48298065856` на `ceefced` — success, но он предшествует этой расширенной диагностике. Текущие локальные проверки: 48/48 tests без Capstone и 48/48 с Capstone, `py_compile`, `git diff --check`, action-validator, YAML, 20 shell steps и embedded Python syntax — PASS.
 - Исправлений PPU-семантики не сделано; следующий Recomp run нужен для проверки расширенной диагностики. Игровой PASS не заявляется.
 
+## 2026-12-09 — Capstone reference results (run 48301655900)
+
+- Recomp `48301655900` на `a5894f323c86e401495bb5c9f98b36e81219a729`: ISO download, Stage 1, SELF setup прошли; strict Stage 2 FAIL с теми же основными blocker-ами (EBOOT TODO=15 556, missing continuation `0x0067C348`, unresolved HLE/dependencies=42). CI `48301655769` на этом commit — success.
+- Capstone 5.0.7 распознал 108 из 15 556 TODO words; 15 448 не распознаны. Из `op00:10531` не распознаны 10 508; остальные 23 Capstone распознал. Все остальные top-11 families в reference summary остались полностью unrecognized. Shape: 4 018 distinct words, 2 665 zero words, max repetition 2 665. Сами non-zero words не публиковались.
+- Исправлен suffix parser: мнемоники теперь отражены как `.word:15216`, `rld??:40`, `vmx_x531:19`, `vmx_x35:13`, `ld?:8`, `std?:7`. По pinned decoder видно fallback route; Capstone unrecognized не является доказательством reserved/invalid encoding, а recognized words ещё надо разложить по family/mnemonic.
+- Artifact `ice-age3-analysis-48301655900` размером 17 668 bytes создан, но `gh run download` вернул `EOF` на signed storage host; check-run annotations доступны, полный JSON/Markdown не изучен.
+- Чтобы получить недостающую per-family разбивку без artifact ZIP, в текущей рабочей копии добавлена annotation на каждую из 12 крупнейших групп с Capstone recognized/unrecognized, top mnemonics и shape counts. PPU semantics пока не менялись; локально после этого изменения 48/48 tests без Capstone и 48/48 с Capstone, py_compile, diff-check, YAML/shell/embedded Python и action-validator — PASS. Новый real Recomp run ещё не запускался.
+
 ## Этапы 1–8
 
 1. Исследование ISO — реальный run Stage 1 прошёл; точные metadata ещё нужно сохранить из Actions artifact.

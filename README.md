@@ -5,15 +5,16 @@
 Это **не** эмулятор PS3, не Winlator/Wine и не запуск оригинального ELF в эмуляторе.
 
 > Статус: **Этап 0 выполнен; Stage 1 прошёл в реальном Actions run
-> `48298065667`; строгий Stage 2 завершился FAIL**. EBOOT: 15 556 TODO, потерянное
+> `48301655900`; строгий Stage 2 завершился FAIL**. EBOOT: 15 556 TODO, потерянное
 > продолжение `0x0067C348`; 42 unresolved HLE/dependency NID/edges; SPU inventory
-> сообщил 2/2 registered. Самые крупные TODO-группы и границы диагноза — в `BUGS.md`.
+> сообщил 2/2 registered. Capstone распознал только 108/15 556 TODO-слов; подробности и
+> границы такого сравнения — в `BUGS.md`.
 > Не заявляем игровой PASS, Android APK, 60 FPS или полную совместимость.
 >
-> Metadata-only artifact создан; GitHub annotations доступны, но скачивание JSON/Markdown
-> в sandbox завершилось `EOF` на недоступном artifact-storage host. Поэтому полный manifest
-> не изучен. ISO, SELF, PRX и generated C/C++ не хранятся в Git. MEGA link/key остаются
-> только в GitHub Secret `MEGA_LINK`.
+> Metadata-only artifact `ice-age3-analysis-48301655900` создан; GitHub annotations доступны,
+> но скачивание JSON/Markdown в sandbox завершилось `EOF` на недоступном artifact-storage host.
+> Поэтому полный manifest не изучен. ISO, SELF, PRX и generated C/C++ не хранятся в Git.
+> MEGA link/key остаются только в GitHub Secret `MEGA_LINK`.
 
 ## Быстрый старт (для будущих AI-агентов и разработчиков)
 

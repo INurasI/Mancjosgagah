@@ -4,19 +4,20 @@
 
 | Проверка | Результат |
 |---|---|
-| GitHub CI run `48298065856` на commit `ceefced` | ✅ success; тесты, workflow schema/shell validation и CLI jobs прошли |
-| Реальный Recomp run `48298065667` на `ceefced` | ⚠️ Secret preflight, ISO download, Stage 1 и SELF setup прошли; строгий Stage 2 FAIL: EBOOT 15 556 TODO, lost continuation `0x0067C348`, 42 unresolved HLE/dependency records |
-| PPU/SPU evidence `48298065667` | ⚠️ `functions=34537/26860`, `missing=0`, `failed_modules=1`, `TODO=15556`; SPU `candidates=2`, `registered=2`, `unsupported=0`, `complete=True` |
-| Opcode-family annotations | ⚠️ `encoded=15556/15556`; группы перечислены в `BUGS.md`. Сопоставлены с закреплённым upstream decoder, но без слов/контекста реальной игры не подтверждена ни одна ISA-семантика |
-| Metadata artifact `ice-age3-analysis-48298065667` | ⚠️ 16,604 bytes создан; `gh run download` и logs endpoint вернули `EOF` на signed artifact-storage host. GitHub API annotations доступны, полный JSON/Markdown локально не изучен |
-| Capstone/address-enhanced diagnostics | ⏳ Изменения в рабочей копии; следующий Recomp run ещё не запускался |
+| GitHub CI run `48301655769` на commit `a5894f3` | ✅ success; unit tests, workflow schema/shell validation и CLI jobs прошли |
+| Реальный Recomp run `48301655900` на `a5894f3` | ⚠️ Secret preflight, ISO download, Stage 1 и SELF setup прошли; strict Stage 2 FAIL: EBOOT 15 556 TODO, lost continuation `0x0067C348`, 42 unresolved HLE/dependency records |
+| PPU/SPU evidence `48301655900` | ⚠️ `functions=34537/26860`, `missing=0`, `failed_modules=1`, `TODO=15556`; SPU `candidates=2`, `registered=2`, `unsupported=0`, `complete=True` |
+| Capstone reference decode `48301655900` | ⚠️ Capstone 5.0.7 recognized 108/15 556; 15 448 unrecognized. `op00`: 10 508/10 531 unrecognized. Shape: 4 018 distinct, 2 665 zero, max-repeat 2 665. Не трактовать unrecognized как доказательство reserved/invalid |
+| TODO mnemonic parsing | ✅ точные `rld??`, `ld?`, `std?` теперь отражены вместо усечённых `rld`, `ld`, `std` |
+| Metadata artifact `ice-age3-analysis-48301655900` | ⚠️ 17,668 bytes создан; `gh run download` вернул `EOF` на signed artifact-storage host. GitHub API annotations доступны, полный JSON/Markdown локально не изучен |
+| Per-family annotation refinement | ⏳ Изменения в рабочей копии; новый Recomp run ещё не запускался |
 | `pytest tools/test_tools.py -q` (без/с Capstone) | ✅ 48/48 + 48/48 PASS; только synthetic fixtures, без ISO/игровых данных |
 | Реальная полнота/играбельность Ice Age 3 | ❌ не подтверждена; Stage 2 gate остаётся FAIL |
 
-В report/annotation никогда не записываются сырые PPU instruction words или generated C/C++.
-Новые временные markers добавляют адрес к TODO только на runner; report содержит только
-Capstone mnemonic/opcode-family и distinct/zero/max-repeat aggregates. Классификация Capstone —
-подсказка, не семантическое доказательство. Строгие gate conditions не меняются.
+В report/annotation никогда не записываются сырые PPU instruction words, их адреса или generated
+C/C++. Временные markers с address/raw существуют только на runner; report содержит только
+Capstone mnemonic/opcode-family и distinct/zero/max-repeat aggregates. Capstone — подсказка,
+не семантическое доказательство. Строгие gate conditions не меняются.
 
 ## 2026-12-09 — предыдущий реальный Stage 1/2 run
 

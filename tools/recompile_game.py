@@ -948,8 +948,10 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
     todo_count = encoded_todo_count = unsupported_spr_count = missing_cont_count = external_count = 0
     todo_mnemonics: Counter[str] = Counter()
     opcode_groups: Counter[str] = Counter()
+    opcode_group_encodings: dict[str, Counter[int]] = {}
     reference_mnemonics: Counter[str] = Counter()
     reference_group_mnemonics: Counter[str] = Counter()
+    reference_by_group: dict[str, Counter[str]] = {}
     encoded_words: Counter[int] = Counter()
     reference_decoder, reference_version = _create_ppc_reference_disassembler()
     reference_decoded_count = 0
@@ -975,6 +977,7 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
                         encoded_words[raw] += 1
                         group = instruction_opcode_group(raw)
                         opcode_groups[group] += 1
+                        opcode_group_encodings.setdefault(group, Counter())[raw] += 1
                         if reference_decoder is not None:
                             address = TODO_ADDRESS.search(comment)
                             pc = int(address.group(1), 16) if address else 0
@@ -988,6 +991,7 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
                             if decoded is not None:
                                 reference_decoded_count += 1
                             reference_mnemonics[reference_mnemonic] += 1
+                            reference_by_group.setdefault(group, Counter())[reference_mnemonic] += 1
                             reference_group_mnemonics[
                                 f"{group}:{reference_mnemonic}"] += 1
                 if UNSUPPORTED_SPR.search(line):
@@ -1001,6 +1005,31 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
         with header.open("r", encoding="utf-8", errors="replace") as stream:
             external_count = sum(1 for line in stream if EXTERNAL_TARGET.search(line))
     missing = sorted(expected_addresses - emitted)
+    opcode_group_details = {}
+    for group, total in sorted(
+            opcode_groups.items(), key=lambda item: (-item[1], item[0]))[:32]:
+        group_encodings = opcode_group_encodings[group]
+        group_reference = reference_by_group.get(group, Counter())
+        recognized_by_reference = sum(
+            count for mnemonic, count in group_reference.items()
+            if mnemonic != "unrecognized")
+        decoded_mnemonics = {
+            mnemonic: count for mnemonic, count in sorted(
+                ((mnemonic, count) for mnemonic, count in group_reference.items()
+                 if mnemonic != "unrecognized"),
+                key=lambda item: (-item[1], item[0]))[:6]
+        }
+        opcode_group_details[group] = {
+            "count": total,
+            "distinct_encoding_count": len(group_encodings),
+            "zero_encoding_count": group_encodings.get(0, 0),
+            "max_encoding_repeat_count": max(group_encodings.values(), default=0),
+            "reference_decoded_count": recognized_by_reference,
+            "reference_unrecognized_count": (
+                group_reference.get("unrecognized", 0)
+                if reference_decoder is not None else None),
+            "reference_decoded_mnemonics": decoded_mnemonics,
+        }
     return {
         "functions_found": len(expected_addresses),
         "functions_emitted": len(emitted),
@@ -1018,6 +1047,7 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
             encoded_words.values(), default=0),
         "unsupported_instruction_opcode_groups": dict(sorted(
             opcode_groups.items(), key=lambda item: (-item[1], item[0]))[:32]),
+        "unsupported_instruction_opcode_group_details": opcode_group_details,
         "unsupported_instruction_reference_decoder": (
             f"Capstone {reference_version}" if reference_version else None),
         "unsupported_instruction_reference_decoded_count": reference_decoded_count,

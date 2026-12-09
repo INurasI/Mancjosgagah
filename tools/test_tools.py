@@ -524,24 +524,34 @@ def test_scan_lift_output_preserves_unknown_mnemonic_suffixes_and_reference_deco
         "    /* TODO: std? r3, 0x0(r4) [addr=0x00001004 raw=0xF8000002] */;\n"
         "    /* TODO: rld?? r3, r4, 0, 0 [addr=0x00001008 raw=0x7800001C] */;\n"
         "    /* TODO: vmx_x531 v1, v2, v3 [addr=0x0000100C raw=0x10221A13] */;\n"
+        "    /* TODO: vmx_x531 v1, v2, v3 [addr=0x00001010 raw=0x10221A13] */;\n"
         "}\n",
         encoding="utf-8")
 
     metrics = recompile_game.scan_lift_output(output, {0x1000})
     assert metrics["unsupported_instruction_mnemonics"] == {
-        "ld?": 1, "rld??": 1, "std?": 1, "vmx_x531": 1,
+        "ld?": 1, "rld??": 1, "std?": 1, "vmx_x531": 2,
     }
     assert metrics["unsupported_instruction_reference_decoder"] == "Capstone test"
-    assert metrics["unsupported_instruction_reference_decoded_count"] == 2
+    assert metrics["unsupported_instruction_reference_decoded_count"] == 3
     assert metrics["unsupported_instruction_reference_unrecognized_count"] == 2
     assert metrics["unsupported_instruction_distinct_encoding_count"] == 4
     assert metrics["unsupported_instruction_zero_encoding_count"] == 0
-    assert metrics["unsupported_instruction_max_encoding_repeat_count"] == 1
+    assert metrics["unsupported_instruction_max_encoding_repeat_count"] == 2
     assert metrics["unsupported_instruction_reference_group_mnemonics"] == {
-        "op04_vx213:vperm": 1,
+        "op04_vx213:vperm": 2,
         "op1E_subE:rldicl": 1,
         "op3A_ds3:unrecognized": 1,
         "op3E_ds2:unrecognized": 1,
+    }
+    assert metrics["unsupported_instruction_opcode_group_details"]["op04_vx213"] == {
+        "count": 2,
+        "distinct_encoding_count": 1,
+        "zero_encoding_count": 0,
+        "max_encoding_repeat_count": 2,
+        "reference_decoded_count": 2,
+        "reference_unrecognized_count": 0,
+        "reference_decoded_mnemonics": {"vperm": 2},
     }
     assert "0x10221A13" not in str(metrics)
 
