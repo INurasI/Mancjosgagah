@@ -185,8 +185,20 @@ jobs:
           except (OSError, json.JSONDecodeError) as exc:
               print(f"Нет валидного recomp-stats.json: {exc}")
               sys.exit(1)
-          passed = stats.get("gate", {}).get("passed") is True
-          print(stats.get("gate", {}).get("reason", "нет причины гейта"))
+          gate = stats.get("gate", {})
+          passed = gate.get("passed") is True
+
+          def escape(value):
+              return str(value).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")[:400]
+
+          reason = escape(gate.get("reason", "нет причины гейта"))
+          command = "notice" if passed else "error"
+          print(f"::{command} title=Strict Stage 2 gate::{reason}")
+          if not passed:
+              errors = stats.get("errors", [])
+              if isinstance(errors, list):
+                  for error in errors[:8]:
+                      print(f"::error title=Manifest blocker::{escape(error)}")
           sys.exit(0 if passed else 1)
           PY
 
