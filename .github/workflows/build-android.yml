@@ -1,0 +1,51 @@
+name: Build Android APK (arm64-v8a)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["android/**", "runtime/**", ".github/workflows/build-android.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Проверка гейта рекомпиляции
+        run: |
+          if [ ! -f recomp-stats.json ]; then
+            echo "::warning::recomp-stats.json не найден — Android-сборка возможна только после Этапа 2."
+            echo "Запустите workflow 'Recompilation (PPU/SPU)' и скачайте артефакт recomp-results."
+          else
+            python3 -c 'import json,sys; d=json.load(open("recomp-stats.json")); sys.exit(0 if d.get("gate",{}).get("passed") else 1)' \
+              || { echo "::error::Гейт рекомпиляции не пройден (см. recomp-stats.json)"; exit 1; }
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: NDK + CMake + Ninja
+        run: |
+          sdkmanager "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Сборка libmain.so (arm64-v8a)
+        run: |
+          # Каркас Этапа 3: после гейта рекомпиляции здесь будет CMake+Ninja
+          # с android.toolchain.cmake, -ffp-contract=off, PS3RECOMP_RSX_VULKAN=ON
+          # (ориентир: demons-souls-recomp/android/build_so.sh).
+          echo "TODO(Этап 3): CMake configure + ninja libmain.so"
+          ls android/ runtime/ || true
+
+      - name: Сборка APK
+        run: |
+          echo "TODO(Этап 8): Gradle assembleRelease (arm64-v8a), проверка архитектуры и целостности APK"
+          ls android/ || true

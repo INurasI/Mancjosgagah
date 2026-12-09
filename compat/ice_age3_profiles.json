@@ -1,0 +1,15 @@
+{
+  "profiles": [
+    {
+      "name": "russian-mega-iso",
+      "status": "pending-analysis",
+      "mega_url": "https://mega.nz/file/KgoUlabS#8_9KrxsvvZeORpbwDf0bAywd-I0RHBEMIek6w1ODh5c",
+      "title_id": null,
+      "region": null,
+      "disc_version": null,
+      "eboot_sha256": null,
+      "modules": [],
+      "notes": "Заполняется после Этапа 1. Другие регионы (BLUS/BLES) не считать совместимыми без проверки кода и структуры модулей."
+    }
+  ]
+}

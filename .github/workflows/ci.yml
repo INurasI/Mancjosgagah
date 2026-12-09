@@ -1,0 +1,27 @@
+name: CI (инструменты)
+
+on:
+  push:
+    paths: ["tools/**", ".github/workflows/ci.yml"]
+  pull_request:
+    paths: ["tools/**", ".github/workflows/ci.yml"]
+  workflow_dispatch:
+
+jobs:
+  tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit-тесты инструментов
+        run: |
+          pip install pytest
+          python -m pytest tools/test_tools.py -v
+      - name: Проверка CLI
+        run: |
+          python tools/mega_download.py --help
+          python tools/iso_analyzer.py --help
+          python tools/recomp_stats.py --help
+          python tools/mega_download.py --url "https://mega.nz/file/KgoUlabS#8_9KrxsvvZeORpbwDf0bAywd-I0RHBEMIek6w1ODh5c" --out /tmp/game --dry-run

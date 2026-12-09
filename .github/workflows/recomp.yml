@@ -1,0 +1,83 @@
+name: Recompilation (PPU/SPU)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mega_url:
+        description: "Ссылка MEGA (пусто = из config/game.json)"
+        required: false
+        default: ""
+      ps3recomp_ref:
+        description: "Коммит/ветка ps3recomp"
+        required: false
+        default: "main"
+
+permissions:
+  contents: read
+
+jobs:
+  recomp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Кэш игровых файлов (MEGA)
+        uses: actions/cache@v4
+        with:
+          path: game/
+          key: mega-iso-${{ hashFiles('config/game.json') }}
+          restore-keys: |
+            mega-iso-
+
+      - name: Скачивание ISO с MEGA
+        env:
+          MEGA_LINK: ${{ inputs.mega_url || secrets.MEGA_LINK }}
+          MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        run: |
+          URL="$MEGA_LINK"
+          if [ -z "$URL" ]; then
+            URL=$(python3 -c 'import json; print(json.load(open("config/game.json"))["mega_url"])')
+          fi
+          pip install megapy || true
+          python3 tools/mega_download.py --url "$URL" --out game/
+
+      - name: Анализ ISO (Этап 1)
+        run: |
+          python3 tools/iso_analyzer.py game/*.iso --out docs/ISO_ANALYSIS.md --json-out iso-report.json
+          cat docs/ISO_ANALYSIS.md
+
+      - name: ps3recomp (пин)
+        run: |
+          git clone --depth 1 https://github.com/sp00nznet/ps3recomp deps/ps3recomp
+          pip install -r deps/ps3recomp/requirements.txt || pip install -r deps/ps3recomp/tools/requirements.txt || true
+
+      - name: PPU/SPU-лифтинг (Этап 2)
+        run: |
+          mkdir -p recompiled
+          # Точные команды зависят от структуры ISO (см. docs/ISO_ANALYSIS.md).
+          # Здесь — каркас: лифтинг EBOOT, затем каждого PRX/SPU из отчёта.
+          ls -la game/
+          python3 deps/ps3recomp/tools/ppu_loader.py --help || true
+          python3 deps/ps3recomp/tools/ppu_lifter.py --help || true
+
+      - name: Статистика и гейт полноты
+        run: |
+          python3 tools/recomp_stats.py --dir recompiled/ --out recomp-stats.json || true
+          cat recomp-stats.json || true
+
+      - name: Артефакты
+        uses: actions/upload-artifact@v4
+        with:
+          name: recomp-results
+          path: |
+            docs/ISO_ANALYSIS.md
+            iso-report.json
+            recomp-stats.json
+            game/manifest.json
+          if-no-files-found: warn

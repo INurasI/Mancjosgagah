@@ -1,0 +1,26 @@
+# Игровые файлы — никогда в Git
+game/
+*.iso
+*.bin
+*.elf
+*.prx
+*.self
+EBOOT*
+PS3_GAME/
+# Сгенерированный код рекомпиляции (артефакт Actions)
+recompiled/
+spu/
+build/
+# Android-сборка
+android/app/build/
+android/build/
+*.apk
+*.aab
+# Python
+__pycache__/
+*.pyc
+.venv/
+# Отчёты с хешами игровых файлов (генерируются в CI, не коммитятся)
+iso-report.json
+recomp-stats.json
+manifest.json

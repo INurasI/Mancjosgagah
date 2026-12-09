@@ -1,0 +1,25 @@
+name: QA (Android Emulator)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Подготовка эмулятора
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: arm64-v8a
+          script: |
+            echo "TODO(Этап 6 QA): установка APK, запуск, logcat, FPS/Frame Time, скриншоты"
+            adb devices || true
+            echo "Эмулятор не доказывает производительность на TECNO Spark Go 1 — нужны замеры на реальном устройстве."
