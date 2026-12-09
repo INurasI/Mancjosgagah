@@ -186,7 +186,6 @@ def test_decode_module_reports_tool_exit_and_removes_partial_elf(tmp_path):
         "from pathlib import Path\n"
         "import sys\n"
         "out = Path(sys.argv[sys.argv.index('--output') + 1])\n"
-        "out.parent.mkdir(parents=True, exist_ok=True)\n"
         "out.write_bytes(b'partial')\n"
         "print('phdr[4] -> 0x81041C, 0x0 bytes')\n"
         "sys.exit(23)\n",

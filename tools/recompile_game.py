@@ -835,6 +835,7 @@ def decode_module(source: Path, destination: Path, *, unfself_tool: Path,
         return destination, "plain-ELF"
     if magic != b"SCE\x00":
         raise PipelineError(f"{label}: неизвестная сигнатура {magic.hex()}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
 
     info_log = log_dir / f"{label}.self-info.log"
     result = subprocess.run([sys.executable, str(unfself_tool), str(source), "--info"],
