@@ -195,6 +195,16 @@ jobs:
           reason = escape(gate.get("reason", "нет причины гейта"))
           command = "notice" if passed else "error"
           print(f"::{command} title=Strict Stage 2 gate::{reason}")
+          ppu = stats.get("ppu", {}) if isinstance(stats.get("ppu"), dict) else {}
+          spu = stats.get("spu", {}) if isinstance(stats.get("spu"), dict) else {}
+          print("::notice title=PPU lifting evidence::"
+                f"functions={ppu.get('functions_emitted', 0)}/{ppu.get('functions_found', 0)}; "
+                f"missing={ppu.get('missing_functions', 0)}; failed_modules={ppu.get('failed_modules', 0)}; "
+                f"TODO={ppu.get('unsupported_instructions', 0)}")
+          print("::notice title=SPU inventory::"
+                f"candidates={spu.get('candidates', 0)}; registered={spu.get('registered', 0)}; "
+                f"unsupported={spu.get('unsupported', 0)}; complete={spu.get('inventory_complete', False)}; "
+                f"no_candidates_confirmed={spu.get('no_candidates_confirmed', False)}")
           if not passed:
               errors = stats.get("errors", [])
               if isinstance(errors, list):
@@ -215,20 +225,21 @@ jobs:
               reported_missing = stats.get("hle", {}).get("imports_without_handler", "unknown")
               print(f"::notice title=HLE NID inventory::unresolved handlers={reported_missing}; "
                     f"valid unique NIDs in sample={len(nids)}")
-              for offset in range(0, len(nids), 8):
-                  print(f"::error title=Unresolved PPU HLE NIDs::{','.join(nids[offset:offset + 8])}")
+              if nids:
+                  print(f"::error title=Unresolved PPU HLE NIDs::{','.join(nids)}")
               dependencies = manifest.get("dependencies", {}) if isinstance(manifest, dict) else {}
               edges = dependencies.get("edges", []) if isinstance(dependencies, dict) else []
               unresolved_edges = sorted({
-                  f"{edge['library']}:{edge['nid']}"
+                  f"{re.sub(r'[^A-Za-z0-9_.-]', '?', edge['library'])[:64]}:{edge['nid']}"
                   for edge in edges if isinstance(edge, dict) and edge.get("status") == "unresolved"
                   and isinstance(edge.get("library"), str)
-                  and re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", edge["library"])
                   and isinstance(edge.get("nid"), str)
                   and re.fullmatch(r"[0-9A-Fa-f]{8}", edge["nid"])
               })
-              for offset in range(0, len(unresolved_edges), 6):
-                  print(f"::error title=Unresolved PPU dependencies::{','.join(unresolved_edges[offset:offset + 6])}")
+              print(f"::notice title=PPU dependency inventory::edges={len(edges)}; "
+                    f"unresolved dependencies={len(unresolved_edges)}")
+              if unresolved_edges:
+                  print(f"::error title=Unresolved PPU dependencies::{','.join(unresolved_edges)[:3000]}")
           sys.exit(0 if passed else 1)
           PY
 
