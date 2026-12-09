@@ -58,7 +58,7 @@
 ## 2026-12-09 — реальные Stage 1/2 результаты и диагностика
 
 - Recomp run `48286866030` на `d84bceb8ad3a39aeb1a3368ab1c5bed0138c73cb`: Secret preflight, ISO download, ISO analysis, SELF self-test/key setup и разбор EBOOT/PRX прошли; workflow дошёл до Stage 2.
-- Строгий Stage 2 завершился FAIL. EBOOT сообщила 15 556 TODO-инструкций (`.word: 15 216`, `rld: 40`, `vmx_x531: 19`, `vmx_x35: 13`, `ld: 8`, `std: 7`) и потерянное продолжение `0x0067C348`; HLE/dependency inventory содержит 42 нерешённых NID/edges. Подробности занесены в `BUGS.md`.
+- Строгий Stage 2 завершился FAIL. EBOOT сообщила 15 556 TODO-инструкций (`.word: 15 216`, `rld: 40`, `vmx_x531: 19`, `vmx_x35: 13`, `ld: 8`, `std: 7`) и continuation blocker; HLE/dependency inventory содержит 42 нерешённых NID/edges. Подробности занесены в `BUGS.md`.
 - SPU inventory фактического run: 2 кандидата, 2 registered, 0 unsupported, `complete=True`.
 - Metadata-only artifact run `48286866030` размером 16 KB создан, но `gh run download` в sandbox завершился `EOF`; поэтому полный JSON/Markdown отчёт не изучен локально и точные сведения Title ID/region/version/hash не перенесены в `compat/`.
 - CI run `48286866024` на `d84bceb` завершился success. Он предшествует текущим диагностическим изменениям.
@@ -67,7 +67,7 @@
 
 ## 2026-12-09 — Stage 2 opcode-family diagnostics (run 48298065667)
 
-- Recomp run `48298065667` на `ceefced7878175fc9ec1fd1acc7cb63314e3dcd7`: ISO download, Stage 1 и SELF setup прошли; строгий Stage 2 снова FAIL. Текущая сводка: `functions=34537/26860`, `missing=0`, `failed_modules=1`, `TODO=15556`; потерянное продолжение `0x0067C348`; unresolved HLE/dependency records=42. SPU inventory 2/2 registered, `complete=True`.
+- Recomp run `48298065667` на `ceefced7878175fc9ec1fd1acc7cb63314e3dcd7`: ISO download, Stage 1 и SELF setup прошли; строгий Stage 2 снова FAIL. Текущая сводка: `functions=34537/26860`, `missing=0`, `failed_modules=1`, `TODO=15556`; continuation blocker; unresolved HLE/dependency records=42. SPU inventory 2/2 registered, `complete=True`.
 - Group diagnostics (`encoded=15556/15556`): `op00:10531`, `op11:634`, `op09:444`, `op01:401`, `op16:351`, `op05:349`, `op3F_xo3AC:311`, `op06:278`, `op3F_xo3C0:226`, `op3F_xo3C8:122`, `op3F_xo2CA:75`, `op3F_xo3A6:69`. Сырые слова в report не выводились.
 - Сопоставление с pinned `ppu_disasm.py` подтвердило, что major families без decoder branch попадают в generic `.word`; `op11` (hex, primary 17) распознаётся только как `sc` при установленном bit 30; неизвестные FP XO в `op3F` дают `.word`, unknown op4 VMX получает `vmx_x...`. Это причина TODO на уровне пути декодера, но не доказывает ISA-valid encoding или игровую достижимость без raw word/context.
 - Подтверждена диагностическая потеря суффикса `?`: старый regex показывал `rld??`, `ld?`, `std?` как `rld`, `ld`, `std`. На следующую версию добавлены address marker только во временном generated file, необязательная Capstone reference-классификация и aggregate counts `distinct/zero/max-repeat`; manifest/annotation сохранят только mnemonic/family/shape counts, gate остаётся неизменным.
@@ -77,7 +77,7 @@
 
 ## 2026-12-09 — Capstone reference results (run 48301655900)
 
-- Recomp `48301655900` на `a5894f323c86e401495bb5c9f98b36e81219a729`: ISO download, Stage 1, SELF setup прошли; strict Stage 2 FAIL с теми же основными blocker-ами (EBOOT TODO=15 556, missing continuation `0x0067C348`, unresolved HLE/dependencies=42). CI `48301655769` на этом commit — success.
+- Recomp `48301655900` на `a5894f323c86e401495bb5c9f98b36e81219a729`: ISO download, Stage 1, SELF setup прошли; strict Stage 2 FAIL с теми же основными blocker-ами (EBOOT TODO=15 556, missing continuation, unresolved HLE/dependencies=42). CI `48301655769` на этом commit — success.
 - Capstone 5.0.7 распознал 108 из 15 556 TODO words; 15 448 не распознаны. Из `op00:10531` не распознаны 10 508; остальные 23 Capstone распознал. Все остальные top-11 families в reference summary остались полностью unrecognized. Shape: 4 018 distinct words, 2 665 zero words, max repetition 2 665. Сами non-zero words не публиковались.
 - Исправлен suffix parser: мнемоники теперь отражены как `.word:15216`, `rld??:40`, `vmx_x531:19`, `vmx_x35:13`, `ld?:8`, `std?:7`. По pinned decoder видно fallback route; Capstone unrecognized не является доказательством reserved/invalid encoding, а recognized words ещё надо разложить по family/mnemonic.
 - Artifact `ice-age3-analysis-48301655900` размером 17 668 bytes создан, но `gh run download` вернул `EOF` на signed storage host; check-run annotations доступны, полный JSON/Markdown не изучен.
@@ -85,19 +85,27 @@
 
 ## 2026-12-09 — per-family annotations (real run 48303427064)
 
-- На commit `995f06de0e6facdd3e826da6a08ada1f75f1687e` GitHub CI run `48303427104` прошёл; real Recomp run `48303427064` загрузил ISO, прошёл Stage 1 и SELF setup, но завершился FAIL на строгом Stage 2. Сводка: `functions=34537/26860`, `missing=0`, `failed_modules=1`, EBOOT `TODO=15556`, потерянное продолжение `0x0067C348`, unresolved HLE/dependency records=42. SPU inventory: 2/2 registered, 0 unsupported, `complete=True`.
+- На commit `995f06de0e6facdd3e826da6a08ada1f75f1687e` GitHub CI run `48303427104` прошёл; real Recomp run `48303427064` загрузил ISO, прошёл Stage 1 и SELF setup, но завершился FAIL на строгом Stage 2. Сводка: `functions=34537/26860`, `missing=0`, `failed_modules=1`, EBOOT `TODO=15556`, continuation blocker, unresolved HLE/dependency records=42. SPU inventory: 2/2 registered, 0 unsupported, `complete=True`.
 - Aggregate PPU TODO shape: `encoded=15556/15556`, `distinct=4018`, `zero=2665`, `max-repeat=2665`; Capstone 5.0.7 распознал 108, не распознал 15 448. Top groups остались прежними.
 - Check-run annotations `148301461646` доступны через GitHub API. Per-family детали видны только для первых шести групп: `op00` (23 Capstone `attn`, 10 508 unrecognized), `op11`, `op09`, `op01`, `op16`, `op05` (по 0 recognized). В API ровно 10 `notice` annotations: четыре общие сводки плюс шесть family details; остальные family/reference/HLE/dependency notices отсутствуют. Workflow code просит до 12 деталей, поэтому похоже на лимит публикации notices на шаг, не на лимит анализа.
 - Artifact `ice-age3-analysis-48303427064` (18 793 bytes) создан, но `gh run download` завершился `EOF` на signed artifact-storage host. По коду `scan_lift_output()` сохраняются только агрегаты; raw instruction words намеренно не сериализуются. Поэтому точные 23 слова `attn` проверить из artifact нельзя.
-- Подтверждён только Capstone mnemonic aggregate `attn:23` для `op00`. Generic QEMU commit `7223ad1c9ba358d5ead37c5b536061dfe2b3257c` содержит exact ATTN decode `0x00000200`; его translation требует `TARGET_PPC64 && !CONFIG_USER_ONLY` и использует model-specific HID0/checkstop/exception path. Capstone smoke-test для `0x00000200` и `0x00000201` возвращал `attn`; фактические игровые слова недоступны, а generic QEMU behavior не подтверждает PS3 PPU semantics. Никаких PPU semantics не меняли, strict gate не ослабляли.
+- Подтверждён только Capstone mnemonic aggregate `attn:23` для `op00`. Generic QEMU commit `7223ad1c9ba358d5ead37c5b536061dfe2b3257c` содержит exact ATTN decode; его translation требует `TARGET_PPC64 && !CONFIG_USER_ONLY` и использует model-specific HID0/checkstop/exception path. Capstone smoke-test распознал две близкие reference-кодировки как `attn`; фактические игровые слова недоступны, а generic QEMU behavior не подтверждает PS3 PPU semantics. Никаких PPU semantics не меняли, strict gate не ослабляли.
 - Локальные synthetic tests на commit `995f06d`: 48/48 с Capstone и 48/48 без него; эти fixtures не являются real ISO verification. Игровой Stage 2 остаётся FAIL; Android/APK/игровой PASS не заявлены.
 
 ## 2026-12-09 — исправление annotation cap и ATTN pattern counter
 
 - Per-family details теперь собираются в одну aggregated GitHub annotation (top-12 вместо отдельных notices), чтобы не потерять последние группы из-за observed 10-notice ceiling.
-- `scan_lift_output()` дополнен только диагностическим счётчиком exact-word matches с generic QEMU ATTN pattern (`0x00000200`), общим и per-family. Сырые words/addresses не сериализуются; результат не участвует в gate и не задаёт PS3 PPU semantics.
+- `scan_lift_output()` дополнен только diagnostic counter exact matches с generic QEMU ATTN reference pattern, общим и per-family. Сырые words/addresses не сериализуются; результат не участвует в gate и не задаёт PS3 PPU semantics.
 - Добавлены synthetic tests на exact-vs-near encoding и одну annotation со всеми 12 семействами. `pytest`: **50/50 PASS** с Capstone и без него; `py_compile`, YAML/shell/embedded Python syntax, action-validator, synthetic inline-workflow check и `git diff --check` — PASS.
-- Новая диагностика ещё не проверялась на ISO; следующий push запускает CI/Recomp workflows. Strict Stage 2 gate не изменён.
+- На момент этой записи новый real run ещё ожидался; последующая проверка на ISO описана в следующем разделе `real verification top-32 PPU family diagnostics`. Strict Stage 2 gate не изменён.
+
+## 2026-12-09 — real verification top-32 PPU family diagnostics
+
+- Commit `23ac27b` расширил top family summary до 32 записей; CI `48310144510` прошёл. Реальный Recomp run `48310144494` загрузил ISO, прошёл Stage 1 и SELF setup, но строгий Stage 2 завершился FAIL. API показал, что одна detail annotation обрезана на 4096 символах; synthetic test этого GitHub display limit не выявил.
+- Диагностика была ограничена до нескольких сообщений короче лимита, commit `0d27d46`. CI `48311495513` прошёл; real run `48311495560` повторно прошёл ISO download, Stage 1 и SELF setup и FAIL на строгом Stage 2. Check-run `148329546699` содержит 18 annotations, включая две family-details длиной 3447 и 1157 символов. API подтвердил 32/32 уникальные top groups без обрезания.
+- Представленные 32 семейства покрывают `14272` из `15556` PPU TODO; `1284` остаются вне top-32 details. Aggregate run: `functions=34537/26860`, `missing=0`, `failed_modules=1`, EBOOT `TODO=15556`; unresolved PPU dependencies=42, unresolved HLE handlers=42. SPU: 2 candidates, 2 registered, 0 unsupported, `complete=True`.
+- В `op00` Capstone сообщил `attn:23`; агрегированный exact generic-QEMU pattern counter равен 15. Это только diagnostic/reference data, не подтверждение PS3 PPU semantics; сырые instruction words и addresses не публикуются и не сохраняются в manifest. Никакие PPU semantics не менялись.
+- Локальные synthetic tests после chunking: 50/50 с Capstone и 50/50 без Capstone; `py_compile`, diff-check, workflow YAML/shell/embedded-gate validation и synthetic fail-closed проверка прошли. Synthetic результат не является проверкой ISO; реальный Stage 2 всё ещё FAIL и строгий gate не менялся.
 
 ## Этапы 1–8
 

@@ -2,64 +2,32 @@
 
 ## 1. Состояние (2026-12-09)
 
-Проект находится на активной ветке `arena/4393ab81-mancjosgagah`. Последний реальный
-Recomp run `48303427064` на commit `995f06de0e6facdd3e826da6a08ada1f75f1687e` прошёл
-ISO download, Stage 1 и SELF setup, но strict Stage 2 завершился FAIL. GitHub CI run
-`48303427104` на том же commit — success. Artifact `ice-age3-analysis-48303427064`
-(18 793 bytes, ID `16284873696`) создан; `gh run download` завершился `EOF` на signed
-artifact-storage host. Title ID/регион/версия/SHA-256 полного JSON/Markdown не изучены.
-ISO и игровые бинарники не сохраняются в Git.
+Проект работает на ветке `arena/4393ab81-mancjosgagah`, последний diagnostic commit —
+`0d27d4617fd4d5c0d50caa88670b93814e23824a`. GitHub CI run `48311495513` прошёл.
+Реальный Recomp run `48311495560` на этом commit загрузил ISO, прошёл Stage 1 и SELF setup,
+но завершился FAIL на строгом Stage 2. Artifact metadata `ice-age3-analysis-48311495560`
+(18 884 bytes, ID `16291451240`) доступна; ZIP в этом цикле не скачивался. Предыдущие
+artifact downloads завершались `EOF` на signed storage host.
 
-**Этап 0:** аудит upstream-проектов и базовая инфраструктура созданы.
-**Этап 1:** фактический шаг анализа завершился успешно; точные метаданные ещё нужно
-перенести из Actions artifact в compatibility profile.
-**Этап 2:** EBOOT `TODO=15556`, потерянное продолжение `0x0067C348`, один failed PPU module;
-`functions=34537/26860`, `missing=0`; 42 PPU HLE NID/dependency records unresolved.
-SPU inventory: 2 candidates, 2 registered, 0 unsupported, `complete=True`. Полный Stage 2
-PASS не достигнут. Runtime/APK/запуск игры отсутствуют.
+**Stage 2:** EBOOT `TODO=15556`, `failed_modules=1`, `functions=34537/26860`, `missing=0`;
+42 PPU dependencies и 42 HLE handlers unresolved. SPU inventory: 2 candidates, 2 registered,
+0 unsupported, `complete=True`. Строгий Stage 2 gate не пройден и не менялся.
 
-Текущий aggregate: `encoded=15556/15556`; `distinct=4018`, `zero=2665`,
-`max-repeat=2665`; Capstone 5.0.7 распознал 108/15 556, 15 448 unrecognized.
-Top groups: `op00:10531`, `op11:634`, `op09:444`, `op01:401`, `op16:351`, `op05:349`,
-`op3F_xo3AC:311`, `op06:278`, `op3F_xo3C0:226`, `op3F_xo3C8:122`, `op3F_xo2CA:75`,
-`op3F_xo3A6:69`. Неинтерпретируемость Capstone не доказывает invalid/reserved.
+**PPU aggregate:** `encoded=15556/15556`, `distinct=4018`, `zero=2665`, `max-repeat=2665`;
+Capstone 5.0.7 распознал 108 из 15 556 TODO, не распознал 15 448. Это reference decode,
+не доказательство валидности/семантики для PS3 PPU.
 
-Check-run `148301461646` опубликовал family details только для первых шести групп:
+Check-run `148329546699` опубликовал 32/32 уникальные top family details двумя annotations
+(длины сообщений 3447 и 1157 символов; всего 18 annotations). Группы покрывают `14272` из
+`15556` TODO; `1284` остаются вне top-32 деталей. В `op00` указано `attn:23`, из них 15
+совпали с exact generic-QEMU reference pattern; это не подтверждает PS3 PPU semantics.
+Сырые instruction words и addresses не публикуются и не сериализуются в manifest.
 
-| Family | TODO | distinct | zero | max-repeat | recognized / unrecognized | mnemonic |
-|---|---:|---:|---:|---:|---:|---|
-| `op00` | 10 531 | 1 653 | 2 665 | 2 665 | 23 / 10 508 | `attn:23` |
-| `op11` | 634 | 236 | 0 | 111 | 0 / 634 | — |
-| `op09` | 444 | 248 | 0 | 15 | 0 / 444 | — |
-| `op01` | 401 | 284 | 0 | 20 | 0 / 401 | — |
-| `op16` | 351 | 250 | 0 | 49 | 0 / 351 | — |
-| `op05` | 349 | 253 | 0 | 9 | 0 / 349 | — |
-
-API содержит ровно 10 `notice` annotations: 4 общие сводки, затем эти 6 family details;
-поздние reference/HLE/dependency notices не видны. Workflow перебирает до 12 семейств,
-поэтому это согласуется с annotation ceiling на шаг, а не означает что анализа задано только
-для шести. Остальные 85 из глобальных 108 recognized не распределяются по доступным details.
-
-Подтверждённый mnemonic case: `op00`/Capstone `attn:23`. Generic QEMU commit
-`7223ad1c9ba358d5ead37c5b536061dfe2b3257c` задаёт ATTN fixed pattern
-`000000 00000 00000 00000 0100000000 0` = `0x00000200`. QEMU `trans_ATTN` переводит его
-только для `TARGET_PPC64 && !CONFIG_USER_ONLY`; helper использует model-specific `check_attn`
-(HID0) и checkstop/exception path. Capstone smoke-test распознал и `0x00000201` как `attn`,
-но QEMU pattern последний bit фиксирует в 0. Raw words игры не присутствуют в manifest;
-исходный aggregator хранит counters, а workflow artifact allow-list не включает generated C/C++.
-Поэтому actual 23 words нельзя сравнить с QEMU pattern. Generic QEMU decode не доказывает
-PS3 PPU semantics; PPU behavior не менялась, gate не ослаблялся.
-
-Локальные synthetic tests для per-family версии: 48/48 с Capstone и 48/48 без него; они
-проверяют диагностику и логику, не являются проверкой настоящего ISO. Real Recomp run
-завершился FAIL.
-
-После run `48303427064` диагностический workflow изменён: top-12 family details объединяются
-в одну annotation, а `scan_lift_output()` считает aggregate exact matches слова `0x00000200`
-с generic QEMU ATTN pattern (global и per-family). Raw words не публикуются; новый counter не
-меняет gate/PS3 semantics. Новая версия локально прошла 50/50 synthetic tests с Capstone и без,
-YAML/shell/embedded Python validation и synthetic inline-workflow check; реального run с ней
-ещё нет.
+Commit `23ac27b` до этого вывел top-32 одной annotation, обрезанной GitHub на 4096 символах.
+Commit `0d27d46` разбил summary на сообщения с ограниченной длиной; реальный ISO run подтвердил,
+что все 32 family details видны. Локальные synthetic tests: 50/50 с Capstone и 50/50 без него;
+они не являются проверкой игры. Никакой PPU semantics не менялось, strict gate не ослаблялся.
+Runtime/APK/запуск игры не подтверждены.
 
 ## 2. Текущий конвейер
 
@@ -79,15 +47,15 @@ MEGA (публичный ISO, ссылка только в локальном en
                                           └─ Android-интеграция — только после PASS
 ```
 
-Real run `48303427064` фактически скачал ISO, прошёл Stage 1/SELF setup и запустил Stage 2; строгий gate завершился FAIL. Дальнейшие этапы за gate не начаты.
+Последний real run `48311495560` фактически скачал ISO, прошёл Stage 1/SELF setup и запустил Stage 2; строгий gate завершился FAIL. Дальнейшие этапы за gate не начаты.
 
 ## 3. Структура и статус компонентов
 
 | Компонент | Назначение | Статус |
 |---|---|---|
-| `tools/mega_download.py` | MEGA-клиент, проверка MAC, SHA-256 и манифест | Реальный ISO скачан в Actions run `48303427064`; бинарник удалён после run |
-| `tools/iso_analyzer.py` | ISO9660, PARAM.SFO, структура/хеши модулей, выборочное извлечение | Реальный Stage 1 прошёл; metadata artifact создан, но ZIP не скачался из sandbox |
-| `tools/recompile_game.py` | SELF/fSELF, PPU EBOOT, PRX-релокации, SPU pipeline | Реальный Stage 2 выполнялся; FAIL по 15 556 PPU TODO, continuation и HLE dependencies |
+| `tools/mega_download.py` | MEGA-клиент, проверка MAC, SHA-256 и манифест | Реальный ISO скачан в Actions run `48311495560`; бинарник удалён после run |
+| `tools/iso_analyzer.py` | ISO9660, PARAM.SFO, структура/хеши модулей, выборочное извлечение | Последний Stage 1 прошёл; metadata artifact создан, но ZIP в этом цикле не скачивался |
+| `tools/recompile_game.py` | SELF/fSELF, PPU EBOOT, PRX-релокации, SPU pipeline | Последний real Stage 2 FAIL по 15 556 PPU TODO, continuation и HLE dependencies |
 | `tools/recomp_stats.py` | Проверка реального `recompile-manifest.json` | Строгий gate сработал и отказал; игрового PASS пока нет |
 | `config/game.json` | Метаданные игры, имя файла, целевое устройство | URL/key удалены; Title ID/регион/версия TBD |
 | `compat/` | Профиль конкретной версии Ice Age 3 | `pending-analysis` |
@@ -143,15 +111,16 @@ PASS этого инструмента, если когда-либо будет 
 
 ## 7. Следующие шаги
 
-1. При восстановлении доступа скачать только JSON/Markdown artifact `48303427064`, чтобы перенести
-   Title ID/регион/версию/hash; не ожидать raw instruction words — manifest намеренно их не хранит.
-2. Объединить top-12 per-family diagnostics в одну aggregated annotation/summary: run `48303427064`
-   опубликовал только первые шесть details из-за наблюдаемой границы в 10 `notice` annotations на шаг.
-   Для подтверждённого `attn:23` можно добавить только aggregate exact-pattern-match count в будущем
-   real run; raw words/addresses не публиковать и PPU semantics не менять.
+1. Для latest run создан metadata-only artifact `48311495560` (18 884 bytes); ZIP не скачивался.
+   Если потребуется установить Title ID/регион/версию/hash, читать только JSON/Markdown metadata;
+   не ожидать raw instruction words — manifest их намеренно не хранит.
+2. Top-32 family diagnostics завершены и проверены на real ISO: check-run `148329546699`
+   опубликовал все 32 группы в двух ограниченных annotations. Для оставшихся 1 284 TODO вне
+   top-32 допустимы только дополнительные безопасные агрегаты; raw words/addresses не публиковать.
+   Capstone/QEMU reference matching не является основанием менять PS3 PPU semantics.
 3. Разобрать все 42 unresolved HLE NID/library pairs, подтвердить имена и семантику, реализовать
    корректные обработчики, затем повторно проверять EBOOT/PRX tables и все зависимости.
-4. Устранить потерянное продолжение `0x0067C348`, проверить полный per-module inventory и
-   перезапустить строгий `recomp_stats.py`; не менять критерии gate.
+4. Продолжить расследование PPU continuation/inventory с безопасными diagnostics; перезапустить
+   строгий `recomp_stats.py` после только подтверждённых исправлений. Не менять критерии gate.
 5. Только после подтверждённого Stage 2 начинать Android Runtime; затем Vulkan, аудио, ввод,
    сохранения, Launcher и QA на настоящем TECNO Spark Go 1.

@@ -1,17 +1,33 @@
 # TEST_RESULTS.md — результаты проверок
 
-## 2026-12-09 — последний реальный Stage 1/2 run и opcode diagnostics (`48303427064`)
+## 2026-12-09 — latest real Stage 1/2 run and top-32 diagnostic (`48311495560`)
+
+| Проверка | Результат |
+|---|---|
+| GitHub CI run `48311495513` на commit `0d27d46` | ✅ success; unit tests, workflow validation и CLI прошли |
+| Реальный Recomp run `48311495560` на commit `0d27d46` | ⚠️ ISO download, Stage 1 и SELF setup прошли; строгий Stage 2 FAIL: EBOOT `TODO=15556`, один failed PPU module, 42 unresolved PPU dependencies и 42 unresolved HLE handlers |
+| PPU/SPU evidence | ⚠️ `functions=34537/26860`, `missing=0`; SPU `candidates=2`, `registered=2`, `unsupported=0`, `complete=True` |
+| Top-32 family annotations | ✅ check-run `148329546699`: 32/32 уникальные группы в двух сообщениях длиной 3447 и 1157 символов; обе короче лимита 4096. Всего check-run содержит 18 annotations |
+| Покрытие top-32 | ⚠️ `14272/15556` TODO распределены по показанным 32 группам; `1284` находятся вне top-32 detail list |
+| Reference / ATTN diagnostics | ⚠️ Capstone 5.0.7: `108/15556` recognized; `attn:23` in `op00`, exact generic-QEMU pattern aggregate `15`. Это не доказывает PS3 PPU semantics |
+| Artifact metadata | ℹ️ `ice-age3-analysis-48311495560`, 18 884 bytes, ID `16291451240`; ZIP в этом цикле не скачивался |
+| Локальные tests | ✅ 50/50 без Capstone и 50/50 с Capstone; synthetic tests only |
+| Реальный PPU/SPU Stage 2 / Android / игровой запуск | ❌ Stage 2 FAIL; Runtime/APK и игровой PASS не подтверждены |
+
+Commit `23ac27b` на предыдущем реальном прогоне сформировал одно сообщение top-32, которое API показал обрезанным ровно на 4096 символах. Commit `0d27d46` разбил summary на короткие сообщения; этот real ISO run подтвердил отображение всех 32 групп. Сводки не публикуют raw instruction words/addresses. PPU semantics и строгий Stage 2 gate не менялись.
+
+## 2026-12-09 — предыдущий реальный Stage 1/2 run и opcode diagnostics (`48303427064`)
 
 | Проверка | Результат |
 |---|---|
 | GitHub CI run `48303427104` на commit `995f06d` | ✅ success; CI unit tests, workflow validation и CLI jobs прошли |
-| Реальный Recomp run `48303427064` на commit `995f06d` | ⚠️ ISO download, Stage 1 и SELF setup прошли; strict Stage 2 FAIL: EBOOT 15 556 TODO, lost continuation `0x0067C348`, 42 unresolved HLE/dependency records |
+| Реальный Recomp run `48303427064` на commit `995f06d` | ⚠️ ISO download, Stage 1 и SELF setup прошли; strict Stage 2 FAIL: EBOOT 15 556 TODO, continuation blocker, 42 unresolved HLE/dependency records |
 | PPU/SPU evidence | ⚠️ `functions=34537/26860`, `missing=0`, `failed_modules=1`, `TODO=15556`; SPU `candidates=2`, `registered=2`, `unsupported=0`, `complete=True` |
 | PPU TODO aggregate / Capstone 5.0.7 | ⚠️ `encoded=15556/15556`, `distinct=4018`, `zero=2665`, `max-repeat=2665`; recognized 108, unrecognized 15 448. Unrecognized не доказывает reserved/invalid |
 | Доступные per-family annotations | ⚠️ API check-run `148301461646` показывает первые шесть деталей: `op00` recognized 23 / unrecognized 10 508 (`attn:23`), `op11/op09/op01/op16/op05` — по 0 recognized. Подробная таблица в `BUGS.md`; остальные 85 recognized не распределены доступными annotations |
 | Annotation publication | ⚠️ Видно ровно 10 notices: четыре сводки + шесть family details; workflow просил до 12. Поздние reference/HLE/dependency notices также не видны; вероятно, достигнут лимит notices одного шага |
 | Artifact `ice-age3-analysis-48303427064` | ⚠️ 18 793 bytes, ID `16284873696`; `gh run download` завершился `EOF`. Полный JSON/Markdown локально не прочитан |
-| Capstone `attn` / QEMU research | ⚠️ Подтверждено только aggregate `attn:23` в `op00`. QEMU pattern кодирует `0x00000200`; Capstone smoke-test пометил и `0x00000201` как `attn`. Сырые слова игры не доступны и не сохраняются в report; PS3 PPU semantics не подтверждена |
+| Capstone `attn` / QEMU research | ⚠️ Подтверждено только aggregate `attn:23` в `op00`. Generic QEMU exact pattern и Capstone reference classification не подтверждают PS3 PPU semantics. Сырые слова игры не доступны и не сохраняются в report |
 | `pytest tools/test_tools.py -q` (без/с Capstone) | ✅ 48/48 + 48/48 PASS на synthetic fixtures, без ISO/игровых данных |
 | Реальный PPU/SPU Stage 2 / Android / игровой запуск | ❌ Stage 2 FAIL; Runtime/APK и игровой PASS не подтверждены |
 
@@ -20,15 +36,15 @@ workflow artifact allow-list не содержит generated C/C++. Поэтом
 невозможно извлечь даже после скачивания ZIP. Capstone — reference decoder, не семантическое
 доказательство; строгий gate не менялся.
 
-## 2026-12-09 — локальная проверка diagnostic refinement (без real ISO)
+## 2026-12-09 — историческая synthetic validation до последующих real ISO runs
 
 | Проверка | Результат |
 |---|---|
 | `pytest tools/test_tools.py -q` без/с Capstone | ✅ 50/50 + 50/50 PASS; synthetic fixtures только |
-| Exact generic-QEMU ATTN pattern counter | ✅ synthetic `0x00000200` counted; `0x00000201` excluded; raw word not returned in metrics |
+| Exact generic-QEMU ATTN pattern counter | ✅ synthetic exact-pattern fixture counted; near-match fixture excluded; raw word not returned in metrics |
 | Inline workflow annotation | ✅ synthetic manifest: одна family-detail annotation содержит все 12 групп; synthetic gate по-прежнему завершает шаг ошибкой |
 | `py_compile`, `git diff --check`, YAML, embedded shell/Python, action-validator | ✅ PASS; action-validator повторил предупреждение о неподдерживаемой glob validation |
-| Новый real ISO run с изменённой диагностикой | ⏳ ещё не выполнялся |
+| Реальный ISO run на тот момент | ℹ️ ещё ожидался; последующие реальные прогоны и итог top-32 проверки указаны выше |
 
 Эти unit/inline-workflow результаты синтетические и не подтверждают encoding distribution в игре.
 Диагностический счётчик и формат annotation не меняют строгий Stage 2 gate.

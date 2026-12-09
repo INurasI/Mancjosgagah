@@ -4,19 +4,21 @@
 через статическую рекомпиляцию PPU/SPU в C/C++ и собственный Runtime с Vulkan.
 Это **не** эмулятор PS3, не Winlator/Wine и не запуск оригинального ELF в эмуляторе.
 
-> Статус: **Этап 0 выполнен; Stage 1 прошёл в реальном Actions run
-> `48303427064` (commit `995f06d`); строгий Stage 2 завершился FAIL**. EBOOT: 15 556 PPU
-> TODO и потерянное продолжение `0x0067C348`; один PPU-модуль failed; 42 unresolved
-> HLE/dependency records. SPU inventory: 2/2 registered, `complete=True`. Capstone 5.0.7
-> распознал 108/15 556 TODO-слов; доступная family annotation подтверждает `op00: attn:23`,
-> но не подтверждает семантику и не раскрывает raw words. Подробности и ограничения — в
-> `BUGS.md`. Не заявляем игровой PASS, Android APK, 60 FPS или полную совместимость.
+> Статус: **Этап 0 выполнен; Stage 1 прошёл в последнем real Actions run
+> `48311495560` (commit `0d27d46`); строгий Stage 2 завершился FAIL**. EBOOT: 15 556 PPU
+> TODO, один failed PPU-модуль, 42 unresolved dependencies и 42 unresolved HLE handlers.
+> SPU inventory: 2/2 registered, `complete=True`. CI run `48311495513` успешен.
 >
-> Metadata-only artifact `ice-age3-analysis-48303427064` создан (18 793 bytes); `gh run download`
-> завершился `EOF` при переходе к signed artifact-storage host. GitHub annotations доступны,
-> но показывают лишь часть сводок; полный JSON/Markdown не изучен. Raw PPU words намеренно
-> не сериализуются в manifest. ISO, SELF, PRX и generated C/C++ не хранятся в Git.
-> MEGA link/key остаются только в GitHub Secret `MEGA_LINK`.
+> Последний check-run опубликовал все 32 top PPU opcode families в двух ограниченных
+> annotations; они покрывают 14 272 TODO, ещё 1 284 находятся вне top-32 details. Capstone
+> 5.0.7 распознал 108/15 556 TODO, но reference decode не доказывает PS3 PPU semantics.
+> Сырые instruction words и адреса не публикуются. Строгий Stage 2 gate не ослаблялся; игровой
+> PASS, Android APK, 60 FPS и полная совместимость не заявляются.
+>
+> Metadata-only artifact `ice-age3-analysis-48311495560` создан (18 884 bytes, ID
+> `16291451240`), но ZIP в этом цикле не скачивался. Raw PPU words намеренно не сериализуются
+> в manifest. ISO, SELF, PRX и generated C/C++ не хранятся в Git. MEGA link/key остаются только
+> в GitHub Secret `MEGA_LINK`.
 
 ## Быстрый старт (для будущих AI-агентов и разработчиков)
 
