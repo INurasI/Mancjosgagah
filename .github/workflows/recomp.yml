@@ -178,7 +178,8 @@ jobs:
         if: always()
         run: |
           python - <<'PY'
-          import json, sys
+          import json, os, re, sys
+          from pathlib import Path
           try:
               with open("recomp-stats.json", encoding="utf-8") as stream:
                   stats = json.load(stream)
@@ -199,6 +200,20 @@ jobs:
               if isinstance(errors, list):
                   for error in errors[:8]:
                       print(f"::error title=Manifest blocker::{escape(error)}")
+              run_temp = Path(os.environ.get("RUNNER_TEMP", "."))
+              default_run = run_temp / f"ice-age3-recomp-{os.environ.get('GITHUB_RUN_ID', '')}"
+              manifest_path = Path(os.environ.get("RUN_DIR", str(default_run))) / \
+                  "recompiled" / "recompile-manifest.json"
+              try:
+                  manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+              except (OSError, json.JSONDecodeError):
+                  manifest = {}
+              hle = manifest.get("hle", {}) if isinstance(manifest, dict) else {}
+              unresolved = hle.get("unresolved_nids_sample", []) if isinstance(hle, dict) else []
+              nids = sorted({nid.upper() for nid in unresolved
+                             if isinstance(nid, str) and re.fullmatch(r"[0-9A-Fa-f]{8}", nid)})
+              for offset in range(0, len(nids), 8):
+                  print(f"::error title=Unresolved PPU HLE NIDs::{','.join(nids[offset:offset + 8])}")
           sys.exit(0 if passed else 1)
           PY
 

@@ -24,11 +24,12 @@ from pathlib import Path, PurePosixPath
 
 FUNCTION_DEF = re.compile(
     r"^\s*void\s+(?:__attribute__\(\(weak\)\)\s+)?"
-    r"[A-Za-z_][A-Za-z0-9_]*?func_([0-9A-Fa-f]{8})\s*\([^;]*\)\s*\{\s*$")
+    r"(?:[A-Za-z_][A-Za-z0-9_]*_)?func_([0-9A-Fa-f]{8})\s*\([^;]*\)\s*\{\s*$")
 EXTERNAL_TARGET = re.compile(r"/\*\s*external\s*\*/")
 TODO_INSTRUCTION = re.compile(r"/\*\s*TODO\s*:")
+TODO_MNEMONIC = re.compile(r"/\*\s*TODO\s*:\s*([A-Za-z0-9_.]+)")
 UNSUPPORTED_SPR = re.compile(r"unsupported SPR\s*--\s*no-op", re.IGNORECASE)
-MISSING_CONTINUATION = re.compile(r"missing continuation\s+0x[0-9A-Fa-f]+", re.IGNORECASE)
+CONTINUATION_ADDRESS = re.compile(r"missing continuation\s+(0x[0-9A-Fa-f]+)", re.IGNORECASE)
 
 
 class PipelineError(RuntimeError):
@@ -277,9 +278,11 @@ def _validate_elf_table(elf, parser, entries: object, start: int, end: int,
     errors = []
     if not isinstance(entries, list):
         return [f"ELF {label} table parser did not return a list"]
-    if start == 0 and end == 0:
+    if start == end:
         if entries:
             errors.append(f"ELF {label} table has entries but an empty declared range")
+        if not 0 <= start <= 0xFFFFFFFF:
+            errors.append(f"ELF {label} table has invalid empty-range pointer 0x{start:X}")
         return errors
     if not 0 < start < end <= 0xFFFFFFFF:
         return [f"ELF {label} table has invalid range 0x{start:X}..0x{end:X}"]
@@ -877,6 +880,8 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
         raise PipelineError("ppu_lifter не создал C/C++-файлы")
     emitted: set[int] = set()
     todo_count = unsupported_spr_count = missing_cont_count = external_count = 0
+    todo_mnemonics: Counter[str] = Counter()
+    missing_continuations: list[str] = []
     for source in source_files:
         with source.open("r", encoding="utf-8", errors="replace") as stream:
             for line in stream:
@@ -885,10 +890,15 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
                     emitted.add(int(match.group(1), 16))
                 if TODO_INSTRUCTION.search(line):
                     todo_count += 1
+                    mnemonic = TODO_MNEMONIC.search(line)
+                    if mnemonic:
+                        todo_mnemonics[mnemonic.group(1)] += 1
                 if UNSUPPORTED_SPR.search(line):
                     unsupported_spr_count += 1
-                if MISSING_CONTINUATION.search(line):
+                continuation = CONTINUATION_ADDRESS.search(line)
+                if continuation:
                     missing_cont_count += 1
+                    missing_continuations.append(f"0x{int(continuation.group(1), 16):08X}")
     header = output_dir / "ppu_recomp.h"
     if header.is_file():
         with header.open("r", encoding="utf-8", errors="replace") as stream:
@@ -901,8 +911,11 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
         "missing_function_count": len(missing),
         "missing_functions_sample": [f"0x{address:08X}" for address in missing[:100]],
         "unsupported_instruction_count": todo_count,
+        "unsupported_instruction_mnemonics": dict(sorted(
+            todo_mnemonics.items(), key=lambda item: (-item[1], item[0]))[:20]),
         "unsupported_spr_count": unsupported_spr_count,
         "missing_continuation_count": missing_cont_count,
+        "missing_continuation_addresses": sorted(set(missing_continuations))[:100],
         "unresolved_external_target_count": external_count,
         "source_files": len(source_files),
     }
@@ -1135,11 +1148,16 @@ def _process_ppu_module(record: dict, module_kind: str, extracted_root: Path,
         if metrics["missing_function_count"]:
             problems.append(f"не выведено {metrics['missing_function_count']} OPD/PRX-функций")
         if metrics["unsupported_instruction_count"]:
-            problems.append(f"TODO-инструкций: {metrics['unsupported_instruction_count']}")
+            histogram = metrics["unsupported_instruction_mnemonics"]
+            details = ", ".join(f"{name}:{count}" for name, count in list(histogram.items())[:6])
+            suffix = f" ({details})" if details else ""
+            problems.append(f"TODO-инструкций: {metrics['unsupported_instruction_count']}{suffix}")
         if metrics["unsupported_spr_count"]:
             problems.append(f"неподдержанных SPR: {metrics['unsupported_spr_count']}")
         if metrics["missing_continuation_count"]:
-            problems.append(f"потерянных продолжений: {metrics['missing_continuation_count']}")
+            addresses = ", ".join(metrics["missing_continuation_addresses"][:8])
+            suffix = f" ({addresses})" if addresses else ""
+            problems.append(f"потерянных продолжений: {metrics['missing_continuation_count']}{suffix}")
         if metrics["unresolved_external_target_count"]:
             problems.append(f"внешних целей без функции: {metrics['unresolved_external_target_count']}")
         if problems:

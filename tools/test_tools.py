@@ -436,6 +436,26 @@ def test_recomp_gate_fails_on_unsupported_or_missing_code(tmp_path):
     assert "неполон" in reason or "неподдержанных" in reason
 
 
+def test_scan_lift_output_recognizes_unprefixed_and_prefixed_functions(tmp_path):
+    output = tmp_path / "ppu"
+    output.mkdir()
+    (output / "ppu_recomp_000.cpp").write_text(
+        "void func_00001000(ppu_context* ctx) {\n"
+        "    /* TODO: unknown_opcode r3 */;\n"
+        "}\n"
+        "void module_func_00002000(ppu_context* ctx) {\n"
+        "    /* missing continuation 0x00003000: halt */ return;\n"
+        "}\n",
+        encoding="utf-8")
+    metrics = recompile_game.scan_lift_output(output, {0x1000, 0x2000})
+    assert metrics["functions_emitted"] == 2
+    assert metrics["missing_function_count"] == 0
+    assert metrics["unsupported_instruction_count"] == 1
+    assert metrics["unsupported_instruction_mnemonics"] == {"unknown_opcode": 1}
+    assert metrics["missing_continuation_count"] == 1
+    assert metrics["missing_continuation_addresses"] == ["0x00003000"]
+
+
 def _fake_eboot_parser_state(exports=None, imports=None):
     exports = exports or []
     imports = imports or []
@@ -470,6 +490,18 @@ def _fake_eboot_parser_state(exports=None, imports=None):
         imports=imports,
     )
     return parser, elf
+
+
+def test_eboot_export_scan_accepts_nonzero_empty_table_range():
+    parser, elf = _fake_eboot_parser_state()
+    elf.module_info.exports_start = elf.module_info.exports_end = 0x660F34
+    struct.pack_into(">IIII", elf.raw_data, 0x50,
+                     elf.module_info.exports_start, elf.module_info.exports_end,
+                     elf.module_info.imports_start, elf.module_info.imports_end)
+    exports, metadata = recompile_game.inspect_eboot_prx_tables(elf, parser, [], [])
+    assert exports == []
+    assert metadata["exports_complete"] is True
+    assert metadata["imports_complete"] is True
 
 
 def test_eboot_export_scan_maps_nid_to_lifted_function_symbol():
