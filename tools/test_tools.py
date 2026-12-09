@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import iso_analyzer
 import mega_download
 import recomp_stats
+import recomp_diagnostics
 import recompile_game
 
 
@@ -481,6 +482,54 @@ def test_scan_lift_output_groups_unsupported_opcode_fields_without_raw_words(tmp
     assert "0x10221A13" not in str(metrics)
 
 
+def test_scan_lift_output_counts_exact_generic_qemu_attn_pattern_as_aggregate(
+        tmp_path, monkeypatch):
+    monkeypatch.setattr(recompile_game, "_create_ppc_reference_disassembler",
+                        lambda: (None, None))
+    output = tmp_path / "ppu"
+    output.mkdir()
+    (output / "ppu_recomp.cpp").write_text(
+        "void func_00001000(ppu_context* ctx) {\n"
+        "    /* TODO: attn [addr=0x00001000 raw=0x00000200] */;\n"
+        "    /* TODO: attn [addr=0x00001004 raw=0x00000201] */;\n"
+        "    /* TODO: unknown [addr=0x00001008 raw=0x00000202] */;\n"
+        "}\n",
+        encoding="utf-8")
+
+    metrics = recompile_game.scan_lift_output(output, {0x1000})
+    assert metrics["unsupported_instruction_generic_qemu_attn_exact_pattern_match_count"] == 1
+    assert metrics["unsupported_instruction_opcode_group_details"]["op00"][
+        "generic_qemu_attn_exact_pattern_match_count"] == 1
+    assert "00000200" not in json.dumps(metrics)
+
+
+def test_opcode_family_annotation_summary_keeps_top_12_in_one_aggregate():
+    groups = {f"op{index:02X}": 100 - index for index in range(12)}
+    details = {
+        group: {
+            "distinct_encoding_count": 2,
+            "zero_encoding_count": 0,
+            "max_encoding_repeat_count": 1,
+            "reference_decoded_count": 1,
+            "reference_unrecognized_count": count - 1,
+            "generic_qemu_attn_exact_pattern_match_count": int(group == "op00"),
+            "reference_decoded_mnemonics": {"attn": 1},
+        }
+        for group, count in groups.items()
+    }
+    module = {
+        "unsupported_instruction_opcode_groups": groups,
+        "unsupported_instruction_opcode_group_details": details,
+        "unsupported_instruction_reference_decoder": "Capstone test",
+    }
+
+    summary = recomp_diagnostics.format_opcode_family_detail_summary(module, "EBOOT")
+    assert summary.startswith("EBOOT; ")
+    assert all(f"{group}(TODO={count};" in summary for group, count in groups.items())
+    assert summary.count("generic-QEMU-ATTN-exact-pattern=") == 12
+    assert "raw=" not in summary and "0x00000200" not in summary
+
+
 def test_instrument_lifter_todo_encodings_is_comment_only_and_idempotent(tmp_path):
     lifter = tmp_path / "ppu_lifter.py"
     lifter.write_text(
@@ -549,6 +598,7 @@ def test_scan_lift_output_preserves_unknown_mnemonic_suffixes_and_reference_deco
         "distinct_encoding_count": 1,
         "zero_encoding_count": 0,
         "max_encoding_repeat_count": 2,
+        "generic_qemu_attn_exact_pattern_match_count": 0,
         "reference_decoded_count": 2,
         "reference_unrecognized_count": 0,
         "reference_decoded_mnemonics": {"vperm": 2},

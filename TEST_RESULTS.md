@@ -20,6 +20,19 @@ workflow artifact allow-list не содержит generated C/C++. Поэтом
 невозможно извлечь даже после скачивания ZIP. Capstone — reference decoder, не семантическое
 доказательство; строгий gate не менялся.
 
+## 2026-12-09 — локальная проверка diagnostic refinement (без real ISO)
+
+| Проверка | Результат |
+|---|---|
+| `pytest tools/test_tools.py -q` без/с Capstone | ✅ 50/50 + 50/50 PASS; synthetic fixtures только |
+| Exact generic-QEMU ATTN pattern counter | ✅ synthetic `0x00000200` counted; `0x00000201` excluded; raw word not returned in metrics |
+| Inline workflow annotation | ✅ synthetic manifest: одна family-detail annotation содержит все 12 групп; synthetic gate по-прежнему завершает шаг ошибкой |
+| `py_compile`, `git diff --check`, YAML, embedded shell/Python, action-validator | ✅ PASS; action-validator повторил предупреждение о неподдерживаемой glob validation |
+| Новый real ISO run с изменённой диагностикой | ⏳ ещё не выполнялся |
+
+Эти unit/inline-workflow результаты синтетические и не подтверждают encoding distribution в игре.
+Диагностический счётчик и формат annotation не меняют строгий Stage 2 gate.
+
 ## 2026-12-09 — предыдущий реальный run (`48301655900`)
 
 - Stage 1 и SELF setup прошли; strict Stage 2 завершился FAIL с теми же ключевыми blockers.

@@ -180,6 +180,8 @@ jobs:
           python - <<'PY'
           import json, os, re, sys
           from pathlib import Path
+          sys.path.insert(0, str(Path.cwd() / "tools"))
+          from recomp_diagnostics import format_opcode_family_detail_summary
           try:
               with open("recomp-stats.json", encoding="utf-8") as stream:
                   stats = json.load(stream)
@@ -246,46 +248,9 @@ jobs:
                           print("::notice title=PPU TODO encoding shape::"
                                 f"{label}; distinct={distinct}; zero={zero}; max-repeat={max_repeat}")
                       decoder = module.get("unsupported_instruction_reference_decoder")
-                      family_details = module.get(
-                          "unsupported_instruction_opcode_group_details", {})
-                      if isinstance(family_details, dict):
-                          for group, group_count in pairs[:12]:
-                              detail = family_details.get(group)
-                              if not isinstance(detail, dict):
-                                  continue
-                              detail_distinct = detail.get("distinct_encoding_count", "unknown")
-                              detail_zero = detail.get("zero_encoding_count", "unknown")
-                              detail_repeat = detail.get("max_encoding_repeat_count", "unknown")
-                              decoded = detail.get("reference_decoded_count")
-                              undecoded = detail.get("reference_unrecognized_count")
-                              if not isinstance(decoder, str) or not decoder:
-                                  reference_group = "reference=unavailable"
-                              else:
-                                  if not isinstance(decoded, int) or isinstance(decoded, bool):
-                                      decoded = "unknown"
-                                  if not isinstance(undecoded, int) or isinstance(undecoded, bool):
-                                      undecoded = "unknown"
-                                  reference_group = (
-                                      f"reference={decoded} recognized/{undecoded} unrecognized")
-                              decoded_mnemonics = detail.get(
-                                  "reference_decoded_mnemonics", {})
-                              if isinstance(decoded_mnemonics, dict):
-                                  safe_mnemonics = [
-                                      (mnemonic, count) for mnemonic, count in decoded_mnemonics.items()
-                                      if isinstance(mnemonic, str)
-                                      and re.fullmatch(r"[A-Za-z0-9_.+-]{1,32}", mnemonic)
-                                      and isinstance(count, int) and not isinstance(count, bool)
-                                      and count > 0]
-                                  safe_mnemonics.sort(key=lambda item: (-item[1], item[0]))
-                                  mnemonic_summary = ",".join(
-                                      f"{mnemonic}:{count}" for mnemonic, count in safe_mnemonics[:6])
-                              else:
-                                  mnemonic_summary = ""
-                              print("::notice title=PPU TODO opcode family detail::"
-                                    f"{label}; {group}; TODO={group_count}; "
-                                    f"distinct={detail_distinct}; zero={detail_zero}; "
-                                    f"max-repeat={detail_repeat}; {reference_group}; "
-                                    f"mnemonics={mnemonic_summary}")
+                      family_summary = format_opcode_family_detail_summary(module, label)
+                      if family_summary:
+                          print("::notice title=PPU TODO opcode family details::" + family_summary)
                       reference_mnemonics = module.get(
                           "unsupported_instruction_reference_mnemonics", {})
                       if isinstance(reference_mnemonics, dict):

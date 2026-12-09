@@ -90,7 +90,14 @@
 - Check-run annotations `148301461646` доступны через GitHub API. Per-family детали видны только для первых шести групп: `op00` (23 Capstone `attn`, 10 508 unrecognized), `op11`, `op09`, `op01`, `op16`, `op05` (по 0 recognized). В API ровно 10 `notice` annotations: четыре общие сводки плюс шесть family details; остальные family/reference/HLE/dependency notices отсутствуют. Workflow code просит до 12 деталей, поэтому похоже на лимит публикации notices на шаг, не на лимит анализа.
 - Artifact `ice-age3-analysis-48303427064` (18 793 bytes) создан, но `gh run download` завершился `EOF` на signed artifact-storage host. По коду `scan_lift_output()` сохраняются только агрегаты; raw instruction words намеренно не сериализуются. Поэтому точные 23 слова `attn` проверить из artifact нельзя.
 - Подтверждён только Capstone mnemonic aggregate `attn:23` для `op00`. Generic QEMU commit `7223ad1c9ba358d5ead37c5b536061dfe2b3257c` содержит exact ATTN decode `0x00000200`; его translation требует `TARGET_PPC64 && !CONFIG_USER_ONLY` и использует model-specific HID0/checkstop/exception path. Capstone smoke-test для `0x00000200` и `0x00000201` возвращал `attn`; фактические игровые слова недоступны, а generic QEMU behavior не подтверждает PS3 PPU semantics. Никаких PPU semantics не меняли, strict gate не ослабляли.
-- Локальные synthetic tests: 48/48 с Capstone и 48/48 без него; эти fixtures не являются real ISO verification. Игровой Stage 2 остаётся FAIL; Android/APK/игровой PASS не заявлены.
+- Локальные synthetic tests на commit `995f06d`: 48/48 с Capstone и 48/48 без него; эти fixtures не являются real ISO verification. Игровой Stage 2 остаётся FAIL; Android/APK/игровой PASS не заявлены.
+
+## 2026-12-09 — исправление annotation cap и ATTN pattern counter
+
+- Per-family details теперь собираются в одну aggregated GitHub annotation (top-12 вместо отдельных notices), чтобы не потерять последние группы из-за observed 10-notice ceiling.
+- `scan_lift_output()` дополнен только диагностическим счётчиком exact-word matches с generic QEMU ATTN pattern (`0x00000200`), общим и per-family. Сырые words/addresses не сериализуются; результат не участвует в gate и не задаёт PS3 PPU semantics.
+- Добавлены synthetic tests на exact-vs-near encoding и одну annotation со всеми 12 семействами. `pytest`: **50/50 PASS** с Capstone и без него; `py_compile`, YAML/shell/embedded Python syntax, action-validator, synthetic inline-workflow check и `git diff --check` — PASS.
+- Новая диагностика ещё не проверялась на ISO; следующий push запускает CI/Recomp workflows. Strict Stage 2 gate не изменён.
 
 ## Этапы 1–8
 

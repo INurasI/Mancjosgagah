@@ -50,8 +50,16 @@ API содержит ровно 10 `notice` annotations: 4 общие сводк
 Поэтому actual 23 words нельзя сравнить с QEMU pattern. Generic QEMU decode не доказывает
 PS3 PPU semantics; PPU behavior не менялась, gate не ослаблялся.
 
-Локальные synthetic tests: 48/48 с Capstone и 48/48 без него; они проверяют диагностику и
-логику, не являются проверкой настоящего ISO. Real Recomp run завершился FAIL.
+Локальные synthetic tests для per-family версии: 48/48 с Capstone и 48/48 без него; они
+проверяют диагностику и логику, не являются проверкой настоящего ISO. Real Recomp run
+завершился FAIL.
+
+После run `48303427064` диагностический workflow изменён: top-12 family details объединяются
+в одну annotation, а `scan_lift_output()` считает aggregate exact matches слова `0x00000200`
+с generic QEMU ATTN pattern (global и per-family). Raw words не публикуются; новый counter не
+меняет gate/PS3 semantics. Новая версия локально прошла 50/50 synthetic tests с Capstone и без,
+YAML/shell/embedded Python validation и synthetic inline-workflow check; реального run с ней
+ещё нет.
 
 ## 2. Текущий конвейер
 

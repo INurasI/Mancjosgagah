@@ -33,6 +33,9 @@ TODO_ENCODING = re.compile(
 TODO_ADDRESS = re.compile(r"\[addr=0x([0-9A-Fa-f]{8})\]")
 UNSUPPORTED_SPR = re.compile(r"unsupported SPR\s*--\s*no-op", re.IGNORECASE)
 CONTINUATION_ADDRESS = re.compile(r"missing continuation\s+(0x[0-9A-Fa-f]+)", re.IGNORECASE)
+# Exact fixed-word ATTN pattern in QEMU's generic PPC decode table at
+# 7223ad1c9ba358d5ead37c5b536061dfe2b3257c. Diagnostic only; not PS3 semantics.
+QEMU_ATTN_EXACT_WORD = 0x00000200
 
 
 class PipelineError(RuntimeError):
@@ -953,6 +956,8 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
     reference_group_mnemonics: Counter[str] = Counter()
     reference_by_group: dict[str, Counter[str]] = {}
     encoded_words: Counter[int] = Counter()
+    generic_qemu_attn_matches = 0
+    group_generic_qemu_attn_matches: Counter[str] = Counter()
     reference_decoder, reference_version = _create_ppc_reference_disassembler()
     reference_decoded_count = 0
     missing_continuations: list[str] = []
@@ -978,6 +983,9 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
                         group = instruction_opcode_group(raw)
                         opcode_groups[group] += 1
                         opcode_group_encodings.setdefault(group, Counter())[raw] += 1
+                        if raw == QEMU_ATTN_EXACT_WORD:
+                            generic_qemu_attn_matches += 1
+                            group_generic_qemu_attn_matches[group] += 1
                         if reference_decoder is not None:
                             address = TODO_ADDRESS.search(comment)
                             pc = int(address.group(1), 16) if address else 0
@@ -1024,6 +1032,8 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
             "distinct_encoding_count": len(group_encodings),
             "zero_encoding_count": group_encodings.get(0, 0),
             "max_encoding_repeat_count": max(group_encodings.values(), default=0),
+            "generic_qemu_attn_exact_pattern_match_count": (
+                group_generic_qemu_attn_matches.get(group, 0)),
             "reference_decoded_count": recognized_by_reference,
             "reference_unrecognized_count": (
                 group_reference.get("unrecognized", 0)
@@ -1045,6 +1055,8 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
         "unsupported_instruction_zero_encoding_count": encoded_words.get(0, 0),
         "unsupported_instruction_max_encoding_repeat_count": max(
             encoded_words.values(), default=0),
+        "unsupported_instruction_generic_qemu_attn_exact_pattern_match_count": (
+            generic_qemu_attn_matches),
         "unsupported_instruction_opcode_groups": dict(sorted(
             opcode_groups.items(), key=lambda item: (-item[1], item[0]))[:32]),
         "unsupported_instruction_opcode_group_details": opcode_group_details,
