@@ -1,83 +1,181 @@
 name: Recompilation (PPU/SPU)
 
 on:
-  workflow_dispatch:
-    inputs:
-      mega_url:
-        description: "Ссылка MEGA (пусто = из config/game.json)"
-        required: false
-        default: ""
-      ps3recomp_ref:
-        description: "Коммит/ветка ps3recomp"
-        required: false
-        default: "main"
+  workflow_dispatch: {}
+  push:
+    branches:
+      - arena/4393ab81-mancjosgagah
+    paths:
+      - ".github/workflows/recomp.yml"
+      - "tools/mega_download.py"
+      - "tools/iso_analyzer.py"
+      - "tools/recompile_game.py"
+      - "tools/recomp_stats.py"
+      - "config/game.json"
 
 permissions:
   contents: read
 
+env:
+  PS3RECOMP_REF: e85647a33ce5f9391788f0e3f52ab395a7fe6a89
+  DECRYPT_TOOLS_REF: 50e2e9afcb0e0219146a7e19fd2d0c149b75bd45
+
+concurrency:
+  group: ice-age3-recomp-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   recomp:
+    name: Анализ ISO и статический лифтинг
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout проекта
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Проверка наличия приватной ссылки MEGA
+        id: mega-link
+        env:
+          MEGA_LINK: ${{ secrets.MEGA_LINK }}
+        run: |
+          if [ -z "$MEGA_LINK" ]; then
+            echo "::error::Добавьте GitHub Actions secret MEGA_LINK. Ссылка и ключ намеренно не хранятся в публичном репозитории."
+            exit 2
+          fi
+
+      - name: Checkout ps3recomp (зафиксированный commit)
+        uses: actions/checkout@v4
+        with:
+          repository: sp00nznet/ps3recomp
+          ref: ${{ env.PS3RECOMP_REF }}
+          path: deps/ps3recomp
+
+      - name: Checkout MIT SELF-инструментов (зафиксированный commit)
+        uses: actions/checkout@v4
+        with:
+          repository: timboat/demons-souls-recomp
+          ref: ${{ env.DECRYPT_TOOLS_REF }}
+          path: deps/demons-souls-recomp
+
+      - name: Python и зависимости
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: deps/ps3recomp/requirements.txt
 
-      - name: Кэш игровых файлов (MEGA)
-        uses: actions/cache@v4
-        with:
-          path: game/
-          key: mega-iso-${{ hashFiles('config/game.json') }}
-          restore-keys: |
-            mega-iso-
-
-      - name: Скачивание ISO с MEGA
-        env:
-          MEGA_LINK: ${{ inputs.mega_url || secrets.MEGA_LINK }}
-          MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
-          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+      - name: Установка Python-пакетов
         run: |
-          URL="$MEGA_LINK"
-          if [ -z "$URL" ]; then
-            URL=$(python3 -c 'import json; print(json.load(open("config/game.json"))["mega_url"])')
-          fi
-          pip install megapy || true
-          python3 tools/mega_download.py --url "$URL" --out game/
+          python -m pip install --upgrade pip
+          python -m pip install -r deps/ps3recomp/requirements.txt
+          # mega.py расшифровывает MEGA AES-CTR поток и проверяет MAC;
+          # пакет megapy относится к Arduino и здесь не используется.
+          python -m pip install "mega.py==1.0.8"
+
+      - name: Подготовка временного каталога
+        run: |
+          umask 077
+          echo "RUN_DIR=$RUNNER_TEMP/ice-age3-recomp-$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/ice-age3-recomp-$GITHUB_RUN_ID"
+
+      - name: Загрузка ISO с MEGA
+        env:
+          MEGA_LINK: ${{ secrets.MEGA_LINK }}
+        run: |
+          FILENAME=$(python -c 'import json; print(json.load(open("config/game.json", encoding="utf-8"))["mega_file_name"])')
+          mkdir -p "$RUN_DIR/game" "$RUN_DIR/tmp"
+          TMPDIR="$RUN_DIR/tmp" python tools/mega_download.py \
+            --url "$MEGA_LINK" --out "$RUN_DIR/game" --filename "$FILENAME"
 
       - name: Анализ ISO (Этап 1)
+        id: iso
         run: |
-          python3 tools/iso_analyzer.py game/*.iso --out docs/ISO_ANALYSIS.md --json-out iso-report.json
+          shopt -s nullglob
+          ISO_FILES=("$RUN_DIR"/game/*.iso "$RUN_DIR"/game/*.ISO)
+          if [ "${#ISO_FILES[@]}" -ne 1 ]; then
+            echo "Ожидался ровно один ISO; найдено: ${#ISO_FILES[@]}"
+            exit 2
+          fi
+          python tools/iso_analyzer.py "${ISO_FILES[0]}" \
+            --out docs/ISO_ANALYSIS.md \
+            --json-out iso-report.json \
+            --extract-dir "$RUN_DIR/extracted"
           cat docs/ISO_ANALYSIS.md
 
-      - name: ps3recomp (пин)
-        run: |
-          git clone --depth 1 https://github.com/sp00nznet/ps3recomp deps/ps3recomp
-          pip install -r deps/ps3recomp/requirements.txt || pip install -r deps/ps3recomp/tools/requirements.txt || true
+      - name: Проверка SELF-дешифратора
+        if: steps.iso.outcome == 'success'
+        run: python deps/demons-souls-recomp/tools/decrypt_self.py --selftest
 
-      - name: PPU/SPU-лифтинг (Этап 2)
+      - name: Получение SELF-ключей во временный каталог runner
+        if: steps.iso.outcome == 'success'
         run: |
-          mkdir -p recompiled
-          # Точные команды зависят от структуры ISO (см. docs/ISO_ANALYSIS.md).
-          # Здесь — каркас: лифтинг EBOOT, затем каждого PRX/SPU из отчёта.
-          ls -la game/
-          python3 deps/ps3recomp/tools/ppu_loader.py --help || true
-          python3 deps/ps3recomp/tools/ppu_lifter.py --help || true
+          umask 077
+          python deps/demons-souls-recomp/tools/fetch_keys.py \
+            --out "$RUNNER_TEMP/ice-age3-self-keys.txt"
+          chmod 600 "$RUNNER_TEMP/ice-age3-self-keys.txt"
 
-      - name: Статистика и гейт полноты
+      - name: Лифтинг PPU/SPU (Этап 2)
+        if: steps.iso.outcome == 'success'
         run: |
-          python3 tools/recomp_stats.py --dir recompiled/ --out recomp-stats.json || true
-          cat recomp-stats.json || true
+          python tools/recompile_game.py \
+            --iso-report iso-report.json \
+            --extract-dir "$RUN_DIR/extracted" \
+            --ps3recomp deps/ps3recomp \
+            --unfself-tool deps/ps3recomp/tools/unfself.py \
+            --decrypt-tool deps/demons-souls-recomp/tools/decrypt_self.py \
+            --keys "$RUNNER_TEMP/ice-age3-self-keys.txt" \
+            --out "$RUN_DIR/recompiled" \
+            --jobs 2
 
-      - name: Артефакты
+      - name: Статистика и строгий гейт
+        if: always()
+        run: |
+          RECOMP_DIR="${RUN_DIR:-$RUNNER_TEMP/ice-age3-recomp-$GITHUB_RUN_ID}/recompiled"
+          python tools/recomp_stats.py \
+            --dir "$RECOMP_DIR" \
+            --out recomp-stats.json || true
+
+      - name: Копирование только JSON-отчёта в workspace
+        if: always()
+        run: |
+          if [ -n "${RUN_DIR:-}" ] && [ -f "$RUN_DIR/recompiled/recompile-manifest.json" ]; then
+            install -m 600 "$RUN_DIR/recompiled/recompile-manifest.json" \
+              "$GITHUB_WORKSPACE/recompile-manifest.json"
+          fi
+
+      - name: Загрузка только отчётов (без ISO, SELF, PRX или C/C++ игры)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: recomp-results
+          name: ice-age3-analysis-${{ github.run_id }}
           path: |
             docs/ISO_ANALYSIS.md
             iso-report.json
             recomp-stats.json
-            game/manifest.json
+            recompile-manifest.json
           if-no-files-found: warn
+          retention-days: 7
+
+      - name: Завершить workflow ошибкой, если строгий гейт не пройден
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, sys
+          try:
+              with open("recomp-stats.json", encoding="utf-8") as stream:
+                  stats = json.load(stream)
+          except (OSError, json.JSONDecodeError) as exc:
+              print(f"Нет валидного recomp-stats.json: {exc}")
+              sys.exit(1)
+          passed = stats.get("gate", {}).get("passed") is True
+          print(stats.get("gate", {}).get("reason", "нет причины гейта"))
+          sys.exit(0 if passed else 1)
+          PY
+
+      - name: Удаление игровых бинарников и ключей с runner
+        if: always()
+        run: |
+          if [ -n "${RUN_DIR:-}" ]; then
+            rm -rf -- "$RUN_DIR"
+          fi
+          rm -f -- "$RUNNER_TEMP/ice-age3-self-keys.txt"

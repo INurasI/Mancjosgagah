@@ -1,71 +1,633 @@
-"""Unit-тесты инструментов (без игры, без сети). Запуск: pytest tools/test_tools.py -v"""
+"""Автономные unit-тесты инструментов (без скачивания игры и без сети)."""
+from __future__ import annotations
+
 import json
 import struct
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 import iso_analyzer
 import mega_download
 import recomp_stats
+import recompile_game
+
+
+def test_public_game_config_does_not_store_mega_url_or_key():
+    config = json.loads((Path(__file__).parents[1] / "config/game.json").read_text(encoding="utf-8"))
+    profile = json.loads((Path(__file__).parents[1] / "compat/ice_age3_profiles.json").read_text(encoding="utf-8"))
+    assert not config.get("mega_url")
+    assert all(not item.get("mega_url") for item in profile["profiles"])
 
 
 def test_parse_mega_file_url():
-    p = mega_download.parse_mega_url(
-        "https://mega.nz/file/KgoUlabS#8_9KrxsvvZeORpbwDf0bAywd-I0RHBEMIek6w1ODh5c")
-    assert p == {"kind": "file", "id": "KgoUlabS",
-                 "key": "8_9KrxsvvZeORpbwDf0bAywd-I0RHBEMIek6w1ODh5c"}
+    parsed = mega_download.parse_mega_url("https://mega.nz/file/ABC123#key456")
+    assert parsed == {"kind": "file", "id": "ABC123", "key": "key456"}
 
 
 def test_parse_mega_folder_url():
-    p = mega_download.parse_mega_url("https://mega.nz/folder/ABC123#key456")
-    assert p["kind"] == "folder" and p["id"] == "ABC123"
+    parsed = mega_download.parse_mega_url("https://www.mega.nz/folder/ABC123#key456")
+    assert parsed["kind"] == "folder" and parsed["id"] == "ABC123"
+
+
+def test_parse_legacy_mega_file_url():
+    parsed = mega_download.parse_mega_url("https://mega.nz/#!ABC123!secret456")
+    assert parsed == {"kind": "file", "id": "ABC123", "key": "secret456"}
 
 
 def test_parse_mega_bad_url():
     try:
-        mega_download.parse_mega_url("https://example.com/file/x")
+        mega_download.parse_mega_url("https://example.com/file/x#key")
     except ValueError:
         return
     raise AssertionError("ожидался ValueError")
 
 
-def _make_sfo(title_id: str = "BLES12345") -> bytes:
-    keys = [("TITLE_ID", title_id), ("TITLE", "Ice Age 3")]
-    key_blob, data_blob, entries = b"", b"", []
-    for k, v in keys:
-        k_off, v_off = len(key_blob), len(data_blob)
-        key_blob += k.encode() + b"\x00"
-        raw = v.encode() + b"\x00"
-        data_blob += raw
-        entries.append((k_off, 0x402, v_off, len(raw)))
-    header = struct.pack("<IIIII", 0x46535000, 0x101, 0x14 + 0x10 * len(entries),
-                         0x14 + 0x10 * len(entries) + len(key_blob), len(entries))
-    table = b"".join(struct.pack("<IIII", *e) for e in entries)
-    return header + table + key_blob + data_blob
+def test_parse_mega_rejects_url_credentials_query_and_http():
+    for url in ("https://user:pass@mega.nz/file/ABC#key",
+                "https://mega.nz/file/ABC#key?download=1",
+                "http://mega.nz/file/ABC#key"):
+        try:
+            mega_download.parse_mega_url(url)
+        except ValueError:
+            continue
+        raise AssertionError(f"ссылка должна быть отклонена: {url}")
 
 
-def test_parse_param_sfo():
-    sfo = iso_analyzer.parse_param_sfo(_make_sfo())
-    assert sfo["TITLE_ID"] == "BLES12345"
-    assert sfo["TITLE"] == "Ice Age 3"
+def test_mega_py_adapter_uses_decrypting_client(tmp_path, monkeypatch):
+    calls = {}
+
+    class FakeMega:
+        def download_url(self, url, dest_path=None, dest_filename=None):
+            calls.update(url=url, dest_path=dest_path, dest_filename=dest_filename)
+            destination = Path(dest_path) / dest_filename
+            destination.write_bytes(b"verified payload")
+            return destination
+
+    monkeypatch.setitem(sys.modules, "mega", SimpleNamespace(Mega=FakeMega))
+    destination = mega_download._run_mega_py(
+        "https://mega.nz/file/ABC123#key456", tmp_path, "game.iso")
+    assert destination.read_bytes() == b"verified payload"
+    assert calls["dest_filename"] == "game.iso"
+    assert calls["dest_path"] == str(tmp_path)
 
 
-def test_recomp_gate_pass_and_fail(tmp_path):
-    (tmp_path / "EBOOT.functions.json").write_text(
-        json.dumps({"total": 100, "lifted": 98}))
+def test_verified_download_is_skipped(tmp_path):
+    payload = b"already downloaded and checked"
+    file = tmp_path / "game.iso"
+    file.write_bytes(payload)
+    manifest = {"files": {"game.iso": {
+        "size": len(payload), "sha256": mega_download.sha256_file(file)}}}
+    assert mega_download._already_verified(tmp_path, "game.iso", manifest, len(payload))
+    assert not mega_download._already_verified(tmp_path, "game.iso", manifest, len(payload) + 1)
+
+
+def test_recompile_stops_when_stage1_report_is_incomplete(tmp_path, monkeypatch):
+    report_path = tmp_path / "iso-report.json"
+    report_path.write_text(json.dumps([{
+        "analysis_complete": False,
+        "analysis_blockers": ["missing Title ID"],
+    }]), encoding="utf-8")
+    out = tmp_path / "recompiled"
+    monkeypatch.setattr(sys, "argv", [
+        "recompile_game.py", "--iso-report", str(report_path),
+        "--extract-dir", str(tmp_path / "extracted"),
+        "--ps3recomp", str(tmp_path / "ps3recomp"),
+        "--unfself-tool", str(tmp_path / "unfself.py"),
+        "--out", str(out),
+    ])
+    assert recompile_game.main() == 2
+    assert not out.exists()
+
+
+def test_normalize_nid_handles_hex_width_and_rejects_invalid_values():
+    assert recompile_game.normalize_nid("0x123") == "00000123"
+    assert recompile_game.normalize_nid("00000123") == "00000123"
+    assert recompile_game.normalize_nid(0x123) == "00000123"
+    assert recompile_game.normalize_nid("not-a-nid") is None
+    assert recompile_game.normalize_nid(0x100000000) is None
+
+
+def test_mega_download_repairs_malformed_manifest(tmp_path, monkeypatch):
+    (tmp_path / "manifest.json").write_text('{"files": "corrupt"}', encoding="utf-8")
+    payload = b"fixture payload"
+
+    def fake_megacmd(url, out):
+        (out / "game.iso").write_bytes(payload)
+        return True
+
+    monkeypatch.setattr(mega_download, "_run_megacmd", fake_megacmd)
+    monkeypatch.setattr(sys, "argv", ["mega_download.py", "--url",
+                                      "https://mega.nz/file/ABC123#key456",
+                                      "--out", str(tmp_path), "--filename", "game.iso"])
+    assert mega_download.main() == 0
+    manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["files"]["game.iso"]["sha256"] == mega_download.sha256_file(tmp_path / "game.iso")
+
+
+def _make_sfo(title_id: str = "BLES00678") -> bytes:
+    entries_data = [
+        ("TITLE_ID", title_id, 0x0204),
+        ("TITLE", "Ice Age 3", 0x0204),
+        ("APP_VER", "01.00", 0x0204),
+        ("ATTRIBUTE", 1, 0x0404),
+    ]
+    key_blob = bytearray()
+    value_blob = bytearray()
+    entries = []
+    for key, value, data_type in entries_data:
+        key_offset = len(key_blob)
+        key_blob.extend(key.encode("ascii") + b"\x00")
+        value_offset = len(value_blob)
+        raw = (value.encode("utf-8") + b"\x00") if isinstance(value, str) else struct.pack("<I", value)
+        value_blob.extend(raw)
+        entries.append((key_offset, data_type, len(raw), len(raw), value_offset))
+    key_start = 0x14 + 0x10 * len(entries)
+    data_start = key_start + len(key_blob)
+    header = struct.pack("<IIIII", 0x46535000, 0x00000101, key_start, data_start, len(entries))
+    table = b"".join(struct.pack("<HHIII", *entry) for entry in entries)
+    return header + table + bytes(key_blob) + bytes(value_blob)
+
+
+def test_parse_param_sfo_real_entry_layout():
+    parsed = iso_analyzer.parse_param_sfo(_make_sfo())
+    assert parsed["TITLE_ID"] == "BLES00678"
+    assert parsed["TITLE"] == "Ice Age 3"
+    assert parsed["APP_VER"] == "01.00"
+    assert parsed["ATTRIBUTE"] == 1
+
+
+def test_parse_param_sfo_rejects_bad_offsets():
+    malformed = bytearray(_make_sfo())
+    struct.pack_into("<I", malformed, 8, 0xFFFFFFF0)  # key table outside the file
+    assert iso_analyzer.parse_param_sfo(bytes(malformed)) == {}
+
+
+def _directory_record(name: bytes, lba: int, size: int, is_dir: bool) -> bytes:
+    length = 33 + len(name) + (1 if len(name) % 2 == 0 else 0)
+    record = bytearray(length)
+    record[0] = length
+    struct.pack_into("<I", record, 2, lba)
+    struct.pack_into(">I", record, 6, lba)
+    struct.pack_into("<I", record, 10, size)
+    struct.pack_into(">I", record, 14, size)
+    record[25] = 0x02 if is_dir else 0
+    struct.pack_into("<H", record, 28, 1)
+    struct.pack_into(">H", record, 30, 1)
+    record[32] = len(name)
+    record[33:33 + len(name)] = name
+    return bytes(record)
+
+
+def _directory(lba: int, size: int, children: list[tuple[bytes, int, int, bool]]) -> bytes:
+    records = [
+        _directory_record(b"\x00", lba, size, True),
+        _directory_record(b"\x01", lba, size, True),
+    ]
+    records.extend(_directory_record(name, child_lba, child_size, is_dir)
+                   for name, child_lba, child_size, is_dir in children)
+    data = b"".join(records)
+    return data + b"\x00" * (size - len(data))
+
+
+def _make_minimal_iso(path: Path, title_id: str | None = "BLES00678") -> None:
+    sectors = 32
+    image = bytearray(sectors * iso_analyzer.SECTOR)
+    pvd = memoryview(image)[16 * iso_analyzer.SECTOR:17 * iso_analyzer.SECTOR]
+    pvd[0] = 1
+    pvd[1:6] = b"CD001"
+    pvd[6] = 1
+    pvd[156:190] = _directory_record(b"\x00", 20, 2048, True)
+    terminator = memoryview(image)[17 * iso_analyzer.SECTOR:18 * iso_analyzer.SECTOR]
+    terminator[0] = 255
+    terminator[1:6] = b"CD001"
+    terminator[6] = 1
+
+    sfo = _make_sfo(title_id) if title_id is not None else b"not-a-valid-sfo"
+    elf_prx = bytearray(64)
+    elf_prx[:6] = b"\x7fELF\x02\x02"
+    elf_prx[18:20] = (0x15).to_bytes(2, "big")
+    spu_elf = bytearray(64)
+    spu_elf[:6] = b"\x7fELF\x01\x02"
+    spu_elf[18:20] = (0x17).to_bytes(2, "big")
+    files = {
+        22: sfo,
+        24: b"SCE\x00" + b"\x00" * 60,
+        25: bytes(elf_prx),
+        26: bytes(spu_elf),
+    }
+    image[20 * 2048:21 * 2048] = _directory(20, 2048, [
+        (b"PS3_GAME", 21, 2048, True),
+    ])
+    image[21 * 2048:22 * 2048] = _directory(21, 2048, [
+        (b"PARAM.SFO;1", 22, len(sfo), False),
+        (b"USRDIR", 23, 2048, True),
+    ])
+    image[23 * 2048:24 * 2048] = _directory(23, 2048, [
+        (b"EBOOT.BIN;1", 24, 64, False),
+        (b"sample.SPRX;1", 25, 64, False),
+        (b"worker.ELF;1", 26, 64, False),
+    ])
+    for lba, payload in files.items():
+        image[lba * 2048:lba * 2048 + len(payload)] = payload
+    path.write_bytes(image)
+
+
+def test_iso_analyzer_hashes_modules_and_extracts_selected_files(tmp_path):
+    iso = tmp_path / "sample.iso"
+    extracted = tmp_path / "extract"
+    _make_minimal_iso(iso)
+    report = iso_analyzer.analyze_iso(iso, extracted)
+    assert report["title_id"] == "BLES00678"
+    assert report["region"]["value"] == "Europe"
+    assert report["disc_version"] == "01.00"
+    assert report["analysis_complete"] is True
+    assert report["eboot"]["kind"].startswith("PS3 SELF")
+    assert len(report["prx"]) == 1
+    assert len(report["spu_candidates"]) == 1
+    assert report["spu_candidates"][0]["spu_elf"] is True
+    assert report["extraction"]["files"] == 4
+    assert (extracted / "PS3_GAME" / "PARAM.SFO").read_bytes() == _make_sfo()
+    assert (extracted / "PS3_GAME" / "USRDIR" / "EBOOT.BIN").read_bytes().startswith(b"SCE\x00")
+    assert len(report["iso_sha256"]) == 64
+    assert len(report["eboot"]["sha256"]) == 64
+
+
+def test_iso_analyzer_marks_unknown_title_id_incomplete(tmp_path):
+    iso = tmp_path / "unknown-region.iso"
+    _make_minimal_iso(iso, title_id="ABCD12345")
+    report = iso_analyzer.analyze_iso(iso)
+    assert report["analysis_complete"] is False
+    assert any("регион" in blocker for blocker in report["analysis_blockers"])
+
+
+def test_iso_analyzer_reports_missing_sfo_without_crashing(tmp_path):
+    iso = tmp_path / "missing-sfo.iso"
+    _make_minimal_iso(iso, title_id=None)
+    report = iso_analyzer.analyze_iso(iso)
+    assert report["analysis_complete"] is False
+    assert any("PARAM.SFO" in blocker for blocker in report["analysis_blockers"])
+
+
+def _complete_manifest() -> dict:
+    return {
+        "schema_version": 1,
+        "status": "complete",
+        "errors": [],
+        "ppu": {
+            "expected_module_count": 1,
+            "modules": [{
+                "status": "lifted",
+                "functions_found": 10,
+                "functions_emitted": 10,
+                "missing_function_count": 0,
+                "unsupported_instruction_count": 0,
+                "unsupported_spr_count": 0,
+                "missing_continuation_count": 0,
+                "unresolved_external_target_count": 0,
+                "relocations_applied": True,
+            }],
+        },
+        "spu": {
+            "inventory_complete": True,
+            "candidate_count": 1,
+            "programs": [{"status": "registered"}],
+            "no_candidates_confirmed": False,
+        },
+        "hle": {
+            "inventory_complete": True,
+            "unique_import_nids": 2,
+            "imports_with_handler": 2,
+            "imports_without_handler": 0,
+        },
+        "dependencies": {
+            "inventory_complete": True,
+            "eboot_exports_scanned": True,
+            "internal_imports_unlinked": 0,
+            "unresolved_imports": 0,
+            "ambiguous_imports": 0,
+        },
+    }
+
+
+def test_recomp_gate_requires_full_evidenced_manifest(tmp_path):
+    (tmp_path / "recompile-manifest.json").write_text(json.dumps(_complete_manifest()))
     stats = recomp_stats.collect(tmp_path)
-    ok, _ = recomp_stats.gate(stats, 0.95)
-    assert ok is True
-    (tmp_path / "EBOOT.functions.json").write_text(
-        json.dumps({"total": 100, "lifted": 50}))
-    stats = recomp_stats.collect(tmp_path)
-    ok, _ = recomp_stats.gate(stats, 0.95)
-    assert ok is False
+    assert recomp_stats.gate(stats)[0] is True
 
 
-def test_recomp_gate_no_data(tmp_path):
+def test_recomp_gate_fails_on_unsupported_or_missing_code(tmp_path):
+    manifest = _complete_manifest()
+    manifest["ppu"]["modules"][0]["unsupported_instruction_count"] = 1
+    manifest["ppu"]["modules"][0]["missing_function_count"] = 2
+    (tmp_path / "recompile-manifest.json").write_text(json.dumps(manifest))
     stats = recomp_stats.collect(tmp_path)
-    ok, _ = recomp_stats.gate(stats, 0.95)
-    assert ok is False
+    passed, reason = recomp_stats.gate(stats)
+    assert passed is False
+    assert "неполон" in reason or "неподдержанных" in reason
+
+
+def _fake_eboot_parser_state(exports=None, imports=None):
+    exports = exports or []
+    imports = imports or []
+    export_start = 0x1100 if exports else 0
+    export_end = export_start + sum(entry.size for entry in exports) if exports else 0
+    import_start = 0x1140 if imports else 0
+    import_end = import_start + sum(entry.size for entry in imports) if imports else 0
+    raw = bytearray(0x500)
+    param_offset = 0x40
+    struct.pack_into(">I", raw, param_offset + 4, 0x1B434CEC)
+    struct.pack_into(">IIII", raw, param_offset + 16,
+                     export_start, export_end, import_start, import_end)
+    struct.pack_into(">II", raw, 0x120, 0x2000, 0x3000)
+    parser = SimpleNamespace(
+        PT_LOAD=1, PT_PROC_PRX_PARAM=0x60000002, ET_EXEC=2,
+        PROC_PRX_PARAM_MAGIC=0x1B434CEC,
+        PRXExportEntry=SimpleNamespace(SIZE_MIN=0x1C),
+        PRXImportEntry=SimpleNamespace(SIZE_MIN=0x2C),
+    )
+    elf = SimpleNamespace(
+        raw_data=raw,
+        elf_offset=0,
+        elf_header=SimpleNamespace(e_type=2, is64=True, big_endian=True),
+        program_headers=[
+            SimpleNamespace(p_type=1, p_vaddr=0x1000, p_offset=0x100, p_filesz=0x300),
+            SimpleNamespace(p_type=0x60000002, p_vaddr=0, p_offset=param_offset, p_filesz=0x20),
+        ],
+        module_info=SimpleNamespace(
+            exports_start=export_start, exports_end=export_end,
+            imports_start=import_start, imports_end=import_end),
+        exports=exports,
+        imports=imports,
+    )
+    return parser, elf
+
+
+def test_eboot_export_scan_maps_nid_to_lifted_function_symbol():
+    export = SimpleNamespace(size=0x1C, name_str="game_library", num_funcs=1,
+                             num_vars=0, num_tlsvars=0, nids=[0x1234], addrs=[0x1020])
+    parser, elf = _fake_eboot_parser_state(exports=[export])
+    exports, metadata = recompile_game.inspect_eboot_prx_tables(
+        elf, parser, [{"start": "0x2000", "toc": "0x3000"}], [])
+    assert metadata["exports_complete"] is True
+    assert metadata["imports_complete"] is True
+    assert exports == [{"library": "game_library", "nid": "00001234",
+                        "opd": "0x00001020", "code": "0x00002000",
+                        "symbol": "func_00002000"}]
+
+
+def test_eboot_export_scan_rejects_incomplete_export_table():
+    export = SimpleNamespace(size=0x1C, name_str="game_library", num_funcs=1,
+                             num_vars=0, num_tlsvars=0, nids=[0x1234], addrs=[0x1020])
+    parser, elf = _fake_eboot_parser_state(exports=[export])
+    elf.module_info.exports_end += 4
+    struct.pack_into(">I", elf.raw_data, 0x54, elf.module_info.exports_end)
+    exports, metadata = recompile_game.inspect_eboot_prx_tables(
+        elf, parser, [{"start": "0x2000", "opd": "0x1020", "toc": "0x3000"}], [])
+    assert exports[0]["symbol"] == "func_00002000"
+    assert metadata["exports_complete"] is False
+
+
+def test_eboot_import_inventory_is_cross_checked_against_elf_table():
+    imported = SimpleNamespace(size=0x2C, name_str="cellFs", num_funcs=1,
+                               num_vars=0, num_tlsvars=0, nids=[0xABCD],
+                               addrs=[0x5000], nid_table_ptr=0x1200,
+                               stub_table_ptr=0x1210)
+    parser, elf = _fake_eboot_parser_state(imports=[imported])
+    _exports, metadata = recompile_game.inspect_eboot_prx_tables(
+        elf, parser, [], [{"library": "cellFs", "nid": "0xABCD", "stub": "0x5000"}])
+    assert metadata["imports_complete"] is True
+    _exports, mismatch = recompile_game.inspect_eboot_prx_tables(
+        elf, parser, [], [{"library": "cellFs", "nid": "0xABCD", "stub": "0x5004"}])
+    assert mismatch["imports_complete"] is False
+
+
+def test_eboot_dependency_scan_rejects_data_exports_and_imports():
+    export = SimpleNamespace(size=0x1C, name_str="game-library", num_funcs=1,
+                             num_vars=1, num_tlsvars=0, nids=[0x1234, 0x5678],
+                             addrs=[0x1020, 0x1030])
+    imported = SimpleNamespace(size=0x2C, name_str="cellFs", num_funcs=1,
+                               num_vars=1, num_tlsvars=0, nids=[0xABCD, 0xBCDE],
+                               addrs=[0x5000, 0x5004], nid_table_ptr=0x1200,
+                               stub_table_ptr=0x1210)
+    parser, elf = _fake_eboot_parser_state(exports=[export], imports=[imported])
+    exports, metadata = recompile_game.inspect_eboot_prx_tables(
+        elf, parser, [{"start": "0x2000", "opd": "0x1020", "toc": "0x3000"}],
+        [{"library": "cellFs", "nid": "0xABCD", "stub": "0x5000"}])
+    assert exports[0]["symbol"] == "func_00002000"
+    assert metadata["exports_complete"] is False
+    assert metadata["imports_complete"] is False
+    assert metadata["non_function_exports"] == 1
+
+
+def test_normalize_import_records_and_flatten_prx_imports():
+    records, complete = recompile_game.normalize_import_records([
+        {"library": " cellFs ", "nid": "0xABCD", "stub": "0x1000"},
+    ])
+    assert complete is True
+    assert records == [{"library": "cellFs", "nid": "0000ABCD", "stub": "0x00001000"}]
+
+    records, complete = recompile_game.flatten_prx_imports({
+        "cellFs": {"0xABCD": "0x2000"},
+    })
+    assert complete is True
+    assert records == [{"library": "cellFs", "nid": "0000ABCD", "stub": "0x00002000"}]
+    _records, complete = recompile_game.flatten_prx_imports({"cellFs": "not-a-map"})
+    assert complete is False
+
+
+def test_flatten_prx_exports_maps_nested_nids_to_prefixed_lifted_symbols():
+    records, complete = recompile_game.flatten_prx_exports({
+        "toc": "0x02003000",
+        "exports": {"game-library": {"0x1234": "0x02000100"}},
+        "opd_to_code": {"0x02000100": "0x02000200"},
+    }, "game_module_")
+    assert complete is True
+    assert records == [{
+        "library": "game-library", "nid": "00001234", "opd": "0x02000100",
+        "code": "0x02000200", "symbol": "game_module_func_02000200",
+    }]
+    _records, complete = recompile_game.flatten_prx_exports({
+        "exports": {"game-library": {"0x1234": "0x02000100"}},
+        "opd_to_code": {},
+    }, "game_module_")
+    assert complete is False
+
+
+def test_eboot_import_inventory_verifies_psl1ght_zero_count_inference():
+    imported = SimpleNamespace(size=0x2C, name_str="cellFs", num_funcs=0,
+                               num_vars=0, num_tlsvars=0, nids=[], addrs=[],
+                               nid_table_ptr=0x11FC, stub_table_ptr=0x11F8)
+    parser, elf = _fake_eboot_parser_state(imports=[imported])
+    elf.module_info.imports_start = 0x1200
+    elf.module_info.imports_end = 0x122C
+    struct.pack_into(">IIII", elf.raw_data, 0x50,
+                     elf.module_info.exports_start, elf.module_info.exports_end,
+                     elf.module_info.imports_start, elf.module_info.imports_end)
+    struct.pack_into(">I", elf.raw_data, 0x2F8, 0x5000)
+    struct.pack_into(">I", elf.raw_data, 0x2FC, 0xABCD)
+    _exports, metadata = recompile_game.inspect_eboot_prx_tables(
+        elf, parser, [], [{"library": "cellFs", "nid": "0xABCD", "stub": "0x5000"}])
+    assert metadata["imports_complete"] is True
+    assert metadata["import_count_inference_used"] is True
+
+
+def test_prx_table_inventory_matches_lifted_imports_and_exports(monkeypatch):
+    export = SimpleNamespace(size=0x1C, name_str="game-library", num_funcs=1,
+                             num_vars=0, num_tlsvars=0, nids=[0x1234], addrs=[0x1020],
+                             nid_table_ptr=0x1100, stub_table_ptr=0x1110)
+    imported = SimpleNamespace(size=0x2C, name_str="cellFs", num_funcs=1,
+                               num_vars=0, num_tlsvars=0, nids=[0xABCD], addrs=[0x1030],
+                               nid_table_ptr=0x1120, stub_table_ptr=0x1130)
+    parser = SimpleNamespace(
+        PT_LOAD=1, ET_SCE_PPURELEXEC=0xFFA4,
+        PRXExportEntry=SimpleNamespace(SIZE_MIN=0x1C),
+        PRXImportEntry=SimpleNamespace(SIZE_MIN=0x2C),
+    )
+    elf = SimpleNamespace(
+        raw_data=bytearray(0x500),
+        elf_header=SimpleNamespace(e_type=0xFFA4, is64=True, big_endian=True),
+        module_info=SimpleNamespace(exports_start=0x1100, exports_end=0x111C,
+                                    imports_start=0x1120, imports_end=0x114C),
+        program_headers=[SimpleNamespace(p_type=1, p_vaddr=0x1000, p_offset=0x100,
+                                         p_filesz=0x300)],
+        exports=[export], imports=[imported],
+    )
+
+    class FakeELF:
+        def __init__(self, _path):
+            self.__dict__.update(elf.__dict__)
+
+        def load(self):
+            return None
+
+    parser.ELFFile = FakeELF
+    monkeypatch.setattr(recompile_game, "_load_ps3_elf_parser", lambda _path: parser)
+    metadata = recompile_game.scan_prx_module_tables(
+        Path("fake.sprx"), Path("elf_parser.py"),
+        [{"library": "game-library", "nid": "00001234", "code": "0x02000100"}],
+        [{"library": "cellFs", "nid": "0000ABCD", "stub": "0x02000200"}],
+        {0x02000100},
+    )
+    assert metadata["exports_complete"] is True
+    assert metadata["imports_complete"] is True
+    assert metadata["function_exports"] == 1
+    assert metadata["function_imports"] == 1
+
+
+def test_dependency_inventory_matches_prx_exports_but_marks_them_unlinked():
+    modules = [
+        {
+            "path": "EBOOT.BIN", "kind": "EBOOT", "import_inventory_complete": True,
+            "export_inventory_complete": True,
+            "imports": [{"library": "game-library", "nid": "00001234", "stub": "0x00010000"}],
+            "exports": [],
+        },
+        {
+            "path": "game-library.sprx", "kind": "PRX", "import_inventory_complete": True,
+            "export_inventory_complete": True, "imports": [],
+            "exports": [{"library": "game-library", "nid": "00001234",
+                         "code": "0x02000100", "symbol": "game_func_02000100"}],
+        },
+    ]
+    inventory = recompile_game.resolve_module_dependencies(modules, set())
+    assert inventory["inventory_complete"] is True
+    assert inventory["matched_module_exports"] == 1
+    assert inventory["internal_imports_unlinked"] == 1
+    assert inventory["edges"][0]["status"] == "matched-export-not-linked"
+
+
+def test_dependency_inventory_classifies_hle_nids():
+    modules = [{
+        "path": "EBOOT.BIN", "kind": "EBOOT", "import_inventory_complete": True,
+        "export_inventory_complete": True,
+        "imports": [{"library": "cellFs", "nid": "0x0000ABCD", "stub": "0x00010000"}],
+        "exports": [],
+    }]
+    inventory = recompile_game.resolve_module_dependencies(modules, {"0000ABCD"})
+    assert inventory["hle_import_nids"] == ["0000ABCD"]
+    assert inventory["edges"][0]["status"] == "hle-handler"
+    assert inventory["unresolved_imports"] == 0
+
+
+def test_dependency_inventory_marks_duplicate_exports_ambiguous():
+    modules = [
+        {
+            "path": "EBOOT.BIN", "kind": "EBOOT", "import_inventory_complete": True,
+            "export_inventory_complete": True,
+            "imports": [{"library": "game-library", "nid": "00001234", "stub": "0x1000"}],
+            "exports": [],
+        },
+        {
+            "path": "first.sprx", "kind": "PRX", "import_inventory_complete": True,
+            "export_inventory_complete": True, "imports": [],
+            "exports": [{"library": "game-library", "nid": "00001234", "symbol": "first_func"}],
+        },
+        {
+            "path": "second.sprx", "kind": "PRX", "import_inventory_complete": True,
+            "export_inventory_complete": True, "imports": [],
+            "exports": [{"library": "game-library", "nid": "00001234", "symbol": "second_func"}],
+        },
+    ]
+    inventory = recompile_game.resolve_module_dependencies(modules, set())
+    assert inventory["ambiguous_imports"] == 1
+    assert inventory["edges"][0]["status"] == "ambiguous-export"
+
+
+def test_recomp_gate_fails_when_eboot_exports_were_not_scanned(tmp_path):
+    manifest = _complete_manifest()
+    manifest["dependencies"]["eboot_exports_scanned"] = False
+    (tmp_path / "recompile-manifest.json").write_text(json.dumps(manifest))
+    passed, reason = recomp_stats.gate(recomp_stats.collect(tmp_path))
+    assert passed is False
+    assert "EBOOT export table" in reason
+
+
+def test_recomp_gate_fails_without_dependency_inventory(tmp_path):
+    manifest = _complete_manifest()
+    manifest["dependencies"]["inventory_complete"] = False
+    (tmp_path / "recompile-manifest.json").write_text(json.dumps(manifest))
+    passed, reason = recomp_stats.gate(recomp_stats.collect(tmp_path))
+    assert passed is False
+    assert "dependency inventory" in reason
+
+
+def test_recomp_gate_fails_on_unlinked_module_import(tmp_path):
+    manifest = _complete_manifest()
+    manifest["dependencies"]["internal_imports_unlinked"] = 1
+    (tmp_path / "recompile-manifest.json").write_text(json.dumps(manifest))
+    passed, reason = recomp_stats.gate(recomp_stats.collect(tmp_path))
+    assert passed is False
+    assert "PRX exports" in reason
+
+
+def test_recomp_gate_fails_on_unresolved_hle_import(tmp_path):
+    manifest = _complete_manifest()
+    manifest["hle"].update(imports_with_handler=1, imports_without_handler=1)
+    (tmp_path / "recompile-manifest.json").write_text(json.dumps(manifest))
+    passed, reason = recomp_stats.gate(recomp_stats.collect(tmp_path))
+    assert passed is False
+    assert "NID" in reason
+
+
+def test_recomp_gate_fails_without_hle_inventory(tmp_path):
+    manifest = _complete_manifest()
+    manifest["hle"]["inventory_complete"] = False
+    (tmp_path / "recompile-manifest.json").write_text(json.dumps(manifest))
+    passed, reason = recomp_stats.gate(recomp_stats.collect(tmp_path))
+    assert passed is False
+    assert "HLE inventory" in reason
+
+
+def test_recomp_gate_fails_without_confirmed_spu_inventory(tmp_path):
+    manifest = _complete_manifest()
+    manifest["spu"].update(candidate_count=0, programs=[], no_candidates_confirmed=False)
+    (tmp_path / "recompile-manifest.json").write_text(json.dumps(manifest))
+    assert recomp_stats.gate(recomp_stats.collect(tmp_path))[0] is False
+
+
+def test_recomp_gate_fails_without_actual_run_report(tmp_path):
+    stats = recomp_stats.collect(tmp_path)
+    assert recomp_stats.gate(stats)[0] is False

@@ -1,34 +1,56 @@
 # Загрузка игровых файлов с MEGA
 
-## Ссылка по умолчанию
-`config/game.json` → `mega_url` (публичная ссылка пользователя, не секрет).
-Переопределение: input workflow `mega_url` или GitHub Secret `MEGA_LINK`.
-Пароли и приватные ключи в репозитории не хранятся.
+## Ссылка
+Ссылка с ключом не хранится в публичном config/Git. GitHub Actions читает её только
+из Secret `MEGA_LINK`; локально передавайте через `MEGA_LINK` или аргумент `--url`.
+Не используйте открытые workflow inputs для URL с ключом. `MEGA_EMAIL`/`MEGA_PASSWORD`
+не нужны для публичного файла. Пароли и создаваемые SELF-ключи не сохраняются в репозитории.
 
 ## Как работает `tools/mega_download.py`
-1. Парсит `mega.nz/file/<id>#<key>` и `mega.nz/folder/<id>#<key>` (и `mega.nz/#!...`).
-2. Приоритет методов: **MEGAcmd** (`mega-get`, если установлен) → **megapy** (pip-пакет
-   `megapy`, если установлен) → **прямой MEGA API** (без зависимостей, с resume по Range).
-3. Resume: докачка через `Range` + проверка размера; повторный запуск не скачивает
-   уже проверенные файлы (манифест `manifest.json` с SHA-256).
-4. Проверка: размер + SHA-256 (если известен из API/манифеста), диагностический лог в stdout.
-5. Кэш между запусками Actions: `actions/cache` по `manifest.json` + ISO (см. `recomp.yml`).
+1. Разбирает ссылку `mega.nz/file/<id>#<key>`; старый формат `#!id!key` также
+   распознаётся. Сама ссылка/ключ не попадают в манифест.
+2. Использует MEGAcmd (`mega-get`), если он установлен; иначе — клиентскую
+   библиотеку `mega.py==1.0.8`. Пакет PyPI `megapy` здесь не используется: это
+   отдельный Arduino-пакет.
+3. Клиент MEGA расшифровывает AES-CTR поток и проверяет внутренний MAC MEGA.
+   После скачивания загрузчик вычисляет SHA-256 и сохраняет только метаданные
+   файла в `manifest.json`.
+4. Повторный запуск пропускает только файл с совпадающими размером и SHA-256.
+   MEGAcmd может возобновлять свои transfer-задачи; библиотечный fallback не
+   обещает продолжение частичного файла. Поддержка прямой HTTP-докачки отключена:
+   сырой ответ API MEGA зашифрован и не является ISO.
 
 ## Локальный запуск
 ```bash
-pip install megapy  # опционально; без него работает прямой API
-python3 tools/mega_download.py --url "https://mega.nz/file/KgoUlabS#8_9KrxsvvZeORpbwDf0bAywd-I0RHBEMIek6w1ODh5c" --out game/
-python3 tools/iso_analyzer.py game/*.iso --out docs/ISO_ANALYSIS.md --json-out iso-report.json
+python3 -m pip install "mega.py==1.0.8"
+python3 tools/mega_download.py \
+  --url "https://mega.nz/file/<ID>#<KEY>" \
+  --out /tmp/ice-age3/game \
+  --filename "Lednikovyj period 3 - E'ra dinozavrov (Russia).iso"
+python3 tools/iso_analyzer.py /tmp/ice-age3/game/*.iso \
+  --out docs/ISO_ANALYSIS.md --json-out /tmp/ice-age3/iso-report.json \
+  --extract-dir /tmp/ice-age3/extracted
 ```
 
 ## GitHub Actions
-Workflow **Recompilation (PPU/SPU)** (`recomp.yml`): checkout → Python → кэш → скачивание →
-анализ ISO → лифтинг `ps3recomp` → статистика → артефакты (`iso-report`, `recomp-stats`,
-`recompiled-code`). Игровые файлы в Releases не публикуются.
+Workflow **Recompilation (PPU/SPU)** (`recomp.yml`) загружает ISO во временный
+каталог runner, проводит ISO-анализ, расшифровывает retail SELF временным файлом
+ключей, запускает PPU/SPU-лифтинг на зафиксированном commit `ps3recomp` и применяет
+строгий статистический гейт. Из-за публичного репозитория ISO, SELF, PRX и
+сгенерированный C/C++ **не кэшируются и не загружаются как артефакты**. Артефакт
+сроком на 7 дней содержит только отчёт ISO, JSON-метаданные и статистику; после
+него workflow удаляет игровые бинарники и файл ключей с runner.
 
-## Ограничения и ошибки
-- Обычная ссылка MEGA — не прямая HTTP-ссылка: нужен API/MEGAcmd (это и делает загрузчик).
-- Если ссылка недоступна/приватна: загрузчик печатает конкретную причину
-  (HTTP-статус, quota, «file not found») и предлагает авторизованный доступ
-  (MEGA email/password через GitHub Secrets `MEGA_EMAIL`/`MEGA_PASSWORD` — не в Git).
-- Большие ISO (≥7 GB): 64-битные смещения, стриминг в файл, без загрузки в RAM.
+Инструменты `decrypt_self.py` и `fetch_keys.py` берутся из зафиксированного
+MIT-репозитория `timboat/demons-souls-recomp`; SELF-ключи создаются только во
+временном каталоге runner с правами доступа для владельца. Их содержимое не
+печатается, не коммитится и не публикуется.
+
+## Ограничения
+- Публичный URL должен быть действующим file-link MEGA. Folder-ссылки поддерживаются
+  только при наличии MEGAcmd; workflow данного проекта использует file-link.
+- Ссылка не преобразуется пользователем в прямой HTTP URL: это делает MEGA-клиент.
+- Шифротекст/неполная загрузка, неверная MEGA MAC, пустой ISO или несовпадение
+  заданного `--expected-size` приводят к ошибке. Известный размер с веб-страницы
+  намеренно не считается точным размером файла.
+- ISO обрабатывается потоково; игровые ресурсы не добавляются в Git или APK.

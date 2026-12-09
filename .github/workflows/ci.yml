@@ -23,5 +23,6 @@ jobs:
         run: |
           python tools/mega_download.py --help
           python tools/iso_analyzer.py --help
+          python tools/recompile_game.py --help
           python tools/recomp_stats.py --help
-          python tools/mega_download.py --url "https://mega.nz/file/KgoUlabS#8_9KrxsvvZeORpbwDf0bAywd-I0RHBEMIek6w1ODh5c" --out /tmp/game --dry-run
+          python tools/mega_download.py --url "https://mega.nz/file/ABC123#key456" --out /tmp/game --dry-run

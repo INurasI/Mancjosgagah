@@ -1,17 +1,28 @@
 # Технический план: Ice Age 3 PS3 → Android ARM64
 
-## Этап 1. Исследование игры (текущий)
-1. Скачать ISO с MEGA (`tools/mega_download.py`) в GitHub Actions.
-2. `tools/iso_analyzer.py`: PARAM.SFO (Title ID, регион, версия), `PS3_GAME/USRDIR/EBOOT.BIN`,
-   PRX, SPU ELF, SHA-256 всех модулей → `docs/ISO_ANALYSIS.md` + `compat/`.
-3. Определить decrypt-процесс для SELF (unfself / RPCS3 dump). Один EBOOT — не предположение,
-   а проверенный факт по списку модулей.
+## Этап 1. Исследование игры (не завершён до фактического Actions run)
+1. Скачать ISO через MEGA-клиент (`tools/mega_download.py`) во временный каталог Actions runner.
+2. `tools/iso_analyzer.py`: ISO9660/PVD, корректный PARAM.SFO (Title ID, APP_VER),
+   EBOOT.BIN/PRX/SPU-кандидаты, SHA-256 ISO и модулей → Markdown/JSON; выборочно
+   извлечь только модули для Stage 2.
+3. Определить SELF/fSELF по фактическому key revision; retail SELF расшифровывать
+   закреплённым MIT-инструментом во временном каталоге. Ничего не предполагать.
+4. Не кэшировать и не загружать ISO/SELF/PRX/C/C++ в публичные GitHub artifacts.
 
-## Этап 2. Полная PPU/SPU-рекомпиляция (гейт)
-1. `ppu_loader.py` + `ppu_lifter.py` на EBOOT и каждом PRX; `spu_lifter.py` на всех SPU ELF.
-2. Модульная генерация (по модулю — отдельные TU), разрешение импортов/экспортов (NID), HLE-стабы.
-3. `tools/recomp_stats.py`: найдено / рекомпилировано / неподдержано / неразрешено / Runtime-функции.
-4. Гейт: без достаточной полноты Этапы 3–8 не начинаются; блокеры — в `BUGS.md`.
+## Этап 2. Полный статический PPU/SPU-лифтинг (строгий гейт)
+1. `ppu_loader.py` + `ppu_lifter.py` на EBOOT; `lift_prx.py` на каждый PRX с проверкой
+   и применением известных релокаций; `build_spu_workloads.py` на все обнаруженные ELF.
+2. Зафиксировать по каждому модулю входной hash, функции, импорты, пропуски, TODO/
+   unsupported, unresolved targets, релокации и логи.
+3. `tools/recomp_stats.py` принимает только отчёт реального `recompile_game.py`:
+   100% найденных функций, ноль TODO/unsupported/потерянных продолжений/external targets,
+   полный PPU imports/EBOOT exports/PRX exports dependency graph без unresolved/ambiguous/unlinked imports,
+   полный HLE inventory без неизвестных NID, все PRX-релокации проверены, полный SPU inventory,
+   ноль ошибок.
+4. Ноль обнаруженных SPU ELF не равен доказанному отсутствию SPU-кода — такой результат
+   остаётся FAIL до независимого подтверждения. Не снижать порог ради PASS.
+5. Даже PASS Stage 2 не доказывает Runtime, запуск/проходимость, графику, звук или FPS;
+   это только статическая генерация/проверки. Stage 3 остаётся отдельной работой.
 
 ## Этап 3. Android ARM64 Runtime
 NDK, `arm64-v8a`, C/C++: память (VM 256 MB), потоки PPU/SPU, syscalls/HLE, ФС (VFS),

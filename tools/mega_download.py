@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Загрузчик игровых файлов с MEGA (публичные ссылки file/folder).
+"""Скачать пользовательский файл по публичной ссылке MEGA.
 
-Методы по приоритету: MEGAcmd -> megapy -> прямой MEGA API (resume по Range).
-Проверка размера и SHA-256, манифест manifest.json, повторный запуск не качает
-уже проверенные файлы. Пароли/ключи — только из окружения (MEGA_EMAIL/MEGA_PASSWORD),
-никогда не сохраняются в репозиторий.
+Приоритет: MEGAcmd (если установлен) → библиотека mega.py с проверкой
+встроенного MAC MEGA. Ссылка и ключ не записываются в манифест/логи. Полный
+файл дополнительно проверяется по размеру (если задан) и SHA-256.
 
 Использование:
-    python3 tools/mega_download.py --url <MEGA_URL> --out game/
-    python3 tools/mega_download.py --url <MEGA_URL> --out game/ --dry-run
+    python3 tools/mega_download.py --url '<MEGA_URL>' --out /tmp/game \
+        --filename 'game.iso'
+    python3 tools/mega_download.py --url '<MEGA_URL>' --dry-run
+
+Для GitHub Actions предпочтителен `mega.py`: MEGA API возвращает шифрованные
+данные, поэтому сохранять прямой HTTP-ответ как ISO нельзя.
 """
 from __future__ import annotations
 
@@ -20,193 +23,187 @@ import re
 import shutil
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
+from urllib.parse import urlsplit
 
-MEGA_API = "https://g.api.mega.co.nz/cs"
 
+def parse_mega_url(url: str) -> dict[str, str]:
+    """Разобрать file/folder-ссылку MEGA, не раскрывая ключ в диагностике."""
+    value = url.strip()
+    parsed = urlsplit(value)
+    if parsed.scheme != "https" or parsed.hostname not in {"mega.nz", "www.mega.nz"}:
+        raise ValueError("ожидалась HTTPS-ссылка на mega.nz")
+    if parsed.query or parsed.username or parsed.password or parsed.port:
+        raise ValueError("параметры URL, учётные данные и нестандартный порт не поддерживаются")
 
-def parse_mega_url(url: str) -> dict:
-    """Разобрать публичную ссылку MEGA в {kind, id, key}."""
-    url = url.strip()
-    m = re.match(r"https?://mega\.nz/(file|folder)/([A-Za-z0-9_-]+)(?:#(.+))?$", url)
+    m = re.fullmatch(r"/(file|folder)/([A-Za-z0-9_-]+)", parsed.path)
+    if m and re.fullmatch(r"[A-Za-z0-9_-]+", parsed.fragment):
+        return {"kind": m.group(1), "id": m.group(2), "key": parsed.fragment}
+
+    # Совместимость со старым форматом ссылок: mega.nz/#!ID!KEY и mega.nz/#F!ID!KEY.
+    frag = parsed.fragment
+    m = re.fullmatch(r"(!|F!)([A-Za-z0-9_-]+)!([A-Za-z0-9_-]+)", frag)
     if m:
-        return {"kind": m.group(1), "id": m.group(2), "key": m.group(3) or ""}
-    m = re.match(r"https?://mega\.nz/#!([A-Za-z0-9_-]+)!([A-Za-z0-9_-]+)", url)
-    if m:
-        return {"kind": "file", "id": m.group(1), "key": m.group(2)}
-    m = re.match(r"https?://mega\.nz/#F!([A-Za-z0-9_-]+)!([A-Za-z0-9_-]+)", url)
-    if m:
-        return {"kind": "folder", "id": m.group(1), "key": m.group(2)}
-    raise ValueError(f"Неподдерживаемая ссылка MEGA: {url!r} "
-                     "(нужен формат mega.nz/file/... или mega.nz/folder/...)")
+        return {"kind": "folder" if m.group(1) == "F!" else "file",
+                "id": m.group(2), "key": m.group(3)}
+    raise ValueError("неподдерживаемый формат ссылки MEGA (нужен file/folder URL с ключом)")
 
 
-def sha256_file(path: Path, chunk: int = 1 << 20) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(chunk), b""):
-            h.update(block)
-    return h.hexdigest()
+def sha256_file(path: Path, chunk_size: int = 4 * 1024 * 1024) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(chunk_size), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
-def load_manifest(out: Path) -> dict:
-    p = out / "manifest.json"
-    if p.exists():
-        try:
-            return json.loads(p.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            return {}
-    return {}
-
-
-def save_manifest(out: Path, manifest: dict) -> None:
-    (out / "manifest.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-
-
-def already_done(out: Path, manifest: dict, name: str, size: int | None) -> bool:
-    """True, если файл уже скачан и проверен (не качать повторно)."""
-    entry = manifest.get(name)
-    f = out / name
-    if not entry or not f.exists():
-        return False
-    if size is not None and f.stat().st_size != size:
-        return False
-    if entry.get("size") is not None and f.stat().st_size != entry["size"]:
-        return False
-    if entry.get("sha256") and sha256_file(f) != entry["sha256"]:
-        return False
-    return True
-
-
-def download_via_megacmd(url: str, out: Path) -> bool:
-    """Скачать через MEGAcmd (mega-get), если он установлен."""
-    if not shutil.which("mega-get"):
-        return False
-    print("[mega] MEGAcmd найден, скачиваю через mega-get ...")
-    r = subprocess.run(["mega-get", "-t", "4", url, str(out)],
-                       capture_output=True, text=True)
-    print(r.stdout[-2000:] if r.stdout else "")
-    if r.returncode != 0:
-        print(f"[mega] MEGAcmd завершился с кодом {r.returncode}: {r.stderr[-1000:]}",
-              file=sys.stderr)
-        return False
-    return True
-
-
-def download_via_megapy(url: str, out: Path) -> bool:
-    """Скачать через pip-пакет megapy, если он установлен."""
+def _load_manifest(path: Path) -> dict:
     try:
-        from mega import Mega  # type: ignore
-    except ImportError:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _save_manifest(path: Path, manifest: dict) -> None:
+    temp = path.with_suffix(path.suffix + ".tmp")
+    temp.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+                    encoding="utf-8")
+    temp.replace(path)
+
+
+def _already_verified(out: Path, name: str, manifest: dict,
+                      expected_size: int | None) -> bool:
+    entries = manifest.get("files")
+    if not isinstance(entries, dict):
         return False
-    print("[mega] megapy найден, скачиваю ...")
-    mega = Mega()
-    email, password = os.environ.get("MEGA_EMAIL"), os.environ.get("MEGA_PASSWORD")
-    if email and password:
-        mega.login(email, password)
-    node = mega.find(url)
-    if node is None:
-        print("[mega] megapy: файл по ссылке не найден", file=sys.stderr)
+    entry = entries.get(name)
+    target = out / name
+    if not isinstance(entry, dict) or not target.is_file() or not entry.get("sha256"):
         return False
-    mega.download(node, str(out))
-    return True
+    actual_size = target.stat().st_size
+    if actual_size != entry.get("size") or (expected_size is not None and actual_size != expected_size):
+        return False
+    return sha256_file(target) == entry["sha256"]
 
 
-def api_request(payload: dict) -> dict:
-    data = json.dumps([payload]).encode()
-    req = urllib.request.Request(MEGA_API, data=data,
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        body = json.loads(resp.read().decode())
-    if isinstance(body, list) and body:
-        return body[0]
-    raise RuntimeError(f"Пустой ответ MEGA API: {body!r}")
+def _run_megacmd(url: str, out: Path) -> bool:
+    """MEGAcmd handles MEGA's link-key decryption and its own transfer resume."""
+    executable = shutil.which("mega-get")
+    if not executable:
+        return False
+    result = subprocess.run([executable, url, str(out)], capture_output=True, text=True)
+    if result.returncode == 0:
+        print("[mega] MEGAcmd: загрузка завершена")
+        return True
+    # Do not echo the raw error: some MEGAcmd versions include the share key in it.
+    print(f"[mega] MEGAcmd завершился с кодом {result.returncode}; пробую библиотеку mega.py",
+          file=sys.stderr)
+    return False
 
 
-def download_via_api(parsed: dict, out: Path, manifest: dict) -> list[Path]:
-    """Скачать через прямой MEGA API с resume (Range) и проверкой размера."""
-    if parsed["kind"] != "file":
-        raise RuntimeError("Прямой API поддерживает только file-ссылки; "
-                           "для folder используйте MEGAcmd/megapy.")
-    # Шаг 1: получить прямую ссылку на файл (g API: action 'g').
-    resp = api_request({"a": "g", "g": 1, "p": parsed["id"]})
-    if "e" in resp:
-        raise RuntimeError(f"MEGA API: файл недоступен (код {resp['e']}). "
-                           "Проверьте, что ссылка публичная и не отозвана.")
-    direct = resp.get("g")
-    if not direct:
-        raise RuntimeError("MEGA API не вернул прямую ссылку на файл.")
-    name = resp.get("at") and json.loads(resp["at"]).get("n") or "game.iso"
-    size = resp.get("sz")
-    print(f"[mega] API: файл {name!r}, размер {size} байт")
-    dest = out / name
-    if already_done(out, manifest, name, size):
-        print(f"[mega] {name} уже скачан и проверен — пропускаю")
-        return [dest]
-    # Шаг 2: качаем с resume (Range от текущего размера).
-    have = dest.stat().st_size if dest.exists() else 0
-    headers = {"Range": f"bytes={have}-"} if have else {}
-    req = urllib.request.Request(direct, headers=headers)
-    with urllib.request.urlopen(req, timeout=120) as resp_http:
-        mode = "ab" if (have and resp_http.status == 206) else "wb"
-        if mode == "wb":
-            have = 0
-        with open(dest, mode) as f:
-            shutil.copyfileobj(resp_http, f, length=1 << 20)
-    if size is not None and dest.stat().st_size != size:
-        raise RuntimeError(f"Размер не совпал: скачано {dest.stat().st_size}, "
-                           f"ожидалось {size}. Повторите запуск (resume).")
-    digest = sha256_file(dest)
-    manifest[name] = {"size": dest.stat().st_size, "sha256": digest,
-                      "mega_id": parsed["id"]}
-    save_manifest(out, manifest)
-    print(f"[mega] Готово: {dest} ({dest.stat().st_size} байт, sha256={digest})")
-    return [dest]
+def _run_mega_py(url: str, out: Path, filename: str) -> Path:
+    """Скачать file-ссылку через mega.py (API + AES-CTR + проверка MAC MEGA)."""
+    try:
+        from mega import Mega  # package: mega.py; NOT the unrelated Arduino package `megapy`
+    except ImportError as exc:
+        raise RuntimeError("библиотека mega.py не установлена; выполните pip install mega.py") from exc
+    try:
+        result = Mega().download_url(url, dest_path=str(out), dest_filename=filename)
+    except Exception as exc:  # library exceptions include HTTP and MEGA API errors
+        raise RuntimeError(f"mega.py не смог загрузить/проверить файл ({type(exc).__name__})") from exc
+    downloaded = Path(result) if result else out / filename
+    if not downloaded.is_file():
+        raise RuntimeError("mega.py завершился без созданного файла")
+    return downloaded
+
+
+def _safe_filename(value: str) -> str:
+    name = Path(value).name
+    if not name or name in {".", ".."} or "\x00" in name:
+        raise ValueError("некорректное имя файла")
+    return name
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Скачать ISO игры с MEGA")
-    ap.add_argument("--url", default=os.environ.get("MEGA_LINK", ""),
-                    help="Публичная ссылка MEGA (или env MEGA_LINK)")
-    ap.add_argument("--out", default="game", help="Папка назначения")
-    ap.add_argument("--dry-run", action="store_true",
-                    help="Только проверить ссылку, ничего не качать")
-    args = ap.parse_args()
+    parser = argparse.ArgumentParser(description="Скачать ISO игры с MEGA")
+    parser.add_argument("--url", default=os.environ.get("MEGA_LINK", ""),
+                        help="Публичная ссылка MEGA (или переменная MEGA_LINK)")
+    parser.add_argument("--out", default="game", help="Каталог назначения")
+    parser.add_argument("--filename", default="game.iso",
+                        help="Безопасное имя выходного файла (по умолчанию: game.iso)")
+    parser.add_argument("--expected-size", type=int, default=None,
+                        help="Необязательная точная ожидаемая длина в байтах")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="Проверить формат ссылки, не обращаясь к сети")
+    args = parser.parse_args()
     if not args.url:
-        print("Ошибка: не указана ссылка MEGA (--url или env MEGA_LINK)", file=sys.stderr)
+        print("Ошибка: укажите --url или MEGA_LINK", file=sys.stderr)
+        return 2
+    if args.expected_size is not None and args.expected_size <= 0:
+        print("Ошибка: --expected-size должен быть положительным", file=sys.stderr)
         return 2
     try:
         parsed = parse_mega_url(args.url)
-    except ValueError as e:
-        print(f"Ошибка: {e}", file=sys.stderr)
+        filename = _safe_filename(args.filename)
+    except ValueError as exc:
+        print(f"Ошибка: {exc}", file=sys.stderr)
         return 2
-    print(f"[mega] Ссылка: kind={parsed['kind']}, id={parsed['id']}, key={'есть' if parsed['key'] else 'нет'}")
+
+    print(f"[mega] Ссылка распознана: kind={parsed['kind']}, id={parsed['id']}, ключ=присутствует")
+    if args.dry_run:
+        print("[mega] dry-run: сетевой запрос не выполнялся")
+        return 0
+    if parsed["kind"] != "file":
+        print("Ошибка: для folder-ссылки требуется MEGAcmd; поддержка папок библиотекой не используется",
+              file=sys.stderr)
+        if not shutil.which("mega-get"):
+            print("Установите MEGAcmd или используйте публичную file-ссылку.", file=sys.stderr)
+            return 2
+
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    if args.dry_run:
-        print("[mega] dry-run: ссылка распознана, скачивание пропущено")
+    target = out / filename
+    manifest_path = out / "manifest.json"
+    manifest = _load_manifest(manifest_path)
+    if not isinstance(manifest.get("files"), dict):
+        manifest = {"schema_version": 1, "files": {}}
+    if _already_verified(out, filename, manifest, args.expected_size):
+        print(f"[mega] {filename} уже скачан и проверен — пропускаю")
         return 0
-    manifest = load_manifest(out)
-    # MEGAcmd / megapy сами разбираются с file и folder; API — только file.
-    if download_via_megacmd(args.url, out) or download_via_megapy(args.url, out):
-        # Обновить манифест по факту скачанных файлов.
-        for f in sorted(out.iterdir()):
-            if f.is_file() and f.name != "manifest.json" and f.name not in manifest:
-                manifest[f.name] = {"size": f.stat().st_size, "sha256": sha256_file(f)}
-        save_manifest(out, manifest)
-        print(f"[mega] Скачивание завершено в {out}")
-        return 0
+
     try:
-        download_via_api(parsed, out, manifest)
-    except Exception as e:  # noqa: BLE001 — печатаем конкретную причину
-        print(f"[mega] Ошибка скачивания: {e}", file=sys.stderr)
-        print("[mega] Альтернатива: установите MEGAcmd или pip install megapy, "
-              "либо авторизованный доступ через MEGA_EMAIL/MEGA_PASSWORD (GitHub Secrets).",
+        used_megacmd = _run_megacmd(args.url, out)
+        if not used_megacmd or not target.is_file():
+            if parsed["kind"] != "file":
+                raise RuntimeError("MEGAcmd не скачал folder-ссылку")
+            downloaded = _run_mega_py(args.url, out, filename)
+            if downloaded != target:
+                if target.exists():
+                    target.unlink()
+                downloaded.replace(target)
+        if not target.is_file() or target.stat().st_size == 0:
+            raise RuntimeError("после загрузки файл отсутствует или пуст")
+        size = target.stat().st_size
+        if args.expected_size is not None and size != args.expected_size:
+            raise RuntimeError(f"размер не совпал: получено {size}, ожидалось {args.expected_size}")
+        digest = sha256_file(target)
+        manifest.setdefault("schema_version", 1)
+        manifest.setdefault("files", {})
+        manifest["files"][filename] = {
+            "size": size,
+            "sha256": digest,
+            "mega_id": parsed["id"],
+            "integrity": "MEGA MAC verified by client; SHA-256 recorded",
+        }
+        _save_manifest(manifest_path, manifest)
+        print(f"[mega] Готово: {filename}, {size} байт, SHA-256 {digest}")
+        return 0
+    except Exception as exc:  # noqa: BLE001 — report only sanitized diagnostic text
+        print(f"[mega] Ошибка: {exc}", file=sys.stderr)
+        print("[mega] Проверьте доступность публичной ссылки и квоту MEGA; ключ ссылки не выводится.",
               file=sys.stderr)
         return 1
-    return 0
 
 
 if __name__ == "__main__":

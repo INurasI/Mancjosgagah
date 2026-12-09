@@ -4,16 +4,20 @@
 через статическую рекомпиляцию PPU/SPU в C/C++ и собственный Runtime с Vulkan.
 Это **не** эмулятор PS3, не Winlator/Wine и не запуск оригинального ELF в эмуляторе.
 
-> Статус: **Этап 0–1 (аудит + фундамент)**. Полная рекомпиляция ещё не выполнена —
-> она требует скачивания ISO с MEGA в GitHub Actions (см. `docs/MEGA_DOWNLOAD.md`).
+> Статус: **Этап 0 выполнен; Этапы 1–2 ещё не подтверждены**. Инструменты и workflow
+> подготовлены, но ISO не скачан и рекомпиляция на игровых файлах не запускалась.
+> Тестовый прогон после изменений не заменяет фактический результат GitHub Actions.
 > Не обещаем 60 FPS и полную совместимость до реальных тестов.
 
 ## Быстрый старт (для будущих AI-агентов и разработчиков)
 
 1. Прочитайте `AGENTS.md`, затем `mid.md`, `PROGRESS.md`, `NEXT_STEPS.md`.
-2. Запустите рекомпиляцию: GitHub → Actions → **Recompilation (PPU/SPU)** → Run workflow.
-   Ссылка MEGA по умолчанию берётся из `config/game.json` (можно переопределить input'ом).
-3. Результаты: артефакты `iso-report`, `recomp-stats`, `recompiled-code` + файлы памяти.
+2. Workflow **Recompilation (PPU/SPU)** запускается при изменениях инструментов в
+   рабочей ветке; после появления workflow в `main` его можно запускать вручную.
+   Для запуска требуется GitHub Actions secret `MEGA_LINK`; ссылка и ключ не хранятся
+   в публичном репозитории или в открытых workflow inputs.
+3. В Actions публикуются только отчёты и статистика. ISO, SELF, PRX и сгенерированный
+   игровой C/C++ не сохраняются как артефакты и удаляются с runner.
 
 ## Структура
 
@@ -27,13 +31,14 @@
 | `docs/TECH_PLAN.md` | Технический план по этапам 1–8 |
 | `docs/ISO_ANALYSIS.md` | Отчёт по ISO (заполняется после скачивания) |
 | `docs/MEGA_DOWNLOAD.md` | Как работает загрузчик MEGA |
-| `tools/mega_download.py` | Загрузчик MEGA (MEGAcmd → megapy → прямой API) |
-| `tools/iso_analyzer.py` | Анализ ISO: PARAM.SFO, EBOOT, PRX, SPU, хеши |
-| `tools/recomp_stats.py` | Статистика полноты PPU/SPU-рекомпиляции |
-| `config/game.json` | Конфигурация игры и ссылка MEGA |
+| `tools/mega_download.py` | MEGAcmd/`mega.py`: декодирование MEGA, MAC + SHA-256 |
+| `tools/iso_analyzer.py` | Потоковый ISO-анализ: PARAM.SFO, модули, хеши, выборочное извлечение |
+| `tools/recompile_game.py` | PPU/SPU-лифтинг, SELF/PRX, журнал проверок (Этап 2) |
+| `tools/recomp_stats.py` | Строгий гейт: PPU/SPU, PRX dependencies, ноль TODO/unlinked imports/неизвестных HLE NID |
+| `config/game.json` | Метаданные игры; MEGA link/key задаётся только через GitHub Secret |
 | `compat/` | Профили совместимости по версиям диска |
 | `android/` | Android-часть (открывается после гейта рекомпиляции) |
-| `.github/workflows/` | CI, рекомпиляция, сборка APK, QA |
+| `.github/workflows/` | Unit-тесты инструментов и workflow анализа/лифтинга |
 
 ## Целевое устройство
 

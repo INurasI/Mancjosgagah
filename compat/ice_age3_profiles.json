@@ -1,9 +1,8 @@
 {
   "profiles": [
     {
-      "name": "russian-mega-iso",
+      "name": "russian-iso-pending-analysis",
       "status": "pending-analysis",
-      "mega_url": "https://mega.nz/file/KgoUlabS#8_9KrxsvvZeORpbwDf0bAywd-I0RHBEMIek6w1ODh5c",
       "title_id": null,
       "region": null,
       "disc_version": null,

@@ -49,11 +49,13 @@ python3 tools/iso_analyzer.py --help
 python3 tools/mega_download.py --help
 python3 tools/recomp_stats.py --help
 
-# Рекомпиляция — только через GitHub Actions (нужен ISO с MEGA):
-# Actions → "Recompilation (PPU/SPU)" → Run workflow
-# Локально (если ISO уже скачан):
-python3 tools/mega_download.py --url "$(python3 -c 'import json;print(json.load(open("config/game.json"))["mega_url"])')" --out game/
-python3 tools/iso_analyzer.py game/*.iso --out docs/ISO_ANALYSIS.md --json-out iso-report.json
+# Рекомпиляция — через GitHub Actions; workflow удаляет бинарники с runner:
+# Actions → "Recompilation (PPU/SPU)" (или push правок инструментов в рабочую ветку).
+# Требуется GitHub Secret MEGA_LINK; не записывайте ссылку/ключ в config, Git или открытый input.
+# Локально: сохраняйте игровые файлы только вне Git/APK; задайте MEGA_LINK в приватной shell-сессии:
+python3 -m pip install "mega.py==1.0.8"
+python3 tools/mega_download.py --url "$MEGA_LINK" --out /tmp/ice-age3/game --filename "Lednikovyj period 3 - E'ra dinozavrov (Russia).iso"
+python3 tools/iso_analyzer.py /tmp/ice-age3/game/*.iso --out docs/ISO_ANALYSIS.md --json-out /tmp/ice-age3/iso-report.json --extract-dir /tmp/ice-age3/extracted
 ```
 
 ## 6. Требования к тестированию
