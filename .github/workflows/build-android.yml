@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout проекта
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Проверка источника Stage 2
         env:
@@ -73,7 +73,7 @@ jobs:
           PY
 
       - name: Скачать только отчёт Stage 2
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ice-age3-analysis-${{ inputs.recomp_run_id }}
           run-id: ${{ inputs.recomp_run_id }}

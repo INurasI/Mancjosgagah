@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Checkout проекта
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Проверка наличия приватной ссылки MEGA
         id: mega-link
@@ -44,21 +44,21 @@ jobs:
           fi
 
       - name: Checkout ps3recomp (зафиксированный commit)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: sp00nznet/ps3recomp
           ref: ${{ env.PS3RECOMP_REF }}
           path: deps/ps3recomp
 
       - name: Checkout MIT SELF-инструментов (зафиксированный commit)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: timboat/demons-souls-recomp
           ref: ${{ env.DECRYPT_TOOLS_REF }}
           path: deps/demons-souls-recomp
 
       - name: Python и зависимости
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -145,7 +145,7 @@ jobs:
 
       - name: Загрузка только отчётов (без ISO, SELF, PRX или C/C++ игры)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ice-age3-analysis-${{ github.run_id }}
           path: |
