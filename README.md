@@ -5,20 +5,20 @@
 Это **не** эмулятор PS3, не Winlator/Wine и не запуск оригинального ELF в эмуляторе.
 
 > Статус: **Этап 0 выполнен; Stage 1 прошёл в последнем real Actions run
-> `48311495560` (commit `0d27d46`); строгий Stage 2 завершился FAIL**. EBOOT: 15 556 PPU
+> `48326840846` (commit `c571164`); строгий Stage 2 завершился FAIL**. EBOOT: 15 556 PPU
 > TODO, один failed PPU-модуль, 42 unresolved dependencies и 42 unresolved HLE handlers.
-> SPU inventory: 2/2 registered, `complete=True`. CI run `48311495513` успешен.
+> SPU inventory: 2/2 registered, `complete=True`. CI run `48326840975` успешен.
 >
-> Последний check-run опубликовал все 32 top PPU opcode families в двух ограниченных
-> annotations; они покрывают 14 272 TODO, ещё 1 284 находятся вне top-32 details. Capstone
+> Check-run опубликовал все 584 opcode-family buckets: 32 с подробной сводкой и ещё 552
+> компактными family/count записями. Вместе они покрывают `15556/15556` TODO; семейные
+> annotations ниже лимита GitHub и не содержат raw instruction words или адресов. Capstone
 > 5.0.7 распознал 108/15 556 TODO, но reference decode не доказывает PS3 PPU semantics.
-> Сырые instruction words и адреса не публикуются. Строгий Stage 2 gate не ослаблялся; игровой
-> PASS, Android APK, 60 FPS и полная совместимость не заявляются.
+> Строгий Stage 2 gate не ослаблялся; игровой PASS, Android APK, 60 FPS и полная совместимость
+> не заявляются.
 >
-> Metadata-only artifact `ice-age3-analysis-48311495560` создан (18 884 bytes, ID
-> `16291451240`), но ZIP в этом цикле не скачивался. Raw PPU words намеренно не сериализуются
-> в manifest. ISO, SELF, PRX и generated C/C++ не хранятся в Git. MEGA link/key остаются только
-> в GitHub Secret `MEGA_LINK`.
+> Metadata-only artifact `ice-age3-analysis-48326840846` создан (25 456 bytes, ID
+> `16296214241`), но ZIP в этом цикле не скачивался. ISO, SELF, PRX и generated C/C++ не
+> хранятся в Git. MEGA link/key остаются только в GitHub Secret `MEGA_LINK`.
 
 ## Быстрый старт (для будущих AI-агентов и разработчиков)
 

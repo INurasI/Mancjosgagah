@@ -107,6 +107,15 @@
 - В `op00` Capstone сообщил `attn:23`; агрегированный exact generic-QEMU pattern counter равен 15. Это только diagnostic/reference data, не подтверждение PS3 PPU semantics; сырые instruction words и addresses не публикуются и не сохраняются в manifest. Никакие PPU semantics не менялись.
 - Локальные synthetic tests после chunking: 50/50 с Capstone и 50/50 без Capstone; `py_compile`, diff-check, workflow YAML/shell/embedded-gate validation и synthetic fail-closed проверка прошли. Synthetic результат не является проверкой ISO; реальный Stage 2 всё ещё FAIL и строгий gate не менялся.
 
+## 2026-12-09 — full PPU opcode-family coverage and address redaction
+
+- Реальный Recomp run `48324819246` на commit `f9555d5` показал, что limit был не только в annotation helper: `scan_lift_output()` сам сериализовал лишь top-32 groups. Coverage summary подтвердил 32 groups / 14 272 TODO, 1 284 без family attribution.
+- Commit `c571164` удалил cap на serializing `unsupported_instruction_opcode_groups` и per-family details. Та же change убрала `missing_functions_sample` и `missing_continuation_addresses` из report metrics и исключила адресный suffix из pipeline failure; gate по-прежнему использует counts.
+- CI run `48326840975` на commit `c571164` — SUCCESS. Реальный Recomp run `48326840846` прошёл ISO download, Stage 1 и SELF setup, но строгий Stage 2 снова FAIL: `functions=34537/26860`, `missing=0`, `failed_modules=1`, EBOOT `TODO=15556`, unresolved dependencies=42, unresolved HLE handlers=42. SPU inventory 2/2 registered, 0 unsupported, `complete=True`.
+- Check-run `148384169048` содержит 19 annotations; в family summaries опубликовано 584/584 buckets: 32 top groups с подробными агрегатами и 552 compact family/count records. Сумма `grouped-TODO=15556` совпадает с `module-TODO=15556`; `ungrouped-TODO=0`. Шесть family-related messages длиной 188, 1157, 3447, 276, 3486 и 3487 символов — все ниже 4096; API validation нашла ноль address-like tokens в annotations.
+- По primary-prefix aggregate крупнейшие buckets: `op00=10531`, `op3F=1810`/254 subgroups, `op11=634`, `op09=444`, `op01=401`, `op16=351`, `op05=349`, `op13=321`/131, `op06=278`, `op04=178`/85, `op1F=102`/88. Это групповые счётчики, не утверждение о валидных инструкциях/семантике.
+- Synthetic tests после изменений: 52/52 с Capstone и 52/52 без; они не подтверждают игру. Семантика PPU и строгий Stage 2 gate не изменялись. Artifact metadata `ice-age3-analysis-48326840846` (25 456 bytes, ID `16296214241`) проверена; ZIP не скачивался.
+
 ## Этапы 1–8
 
 1. Исследование ISO — реальный run Stage 1 прошёл; точные metadata ещё нужно сохранить из Actions artifact.
