@@ -1,23 +1,34 @@
 # TEST_RESULTS.md — результаты проверок
 
-## 2026-12-09 — актуальный реальный Stage 1/2 run и opcode diagnostics
+## 2026-12-09 — последний реальный Stage 1/2 run и opcode diagnostics (`48303427064`)
 
 | Проверка | Результат |
 |---|---|
-| GitHub CI run `48301655769` на commit `a5894f3` | ✅ success; unit tests, workflow schema/shell validation и CLI jobs прошли |
-| Реальный Recomp run `48301655900` на `a5894f3` | ⚠️ Secret preflight, ISO download, Stage 1 и SELF setup прошли; strict Stage 2 FAIL: EBOOT 15 556 TODO, lost continuation `0x0067C348`, 42 unresolved HLE/dependency records |
-| PPU/SPU evidence `48301655900` | ⚠️ `functions=34537/26860`, `missing=0`, `failed_modules=1`, `TODO=15556`; SPU `candidates=2`, `registered=2`, `unsupported=0`, `complete=True` |
-| Capstone reference decode `48301655900` | ⚠️ Capstone 5.0.7 recognized 108/15 556; 15 448 unrecognized. `op00`: 10 508/10 531 unrecognized. Shape: 4 018 distinct, 2 665 zero, max-repeat 2 665. Не трактовать unrecognized как доказательство reserved/invalid |
-| TODO mnemonic parsing | ✅ точные `rld??`, `ld?`, `std?` теперь отражены вместо усечённых `rld`, `ld`, `std` |
-| Metadata artifact `ice-age3-analysis-48301655900` | ⚠️ 17,668 bytes создан; `gh run download` вернул `EOF` на signed artifact-storage host. GitHub API annotations доступны, полный JSON/Markdown локально не изучен |
-| Per-family annotation refinement | ⏳ Изменения в рабочей копии; новый Recomp run ещё не запускался |
-| `pytest tools/test_tools.py -q` (без/с Capstone) | ✅ 48/48 + 48/48 PASS; только synthetic fixtures, без ISO/игровых данных |
-| Реальная полнота/играбельность Ice Age 3 | ❌ не подтверждена; Stage 2 gate остаётся FAIL |
+| GitHub CI run `48303427104` на commit `995f06d` | ✅ success; CI unit tests, workflow validation и CLI jobs прошли |
+| Реальный Recomp run `48303427064` на commit `995f06d` | ⚠️ ISO download, Stage 1 и SELF setup прошли; strict Stage 2 FAIL: EBOOT 15 556 TODO, lost continuation `0x0067C348`, 42 unresolved HLE/dependency records |
+| PPU/SPU evidence | ⚠️ `functions=34537/26860`, `missing=0`, `failed_modules=1`, `TODO=15556`; SPU `candidates=2`, `registered=2`, `unsupported=0`, `complete=True` |
+| PPU TODO aggregate / Capstone 5.0.7 | ⚠️ `encoded=15556/15556`, `distinct=4018`, `zero=2665`, `max-repeat=2665`; recognized 108, unrecognized 15 448. Unrecognized не доказывает reserved/invalid |
+| Доступные per-family annotations | ⚠️ API check-run `148301461646` показывает первые шесть деталей: `op00` recognized 23 / unrecognized 10 508 (`attn:23`), `op11/op09/op01/op16/op05` — по 0 recognized. Подробная таблица в `BUGS.md`; остальные 85 recognized не распределены доступными annotations |
+| Annotation publication | ⚠️ Видно ровно 10 notices: четыре сводки + шесть family details; workflow просил до 12. Поздние reference/HLE/dependency notices также не видны; вероятно, достигнут лимит notices одного шага |
+| Artifact `ice-age3-analysis-48303427064` | ⚠️ 18 793 bytes, ID `16284873696`; `gh run download` завершился `EOF`. Полный JSON/Markdown локально не прочитан |
+| Capstone `attn` / QEMU research | ⚠️ Подтверждено только aggregate `attn:23` в `op00`. QEMU pattern кодирует `0x00000200`; Capstone smoke-test пометил и `0x00000201` как `attn`. Сырые слова игры не доступны и не сохраняются в report; PS3 PPU semantics не подтверждена |
+| `pytest tools/test_tools.py -q` (без/с Capstone) | ✅ 48/48 + 48/48 PASS на synthetic fixtures, без ISO/игровых данных |
+| Реальный PPU/SPU Stage 2 / Android / игровой запуск | ❌ Stage 2 FAIL; Runtime/APK и игровой PASS не подтверждены |
 
-В report/annotation никогда не записываются сырые PPU instruction words, их адреса или generated
-C/C++. Временные markers с address/raw существуют только на runner; report содержит только
-Capstone mnemonic/opcode-family и distinct/zero/max-repeat aggregates. Capstone — подсказка,
-не семантическое доказательство. Строгие gate conditions не меняются.
+`scan_lift_output()` сериализует агрегаты family/mnemonic/shape, а не raw instruction words;
+workflow artifact allow-list не содержит generated C/C++. Поэтому точные слова из этого artifact
+невозможно извлечь даже после скачивания ZIP. Capstone — reference decoder, не семантическое
+доказательство; строгий gate не менялся.
+
+## 2026-12-09 — предыдущий реальный run (`48301655900`)
+
+- Stage 1 и SELF setup прошли; strict Stage 2 завершился FAIL с теми же ключевыми blockers.
+- Capstone 5.0.7 распознал 108/15 556, включая 23 words в `op00` (mnemonic по family тогда ещё не был доступен); остальные 15 448 не распознаны.
+- Artifact `ice-age3-analysis-48301655900` (17 668 bytes) был создан, но скачивание завершилось `EOF`; per-family refinement был добавлен после этого прогона.
+
+В report/annotation raw PPU instruction words, addresses и generated C/C++ не публикуются. Временные
+markers с address/raw существуют только на runner; artifact содержит только aggregate counts. Не
+трактовать synthetic tests как подтверждение для игры.
 
 ## 2026-12-09 — предыдущий реальный Stage 1/2 run
 
@@ -29,7 +40,7 @@ Capstone mnemonic/opcode-family и distinct/zero/max-repeat aggregates. Capstone
 | Metadata-only artifact `48286866030` | ⚠️ 16 KB создан; скачивание в sandbox завершилось `EOF`; игровых файлов не запрашивалось |
 | `python -m pytest tools/test_tools.py -q` | ✅ 46/46 PASS, только synthetic fixtures |
 
-## 2026-12-09 — локальные проверки и GitHub Actions
+## 2026-12-09 — исторические локальные проверки и GitHub Actions (до real ISO runs)
 
 | Проверка | Результат |
 |---|---|
@@ -59,8 +70,9 @@ Capstone mnemonic/opcode-family и distinct/zero/max-repeat aggregates. Capstone
 **Ограничение:** положительный fixture статистического гейта — искусственный JSON для
 проверки логики. Он не является данными/результатом Ice Age 3 и не закрывает Stage 1/2.
 Полный `actionlint` локально не запускался; `action-validator` не проверяет glob-пути.
-GitHub CI выполнил тесты на runner; Recomp workflow проверен только до preflight Secret —
-загрузки/анализа ISO и лифтинга игры не было.
+Строка про `48253083315` ниже — исторический preflight-only run; поздний реальный run
+`48303427064` действительно загрузил/проанализировал ISO и выполнил Stage 2, который
+завершился FAIL. Не подменять результаты synthetic tests этим реальным прогоном или наоборот.
 
 ## 2026-12-09 — исходный CI до усиления
 

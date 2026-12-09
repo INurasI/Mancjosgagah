@@ -1,14 +1,17 @@
 # NEXT_STEPS.md — ближайшие задачи
 
 ## Задача 1. Зафиксировать реальные metadata ISO (Этап 1)
-- **Статус:** Recomp run `48301655900` прошёл загрузку ISO и шаг `Анализ ISO (Этап 1)`, затем продолжил к SELF и Stage 2.
-- **Ограничение:** metadata-only artifact `ice-age3-analysis-48301655900` (17,668 bytes) создан, но `gh run download` завершился `EOF` на signed artifact-storage host; Title ID, регион, версия и SHA-256 пока не перенесены в `compat/`/репозиторий. Check-run annotations доступны.
-- **Действие:** при доступе к artifact прочитать только JSON/Markdown metadata. Не скачивать/публиковать ISO, SELF, PRX или C/C++ игры.
+- **Статус:** реальный Recomp run `48303427064` прошёл загрузку ISO и `Анализ ISO (Этап 1)`, затем SELF setup и Stage 2.
+- **Ограничение:** metadata-only artifact `ice-age3-analysis-48303427064` (18 793 bytes, ID `16284873696`) создан, но `gh run download` завершился `EOF` на signed artifact-storage host. Title ID, регион, версия и SHA-256 из полного `iso-report.json` не перенесены в `compat/`/репозиторий.
+- **Raw words:** manifest намеренно сохраняет только агрегаты; raw PPU words в report не сериализуются. Artifact download не сможет дать instruction words, даже если станет доступен.
+- **Действие:** при восстановлении artifact storage прочитать только JSON/Markdown metadata. Не скачивать/публиковать ISO, SELF, PRX или generated C/C++ игры.
 
 ## Задача 2. Закрыть реальные Stage 2 PPU/HLE блокеры
-- **Статус:** run `48301655900` завершился FAIL: EBOOT 15 556 TODO и потерянное продолжение `0x0067C348`, 42 unresolved HLE/dependency edges. SPU inventory прошёл: 2/2 registered, `complete=True`.
-- **Текущая диагностика:** Capstone 5.0.7 распознал лишь 108/15 556 TODO; 15 448 остались unrecognized. Из 10 531 `op00`-групповых TODO 10 508 не распознаны, 23 распознаны. В общей статистике 2 665 TODO-слов нулевые; unique=4 018, max-repeat=2 665. Это не доказывает invalid/reserved для нераспознанных слов; artifact JSON недоступен, чтобы разложить 108 recognized по mnemonic/family.
-- **Действие:** обновлённая instrumentation в текущей рабочей копии добавляет per-family aggregate: Capstone recognized/unrecognized, top mnemonics и counts distinct/zero/max-repeat. Сырые words/addresses/C/C++ не публикуются. Прогнать Recomp ещё раз после push, посмотреть annotations; до этого не менять PPU semantics. Затем разбирать все 42 HLE NID/library pairs и исправлять только подтверждённые случаи.
+- **Статус:** run `48303427064` завершился FAIL: EBOOT `TODO=15556`, потерянное продолжение `0x0067C348`, один failed PPU module и 42 unresolved HLE/dependency records. Сводка: `functions=34537/26860`, `missing=0`; SPU inventory `2/2 registered`, `unsupported=0`, `complete=True`.
+- **Подтверждённая диагностика:** Capstone 5.0.7 распознал `108/15556`, не распознал `15448`; global shape `distinct=4018`, `zero=2665`, `max-repeat=2665`. Per-family annotations доступны только для первых шести top groups: `op00` имеет `23 recognized/10508 unrecognized`, mnemonic `attn:23`; `op11`, `op09`, `op01`, `op16`, `op05` распознали 0. Остальные 85 recognized не удалось распределить по семействам из опубликованных annotations.
+- **Annotation limitation:** workflow просил 12 family details, но check-run API показал 10 notices всего: 4 общих сводки плюс первые 6 family details; поздние reference/HLE/dependency notices также отсутствовали. Следует объединить family details в одну aggregated annotation/summary, затем при необходимости повторить real run.
+- **Только подтверждённый случай `attn`:** generic QEMU имеет exact decode pattern для `0x00000200`, но Capstone smoke-test также пометил `0x00000201` как `attn`; actual game words недоступны и в report не сохраняются. QEMU system-mode behavior не подтверждает PS3 PPU semantics. Не исправлять PPU semantics по этому признаку; для следующей проверки можно добавить только aggregate count точных pattern matches, без публикации raw words.
+- **Действие по HLE:** сопоставить все 42 подтверждённых NID/library pairs с authoritative symbol/behavior sources и реализовать только проверенные обработчики. Пустые заглушки и фиктивный `CELL_OK` запрещены.
 - **Критерии:** строгий gate остаётся без изменений: 100% найденных PPU-функций, ноль TODO/unsupported SPR/потерянных continuations/external targets, полный EBOOT/PRX export/import inventory, полный library/NID dependency graph без неизвестных/неоднозначных/unlinked imports, подтверждённые релокации и полный SPU inventory. Если SPU-кода нет, автоматический PASS запрещён без отдельного подтверждения.
 - **При FAIL:** сохранить причины/metadata и обновить `BUGS.md`; не подменять семантику заглушками и не ослаблять gate.
 - **Ограничение:** статический кодогенератор не доказывает запуск или проходимость игры.
