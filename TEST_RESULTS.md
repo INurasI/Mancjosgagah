@@ -1,5 +1,24 @@
 # TEST_RESULTS.md — результаты проверок
 
+## 2026-12-09 — первый реальный Stage 1/2 запуск и текущие тесты
+
+| Проверка | Результат |
+|---|---|
+| GitHub CI run `48286866024` на commit `d84bceb` | ✅ success; этот CI предшествует текущим изменениям диагностики |
+| Реальный Recomp run `48286866030` | ⚠️ Secret preflight и ISO download прошли; Stage 1/SELF setup прошли; строгий Stage 2 завершился FAIL на PPU TODO/continuation и 42 unresolved HLE/dependency records |
+| SPU inventory run `48286866030` | ✅ candidates=2, registered=2, unsupported=0, `complete=True` |
+| Metadata-only artifact `48286866030` | ⚠️ 16 KB создан; загрузка в sandbox завершилась `EOF`, полный JSON/Markdown локально не изучен; игровых файлов в artifact не запрашивалось |
+| `python -m pytest tools/test_tools.py -q` после кодировки diagnostics | ✅ 46/46 PASS, только synthetic fixtures |
+| `python3 -m py_compile tools/*.py` и `git diff --check` | ✅ PASS после изменений кода и документации |
+| `action-validator@0.6.0` для всех workflow | ✅ PASS; предупреждение — glob paths не валидируются |
+| YAML/shell/embedded strict-gate Python syntax | ✅ PASS; проверка охватила все `run` steps всех workflow |
+| Реальная полнота/играбельность Ice Age 3 | ❌ не подтверждена; Stage 2 gate остаётся FAIL |
+
+Новые изменения к `tools/recompile_game.py` добавляют временную comment-only instrumentation
+для raw PPU instruction encodings и сохраняют только opcode-family counts в report/annotation.
+Новый Recomp run с этими изменениями ещё не состоялся; никаких исходных instruction words,
+игровых C/C++ или бинарников в репозитории/artifact не сохраняют.
+
 ## 2026-12-09 — локальные проверки и GitHub Actions
 
 | Проверка | Результат |

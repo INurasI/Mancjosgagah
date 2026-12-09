@@ -28,12 +28,58 @@ FUNCTION_DEF = re.compile(
 EXTERNAL_TARGET = re.compile(r"/\*\s*external\s*\*/")
 TODO_INSTRUCTION = re.compile(r"/\*\s*TODO\s*:")
 TODO_MNEMONIC = re.compile(r"/\*\s*TODO\s*:\s*([A-Za-z0-9_.]+)")
+TODO_ENCODING = re.compile(r"\[raw=0x([0-9A-Fa-f]{8})\]")
 UNSUPPORTED_SPR = re.compile(r"unsupported SPR\s*--\s*no-op", re.IGNORECASE)
 CONTINUATION_ADDRESS = re.compile(r"missing continuation\s+(0x[0-9A-Fa-f]+)", re.IGNORECASE)
 
 
 class PipelineError(RuntimeError):
     pass
+
+
+def instrument_lifter_todo_encodings(lifter_path: Path) -> None:
+    """Add raw instruction words to temporary TODO comments, never to reports.
+
+    The pinned upstream lifter otherwise drops the encoding when it emits a
+    TODO, making decoder gaps impossible to distinguish from data/reserved
+    opcodes. This source-only instrumentation changes comments, not generated
+    instruction behavior; the manifest stores grouped opcode counts, not words.
+    """
+    try:
+        source = lifter_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise PipelineError(f"не удалось прочитать ppu_lifter.py для диагностики: {exc}") from exc
+
+    original = 'return f"/* TODO: {mn} {insn.operands} */;"'
+    instrumented = ('return f"/* TODO: {mn} {insn.operands} '
+                    '[raw=0x{(insn.raw or 0):08X}] */;"')
+    if source.count(instrumented) == 1:
+        return
+    if source.count(original) != 1:
+        raise PipelineError(
+            "закреплённый ppu_lifter.py не содержит единственную ожидаемую TODO-точку "
+            "для безопасной диагностики кодировок")
+
+    updated = source.replace(original, instrumented, 1)
+    try:
+        compile(updated, str(lifter_path), "exec")
+        lifter_path.write_text(updated, encoding="utf-8")
+    except (OSError, SyntaxError) as exc:
+        raise PipelineError(f"не удалось установить диагностику TODO-кодировок: {exc}") from exc
+
+
+def instruction_opcode_group(raw: int) -> str:
+    """Return a compact opcode family, never the instruction word itself."""
+    primary = (raw >> 26) & 0x3F
+    if primary == 4:
+        return f"op{primary:02X}_vx{raw & 0x7FF:03X}"
+    if primary in (19, 31, 59, 63):
+        return f"op{primary:02X}_xo{(raw >> 1) & 0x3FF:03X}"
+    if primary == 30:
+        return f"op{primary:02X}_sub{(raw >> 1) & 0xF:X}"
+    if primary in (58, 62):
+        return f"op{primary:02X}_ds{raw & 0x3:X}"
+    return f"op{primary:02X}"
 
 
 def sha256_file(path: Path, chunk_size: int = 4 * 1024 * 1024) -> str:
@@ -879,8 +925,9 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
     if not source_files:
         raise PipelineError("ppu_lifter не создал C/C++-файлы")
     emitted: set[int] = set()
-    todo_count = unsupported_spr_count = missing_cont_count = external_count = 0
+    todo_count = encoded_todo_count = unsupported_spr_count = missing_cont_count = external_count = 0
     todo_mnemonics: Counter[str] = Counter()
+    opcode_groups: Counter[str] = Counter()
     missing_continuations: list[str] = []
     for source in source_files:
         with source.open("r", encoding="utf-8", errors="replace") as stream:
@@ -888,11 +935,17 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
                 match = FUNCTION_DEF.match(line)
                 if match:
                     emitted.add(int(match.group(1), 16))
-                if TODO_INSTRUCTION.search(line):
+                for todo in TODO_INSTRUCTION.finditer(line):
                     todo_count += 1
-                    mnemonic = TODO_MNEMONIC.search(line)
+                    comment_end = line.find("*/", todo.end())
+                    comment = line[todo.start():comment_end if comment_end >= 0 else len(line)]
+                    mnemonic = TODO_MNEMONIC.search(comment)
                     if mnemonic:
                         todo_mnemonics[mnemonic.group(1)] += 1
+                    encoding = TODO_ENCODING.search(comment)
+                    if encoding:
+                        encoded_todo_count += 1
+                        opcode_groups[instruction_opcode_group(int(encoding.group(1), 16))] += 1
                 if UNSUPPORTED_SPR.search(line):
                     unsupported_spr_count += 1
                 continuation = CONTINUATION_ADDRESS.search(line)
@@ -913,6 +966,10 @@ def scan_lift_output(output_dir: Path, expected_addresses: set[int]) -> dict:
         "unsupported_instruction_count": todo_count,
         "unsupported_instruction_mnemonics": dict(sorted(
             todo_mnemonics.items(), key=lambda item: (-item[1], item[0]))[:20]),
+        "unsupported_instruction_encoded_count": encoded_todo_count,
+        "unsupported_instruction_unencoded_count": todo_count - encoded_todo_count,
+        "unsupported_instruction_opcode_groups": dict(sorted(
+            opcode_groups.items(), key=lambda item: (-item[1], item[0]))[:32]),
         "unsupported_spr_count": unsupported_spr_count,
         "missing_continuation_count": missing_cont_count,
         "missing_continuation_addresses": sorted(set(missing_continuations))[:100],
@@ -1148,9 +1205,21 @@ def _process_ppu_module(record: dict, module_kind: str, extracted_root: Path,
         if metrics["missing_function_count"]:
             problems.append(f"не выведено {metrics['missing_function_count']} OPD/PRX-функций")
         if metrics["unsupported_instruction_count"]:
+            groups = metrics["unsupported_instruction_opcode_groups"]
+            group_details = ", ".join(
+                f"{name}:{count}" for name, count in list(groups.items())[:8])
             histogram = metrics["unsupported_instruction_mnemonics"]
-            details = ", ".join(f"{name}:{count}" for name, count in list(histogram.items())[:6])
-            suffix = f" ({details})" if details else ""
+            mnemonic_details = ", ".join(
+                f"{name}:{count}" for name, count in list(histogram.items())[:6])
+            details = []
+            if group_details:
+                details.append(f"opcode groups: {group_details}")
+            if metrics["unsupported_instruction_unencoded_count"]:
+                details.append("raw encoding missing for "
+                               f"{metrics['unsupported_instruction_unencoded_count']} TODOs")
+            if mnemonic_details:
+                details.append(f"mnemonics: {mnemonic_details}")
+            suffix = f" ({'; '.join(details)})" if details else ""
             problems.append(f"TODO-инструкций: {metrics['unsupported_instruction_count']}{suffix}")
         if metrics["unsupported_spr_count"]:
             problems.append(f"неподдержанных SPR: {metrics['unsupported_spr_count']}")
@@ -1204,6 +1273,12 @@ def main() -> int:
     output_root = Path(args.out).resolve()
     output_root.mkdir(parents=True, exist_ok=True)
     (output_root / "modules").mkdir(parents=True, exist_ok=True)
+    try:
+        instrument_lifter_todo_encodings(ps3recomp / "tools" / "ppu_lifter.py")
+    except PipelineError as exc:
+        print(f"[recomp] Не удалось подготовить диагностику PPU-кодировок: {exc}",
+              file=sys.stderr)
+        return 2
 
     eboot = iso_report.get("eboot")
     prx_records = iso_report.get("prx") if isinstance(iso_report.get("prx"), list) else []

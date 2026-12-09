@@ -218,6 +218,25 @@ jobs:
                   manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
               except (OSError, json.JSONDecodeError):
                   manifest = {}
+              ppu_data = manifest.get("ppu", {}) if isinstance(manifest, dict) else {}
+              modules = ppu_data.get("modules", []) if isinstance(ppu_data, dict) else []
+              if isinstance(modules, list):
+                  for index, module in enumerate(modules):
+                      if not isinstance(module, dict):
+                          continue
+                      groups = module.get("unsupported_instruction_opcode_groups", {})
+                      if not isinstance(groups, dict) or not groups:
+                          continue
+                      pairs = [(name, count) for name, count in groups.items()
+                               if isinstance(name, str)
+                               and re.fullmatch(r"op[0-9A-F]{2}(?:_(?:vx|xo|sub|ds)[0-9A-F]{1,3})?", name)
+                               and isinstance(count, int) and not isinstance(count, bool) and count > 0]
+                      pairs.sort(key=lambda item: (-item[1], item[0]))
+                      summary = ",".join(f"{name}:{count}" for name, count in pairs[:12])
+                      label = escape(module.get("kind", f"module-{index + 1}"))[:64]
+                      encoded = module.get("unsupported_instruction_encoded_count", 0)
+                      total = module.get("unsupported_instruction_count", 0)
+                      print(f"::notice title=PPU TODO opcode groups::{label}; encoded={encoded}/{total}; {summary}")
               hle = manifest.get("hle", {}) if isinstance(manifest, dict) else {}
               unresolved = hle.get("unresolved_nids_sample", []) if isinstance(hle, dict) else []
               nids = sorted({nid.upper() for nid in unresolved

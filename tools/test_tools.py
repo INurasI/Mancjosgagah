@@ -452,8 +452,44 @@ def test_scan_lift_output_recognizes_unprefixed_and_prefixed_functions(tmp_path)
     assert metrics["missing_function_count"] == 0
     assert metrics["unsupported_instruction_count"] == 1
     assert metrics["unsupported_instruction_mnemonics"] == {"unknown_opcode": 1}
+    assert metrics["unsupported_instruction_encoded_count"] == 0
+    assert metrics["unsupported_instruction_unencoded_count"] == 1
     assert metrics["missing_continuation_count"] == 1
     assert metrics["missing_continuation_addresses"] == ["0x00003000"]
+
+
+def test_scan_lift_output_groups_unsupported_opcode_fields_without_raw_words(tmp_path):
+    output = tmp_path / "ppu"
+    output.mkdir()
+    (output / "ppu_recomp.cpp").write_text(
+        "void func_00001000(ppu_context* ctx) {\n"
+        "    /* TODO: .word 0x00000000 [raw=0x00000000] */;\n"
+        "    /* TODO: vmx_x531 v1, v2, v3 [raw=0x10221A13] */;\n"
+        "    /* TODO: ld? r1, 0x0(r2) [raw=0xE8000003] */;\n"
+        "}\n",
+        encoding="utf-8")
+    metrics = recompile_game.scan_lift_output(output, {0x1000})
+    assert metrics["unsupported_instruction_count"] == 3
+    assert metrics["unsupported_instruction_encoded_count"] == 3
+    assert metrics["unsupported_instruction_unencoded_count"] == 0
+    assert metrics["unsupported_instruction_opcode_groups"] == {
+        "op00": 1, "op04_vx213": 1, "op3A_ds3": 1,
+    }
+    assert "0x10221A13" not in str(metrics["unsupported_instruction_opcode_groups"])
+
+
+def test_instrument_lifter_todo_encodings_is_comment_only_and_idempotent(tmp_path):
+    lifter = tmp_path / "ppu_lifter.py"
+    lifter.write_text(
+        'def lift(mn, insn):\n'
+        '    return f"/* TODO: {mn} {insn.operands} */;"\n',
+        encoding="utf-8")
+    recompile_game.instrument_lifter_todo_encodings(lifter)
+    once = lifter.read_text(encoding="utf-8")
+    assert "[raw=0x{(insn.raw or 0):08X}]" in once
+    assert "return f\"/* TODO:" in once
+    recompile_game.instrument_lifter_todo_encodings(lifter)
+    assert lifter.read_text(encoding="utf-8") == once
 
 
 def _fake_eboot_parser_state(exports=None, imports=None):

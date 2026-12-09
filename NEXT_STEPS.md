@@ -1,30 +1,16 @@
 # NEXT_STEPS.md — ближайшие задачи
 
-## Задача 1. Запуск исследования ISO (Этап 1)
-- **Статус:** commit `8c3de71` запустил Recomp workflow `48253083315`; preflight завершился
-  ошибкой, потому что `MEGA_LINK` был пустым в job. ISO не скачивался.
-- **Действие:** владелец репозитория добавляет/проверяет Actions Secret `MEGA_LINK`
-  (публичный репозиторий не хранит URL/key), затем повторно запускает workflow
-  `48253083315` из GitHub Actions. Альтернатива — push безопасного изменения одного из
-  файлов-триггеров в текущую ветку; в default branch доступен manual run.
-- **Проверить:** успешную загрузку через MEGA-клиент; ISO9660/PARAM.SFO; EBOOT, PRX,
-  standalone SPU-кандидаты; SHA-256. Отчёт Actions не должен содержать бинарники.
-- **Критерии:** `analysis_complete=true`, Title ID/версия найдены, хеш ISO и модулей
-  сохранены в метаданных, ошибки структуры перечислены. Не переносить игровое содержимое
-  в публичный репозиторий.
+## Задача 1. Зафиксировать реальные metadata ISO (Этап 1)
+- **Статус:** Recomp run `48286866030` прошёл загрузку ISO и шаг `Анализ ISO (Этап 1)`, затем продолжил к SELF и Stage 2.
+- **Ограничение:** metadata-only artifact есть (16 KB), но его скачивание из sandbox завершилось `EOF`; Title ID, регион, версия и SHA-256 пока не перенесены в `compat/`/репозиторий.
+- **Действие:** при доступе к artifact прочитать только JSON/Markdown metadata. Не скачивать/публиковать ISO, SELF, PRX или C/C++ игры.
 
-## Задача 2. Статическая PPU/SPU-рекомпиляция (Этап 2)
-- **Действие:** проверить decrypt EBOOT/PRX; выполнить `ppu_loader.py` + `ppu_lifter.py`
-  для EBOOT и каждого PRX, `lift_prx.py` для подтверждённых PRX-релокаций,
-  `build_spu_workloads.py` для всех ELF-кандидатов.
-- **Критерии:** strict gate `tools/recomp_stats.py` основан на отчёте реального прогона:
-  100% найденных PPU-функций, ноль TODO/unsupported SPR/потерянных continuations/
-  внешних targets, полный EBOOT/PRX export + import inventory, полный library/NID dependency
-  graph без неразрешённых, неоднозначных или не связанных cross-module imports, полный HLE
-  inventory без неизвестных NID,
-  все PRX-релокации применены, полный SPU inventory. Если SPU-код не
-  обнаружен, автоматический PASS запрещён без отдельного подтверждения.
-- **При FAIL:** сохранить причины/логи и обновить `BUGS.md`, не снижать гейт для PASS.
+## Задача 2. Закрыть реальные Stage 2 PPU/HLE блокеры
+- **Статус:** run `48286866030` завершился FAIL; фактические причины и NID list сохранены в `BUGS.md`. SPU inventory прошёл: 2/2 registered, `complete=True`.
+- **Текущая диагностика:** изменения в `tools/recompile_game.py` добавляют raw encoding только к TODO-комментариям во временном generated C/C++ и публикуют в manifest/annotation агрегированные opcode-family counts, не сами words.
+- **Действие:** после push этих изменений выполнить новый полный Recomp run; по grouped opcode counts определить недостающий decode/lift или reserved instruction behavior; затем разбирать все 42 HLE NID/library pairs и реализовывать подтверждённую семантику обработчиков.
+- **Критерии:** строгий gate остаётся без изменений: 100% найденных PPU-функций, ноль TODO/unsupported SPR/потерянных continuations/external targets, полный EBOOT/PRX export/import inventory, полный library/NID dependency graph без неизвестных/неоднозначных/unlinked imports, подтверждённые релокации и полный SPU inventory. Если SPU-кода нет, автоматический PASS запрещён без отдельного подтверждения.
+- **При FAIL:** сохранить причины/metadata и обновить `BUGS.md`; не подменять семантику заглушками и не ослаблять gate.
 - **Ограничение:** статический кодогенератор не доказывает запуск или проходимость игры.
 
 ## Задача 3. Android ARM64 Runtime (Этап 3) — только после подтверждённого Stage 2

@@ -2,15 +2,24 @@
 
 ## 1. Состояние (2026-12-09)
 
-Проект находится на ветке `arena/4393ab81-mancjosgagah`. Фундамент отправлен
-в GitHub коммитом `aca4b4e`; конвейер загрузки/анализа/гейта обновлён и локально
-проверен (36 unit-тестов; CI прошёл), но recomp workflow остановился на проверке Secret `MEGA_LINK` до загрузки и анализа ISO.
+Проект находится на активной ветке `arena/4393ab81-mancjosgagah`. Recomp run
+`48286866030` на commit `d84bceb8ad3a39aeb1a3368ab1c5bed0138c73cb` успешно скачал ISO,
+прошёл Stage 1 и SELF setup, затем выполнил реальный Stage 2, который завершился FAIL.
+Metadata-only artifact размером 16 KB создан, но `gh run download` в sandbox завершился
+`EOF`; Title ID/регион/версия/SHA-256 не были локально изучены. ISO и игровые бинарники
+не сохраняются в Git.
 
-**Этап 0:** аудит трёх ориентировочных проектов и базовая инфраструктура созданы.
-**Этап 1:** не завершён — игровой ISO пока не скачан/не разобран в Actions.
-**Этап 2:** не запускался на бинарниках Ice Age 3; статическая рекомпиляция, Runtime
-и APK отсутствуют. Локальные синтетические тесты не считаются доказательством
-совместимости игры.
+**Этап 0:** аудит upstream-проектов и базовая инфраструктура созданы.
+**Этап 1:** фактический шаг анализа завершился успешно; точные метаданные ещё нужно
+перенести из Actions artifact в compatibility profile.
+**Этап 2:** фактический run завершился FAIL: EBOOT содержит 15 556 TODO и потерянное
+продолжение `0x0067C348`; 42 PPU HLE NID/dependency edges не разрешены. SPU inventory
+прошёл (2 кандидата / 2 registered, complete). Статическая рекомпиляция не доказывает
+запуск/проходимость игры; Runtime/APK отсутствуют.
+
+Текущие изменения добавляют comment-only сбор opcode-family diagnostics для PPU TODO.
+Сами instruction words остаются только во временных generated files, а в manifest
+попадают агрегированные группы/counts. Изменение ещё требует нового реального Recomp run.
 
 ## 2. Текущий конвейер
 
@@ -30,16 +39,16 @@ MEGA (публичный ISO, ссылка только в локальном en
                                           └─ Android-интеграция — только после PASS
 ```
 
-Пока ни один этап после unit-тестов не подтверждён на настоящем ISO.
+Stage 1 и первый Stage 2 фактически запускались на ISO: Stage 1 прошёл, Stage 2 завершился FAIL. Дальнейшие этапы за строгим гейтом не начаты.
 
 ## 3. Структура и статус компонентов
 
 | Компонент | Назначение | Статус |
 |---|---|---|
-| `tools/mega_download.py` | MEGA-клиент, проверка MAC, SHA-256 и манифест | Локальные тесты; реальная загрузка ещё не запускалась |
-| `tools/iso_analyzer.py` | ISO9660, PARAM.SFO, структура/хеши модулей, выборочное извлечение | Синтетический ISO-тест; реальный диск ещё не проверен |
-| `tools/recompile_game.py` | SELF/fSELF, PPU EBOOT, PRX-релокации, SPU pipeline | Реальный запуск ещё не выполнен |
-| `tools/recomp_stats.py` | Проверка реального `recompile-manifest.json` | Unit-тесты PASS; никакого игрового PASS пока нет |
+| `tools/mega_download.py` | MEGA-клиент, проверка MAC, SHA-256 и манифест | Реальный ISO скачан в Actions run `48286866030`; бинарник удалён после run |
+| `tools/iso_analyzer.py` | ISO9660, PARAM.SFO, структура/хеши модулей, выборочное извлечение | Реальный Stage 1 шаг прошёл; полный report artifact пока не прочитан из sandbox |
+| `tools/recompile_game.py` | SELF/fSELF, PPU EBOOT, PRX-релокации, SPU pipeline | Реальный Stage 2 выполнялся; FAIL по PPU TODO/continuation и HLE dependencies |
+| `tools/recomp_stats.py` | Проверка реального `recompile-manifest.json` | Строгий gate сработал и отказал; игрового PASS пока нет |
 | `config/game.json` | Метаданные игры, имя файла, целевое устройство | URL/key удалены; Title ID/регион/версия TBD |
 | `compat/` | Профиль конкретной версии Ice Age 3 | `pending-analysis` |
 | `android/` | Будущая Android-обвязка | Только описание; за гейтом Stage 2 |
@@ -71,7 +80,8 @@ MEGA (публичный ISO, ссылка только в локальном en
 - подтверждённые ET_EXEC/PRX-релокации;
 - полный SPU inventory, все обнаруженные SPU-программы имеют статус `registered`;
 - EBOOT/PRX export/import tables разбираются и cross-check-ятся закреплённым `elf_parser.py`;
-  тестовые fixtures покрывают этот путь, но реальный binary/manifest игры не запускался.
+  synthetic fixtures покрывают путь, и real run сформировал dependency edges, но полный JSON
+  artifact не прочитан — per-module completeness flags ещё нужно проверить.
 - ноль ошибок pipeline. Если SPU-код не найден, отсутствие SPU нельзя считать
   доказанным автоматически — гейт остаётся FAIL до отдельного подтверждения.
 
@@ -93,9 +103,13 @@ PASS этого инструмента, если когда-либо будет 
 
 ## 7. Следующие шаги
 
-1. Запустить/push-trigger workflow `Recompilation (PPU/SPU)` и посмотреть, скачивается ли MEGA ISO.
-2. Если ISO-анализ завершился: записать подтверждённые Title ID/регион/версию/хеши.
-3. Проверить расшифровку EBOOT и всех PRX; изучить полный список ошибок/unsupported.
-4. Считать `recomp_stats.json`; при любом FAIL — зафиксировать фактическую причину, не обходить гейт.
+1. По возможности изучить JSON/Markdown metadata из artifact `48286866030`; sandbox download
+   завершился `EOF`, поэтому не придумывать Title ID/регион/версию/хеши.
+2. Запустить Recomp workflow после push новых opcode-family diagnostics; исследовать сгруппированные
+   неизвестные PPU кодировки по фактическим данным, сохраняя raw instruction words вне report.
+3. Разобрать все 42 unresolved HLE NID/library pairs, подтвердить имена и семантику, реализовать
+   корректные обработчики, затем повторно проверять EBOOT/PRX tables и все зависимости.
+4. Устранить потерянное продолжение `0x0067C348`, проверить полный per-module inventory и
+   перезапустить строгий `recomp_stats.py`; не менять критерии gate.
 5. Только после подтверждённого Stage 2 начинать Android Runtime; затем Vulkan, аудио, ввод,
    сохранения, Launcher и QA на настоящем TECNO Spark Go 1.

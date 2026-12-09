@@ -55,10 +55,20 @@
   validation всех 4 workflow (19 `run`-шагов) прошли. GitHub CI run `48262383549` на commit
   `3de3e83` — success (тесты, workflow validation, CLI). Реальных игровых данных нет.
 
+## 2026-12-09 — реальные Stage 1/2 результаты и диагностика
+
+- Recomp run `48286866030` на `d84bceb8ad3a39aeb1a3368ab1c5bed0138c73cb`: Secret preflight, ISO download, ISO analysis, SELF self-test/key setup и разбор EBOOT/PRX прошли; workflow дошёл до Stage 2.
+- Строгий Stage 2 завершился FAIL. EBOOT сообщила 15 556 TODO-инструкций (`.word: 15 216`, `rld: 40`, `vmx_x531: 19`, `vmx_x35: 13`, `ld: 8`, `std: 7`) и потерянное продолжение `0x0067C348`; HLE/dependency inventory содержит 42 нерешённых NID/edges. Подробности занесены в `BUGS.md`.
+- SPU inventory фактического run: 2 кандидата, 2 registered, 0 unsupported, `complete=True`.
+- Metadata-only artifact run `48286866030` размером 16 KB создан, но `gh run download` в sandbox завершился `EOF`; поэтому полный JSON/Markdown отчёт не изучен локально и точные сведения Title ID/region/version/hash не перенесены в `compat/`.
+- CI run `48286866024` на `d84bceb` завершился success. Он предшествует текущим диагностическим изменениям.
+- Добавлена comment-only instrumentation закреплённого `ppu_lifter.py`: сырые instruction words остаются только во временном generated C/C++ и используются для агрегирования opcode-групп; в manifest публикуются только family counts. Новый реальный прогон ещё не запускался.
+- После этих изменений локально: **46/46 unit-тестов**, `py_compile`, `git diff --check`, action-validator, YAML/shell и embedded strict-gate Python syntax — PASS.
+
 ## Этапы 1–8
 
-1. Исследование ISO — pending.
-2. Полная PPU/SPU-рекомпиляция — pending; совместимость/полнота неизвестны.
+1. Исследование ISO — реальный run Stage 1 прошёл; точные metadata ещё нужно сохранить из Actions artifact.
+2. Полная PPU/SPU-рекомпиляция — запущена на реальном ISO, строгий Stage 2 FAIL; исправление PPU/HLE blockers продолжается.
 3. Android ARM64 Runtime — не начат (гейт Stage 2).
 4. RSX → Vulkan — не начат.
 5. Аудио — не начато.

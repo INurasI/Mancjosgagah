@@ -4,10 +4,15 @@
 через статическую рекомпиляцию PPU/SPU в C/C++ и собственный Runtime с Vulkan.
 Это **не** эмулятор PS3, не Winlator/Wine и не запуск оригинального ELF в эмуляторе.
 
-> Статус: **Этап 0 выполнен; Этапы 1–2 ещё не подтверждены**. CI инструментов прошёл,
-> но Recomp workflow `48253083315` остановился до скачивания ISO: Secret `MEGA_LINK`
-> не был доступен в job. Игровой ISO не анализировался, лифтинг не запускался.
-> Не обещаем 60 FPS и полную совместимость до реальных тестов.
+> Статус: **Этап 0 выполнен; Stage 1 прошёл в реальном Actions run
+> `48286866030`; Stage 2 запущен, но строгий gate завершился FAIL**. EBOOT всё ещё
+> имеет неподдержанные инструкции/потерянное продолжение, а 42 HLE/dependency NID
+> не разрешены; SPU inventory сообщил 2/2 registered. Детали — в `BUGS.md`.
+> Не заявляем игровой PASS, Android APK, 60 FPS или полную совместимость.
+>
+> Metadata-only artifact создан, но полный JSON/Markdown пока не изучен локально.
+> ISO, SELF, PRX и generated C/C++ не хранятся в Git. MEGA link/key остаются только
+> в GitHub Secret `MEGA_LINK`.
 
 ## Быстрый старт (для будущих AI-агентов и разработчиков)
 
@@ -29,7 +34,7 @@
 | `BUGS.md` / `TEST_RESULTS.md` / `BUILD_HISTORY.md` | Баги, тесты, сборки |
 | `docs/AUDIT.md` | Аудит ps3recomp / Demon's Souls Recomp / Resistance 2 Port |
 | `docs/TECH_PLAN.md` | Технический план по этапам 1–8 |
-| `docs/ISO_ANALYSIS.md` | Отчёт по ISO (заполняется после скачивания) |
+| `docs/ISO_ANALYSIS.md` | Шаблон; фактические metadata доступны только в Actions artifact |
 | `docs/MEGA_DOWNLOAD.md` | Как работает загрузчик MEGA |
 | `tools/mega_download.py` | MEGAcmd/`mega.py`: декодирование MEGA, MAC + SHA-256 |
 | `tools/iso_analyzer.py` | Потоковый ISO-анализ: PARAM.SFO, модули, хеши, выборочное извлечение |
