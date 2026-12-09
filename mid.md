@@ -3,10 +3,10 @@
 ## 1. Состояние (2026-12-09)
 
 Проект работает на ветке `arena/4393ab81-mancjosgagah`, последний diagnostic commit —
-`c571164a9bd250360448c7f9dd62d76c729e7599`. GitHub CI run `48326840975` прошёл.
-Реальный Recomp run `48326840846` на этом commit загрузил ISO, прошёл Stage 1 и SELF setup,
-но завершился FAIL на строгом Stage 2. Artifact metadata `ice-age3-analysis-48326840846`
-(25 456 bytes, ID `16296214241`) доступна; ZIP в этом цикле не скачивался.
+`b7ce99fdc4f5e33fba63a7efb93b1f4e53c3d1b7`. GitHub CI run `48334334159` прошёл.
+Реальный Recomp run `48334334330` на этом commit загрузил ISO, прошёл Stage 1 и SELF setup,
+но завершился FAIL на строгом Stage 2. Artifact metadata `ice-age3-analysis-48334334330`
+(26 092 bytes, ID `16301955362`) доступна; ZIP не скачивался.
 
 **Stage 2:** EBOOT `TODO=15556`, `failed_modules=1`, `functions=34537/26860`, `missing=0`;
 42 PPU dependencies и 42 HLE handlers unresolved. SPU inventory: 2 candidates, 2 registered,
@@ -16,13 +16,15 @@
 Capstone 5.0.7 распознал 108 из 15 556 TODO, не распознал 15 448. Это reference decode,
 не доказательство валидности/семантики для PS3 PPU.
 
-Check-run `148384169048` подтвердил все 584/584 opcode-family buckets: 32 с подробными
+Check-run `148411067680` подтвердил все 584/584 opcode-family buckets: 32 с подробными
 агрегатами и 552 compact family/count entries. `grouped-TODO=15556`, `module-TODO=15556`,
 `ungrouped-TODO=0`. Primary-prefix totals: `op00=10531`, `op3F=1810` (254 buckets),
 `op11=634`, `op09=444`, `op01=401`, `op16=351`, `op05=349`, `op13=321` (131 buckets),
 `op06=278`, `op04=178` (85 buckets), `op1F=102` (88 buckets); remaining prefixes total 157.
 Family annotations использовали 6 сообщений длиной не более 3487 символов; check-run содержит
-19 annotations. API scan обнаружил 0 address-like tokens в annotations.
+18 annotations. Дополнительная HLE annotation показала symbol candidates для всех 42
+library/NID pairs в 1 982 символах, но все 42 остались unresolved. API scan обнаружил
+0 address-like tokens и raw-word fields в annotations.
 
 Commit `c571164` снял top-32 cap в family metrics и убрал sample-address arrays из metrics/error
 summary; gate по-прежнему получает counts. Локально: 52/52 synthetic tests с Capstone и 52/52
@@ -47,13 +49,13 @@ MEGA (публичный ISO, ссылка только в локальном en
                                           └─ Android-интеграция — только после PASS
 ```
 
-Последний real run `48326840846` фактически скачал ISO, прошёл Stage 1/SELF setup и запустил Stage 2; строгий gate завершился FAIL. Дальнейшие этапы за gate не начаты.
+Последний real run `48334334330` фактически скачал ISO, прошёл Stage 1/SELF setup и запустил Stage 2; строгий gate завершился FAIL. Дальнейшие этапы за gate не начаты.
 
 ## 3. Структура и статус компонентов
 
 | Компонент | Назначение | Статус |
 |---|---|---|
-| `tools/mega_download.py` | MEGA-клиент, проверка MAC, SHA-256 и манифест | Реальный ISO скачан в Actions run `48326840846`; бинарник удалён после run |
+| `tools/mega_download.py` | MEGA-клиент, проверка MAC, SHA-256 и манифест | Реальный ISO скачан в Actions run `48334334330`; бинарник удалён после run |
 | `tools/iso_analyzer.py` | ISO9660, PARAM.SFO, структура/хеши модулей, выборочное извлечение | Последний Stage 1 прошёл; metadata artifact создан, но ZIP в этом цикле не скачивался |
 | `tools/recompile_game.py` | SELF/fSELF, PPU EBOOT, PRX-релокации, SPU pipeline | Последний real Stage 2 FAIL по 15 556 PPU TODO, continuation и HLE dependencies |
 | `tools/recomp_stats.py` | Проверка реального `recompile-manifest.json` | Строгий gate сработал и отказал; игрового PASS пока нет |
@@ -111,7 +113,7 @@ PASS этого инструмента, если когда-либо будет 
 
 ## 7. Следующие шаги
 
-1. Для latest run создан metadata-only artifact `48326840846` (25 456 bytes, ID `16296214241`); ZIP не скачивался. Если потребуется установить Title ID/регион/версию/hash, читать только JSON/Markdown metadata.
+1. Для latest run создан metadata-only artifact `48334334330` (26 092 bytes, ID `16301955362`); ZIP не скачивался. Если потребуется установить Title ID/регион/версию/hash, читать только JSON/Markdown metadata.
 2. Все 584 PPU family buckets уже опубликованы и сверены по сумме; дальнейший PPU decoder/lifter анализ должен опираться на PS3 PPU-authoritative evidence. Приоритетные агрегированные prefixes: `op3F`, `op13`, `op04`, `op1F`. Не публиковать raw words/addresses и не менять неподтверждённую семантику.
 3. Symbol candidates для 42 unresolved HLE NID/library pairs добавлены в `tools/hle_nid_symbols.json` и `docs/HLE_NID_RESEARCH.md`; annotations остаются diagnostic-only. Сначала проверить/исправить ABI `cellL10n` с тестами (две definitions есть, но сейчас несовместимы с зарегистрированным contract), затем реализовывать остальные imports только по подтверждённому поведению.
 4. Продолжить расследование PPU continuation/inventory с безопасными diagnostics; перезапустить строгий `recomp_stats.py` после только подтверждённых исправлений. Не менять критерии gate.

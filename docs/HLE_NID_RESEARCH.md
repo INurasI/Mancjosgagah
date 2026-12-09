@@ -2,8 +2,9 @@
 
 ## Scope and confidence
 
-This is a diagnostic mapping for the 42 unresolved `(library, NID)` pairs from
-real Recomp run `48326840846`. Names are **symbol candidates only**. A name match
+This is a diagnostic mapping for the 42 unresolved `(library, NID)` pairs first
+reported by real Recomp run `48326840846`; latest run `48334334330` reconfirmed the
+same 42 pairs and published their candidate names. Names are **symbol candidates only**. A name match
 does not prove that `ps3recomp` contains a handler, that a third-party emulator's
 implementation matches retail behavior, or that the import can be marked resolved.
 No HLE handler count or Stage 2 gate condition is changed by this data.
@@ -75,12 +76,39 @@ behavior proof.
 | `sysPrxForUser` | `96328741` | `_sys_process_at_Exitspawn` | RPCS3 registration |
 | `sysPrxForUser` | `AFF080A4` | `sys_ppu_thread_exit` | pinned ps3recomp NID database |
 
-## Pinned HLE implementation review
+## Pinned runtime registration audit
 
-The symbol mapping did **not** reveal 42 safe handlers that can simply be
-registered. In the pinned `ps3recomp` HLE sources, exact definitions were found
-for only `l10n_convert_str` and `l10n_get_converter`; neither is safe to count as
-resolved without correcting and testing its ABI/behavior:
+The previous checker read the generated `ppu_hle_nids.cpp` C table but omitted
+context handlers registered by the pinned runtime. The pinned project template
+compiles `runtime/ppu/ppu_sysprx.cpp` and calls `ppu_sysprx_register()` during
+startup ([CMake source list](https://github.com/sp00nznet/ps3recomp/blob/e85647a33ce5f9391788f0e3f52ab395a7fe6a89/templates/project/CMakeLists.txt#L120-L124),
+[template call](https://github.com/sp00nznet/ps3recomp/blob/e85647a33ce5f9391788f0e3f52ab395a7fe6a89/templates/project/main.cpp#L467)).
+A local source audit parsed all 45 direct context-registration calls and
+confirmed six relevant, non-placeholder registrations:
+
+| Library | NID | Symbol | Registered implementation |
+|---|---|---|---|
+| `cellGcmSys` | `15BAE46B` | `_cellGcmInitBody` | `hle_cellGcmInitBody` calls the context-setup implementation |
+| `sysPrxForUser` | `24A1EA07` | `sys_ppu_thread_create` | `hle_ppu_thread_create` delegates to the PPU thread syscall |
+| `sysPrxForUser` | `350D454E` | `sys_ppu_thread_get_id` | `sys_ppu_thread_get_id` writes the current guest thread ID |
+| `sysPrxForUser` | `744680A2` | `sys_initialize_tls` | `sys_initialize_tls` copies TLS data and sets the guest thread pointer |
+| `sysPrxForUser` | `8461E528` | `sys_time_get_system_time` | `sys_time_get_system_time` uses the runtime's monotonic system clock |
+| `sysPrxForUser` | `AFF080A4` | `sys_ppu_thread_exit` | `hle_ppu_thread_exit` delegates to the PPU thread syscall |
+
+`tools/hle_runtime_inventory.py` fails closed unless the pinned source is fully
+parseable, all six registrations match their names/NIDs/targets, the handlers
+have definitions, and the template both compiles and invokes the registration
+function. Only these six audited NIDs are added to the dependency resolver.
+Two other matching `sysPrxForUser` registrations route to generic `crt_ok`
+(success-only) code; they remain unresolved under the no-placeholder rule.
+`sys_prx_register_library` also has no audited runtime registration. This is
+source-based availability evidence, not a new runtime build or gameplay result.
+
+## Pinned HLE library implementation review
+
+Separate from those six runtime registrations, only two exact `cellL10n`
+functions were found in the pinned HLE library C source, and neither is safe to
+count as resolved without correcting and testing its ABI/behavior:
 
 - RPCS3 registers `l10n_convert_str` with a five-argument contract whose first
   argument is the converter descriptor (`cd`); the current pinned
@@ -92,15 +120,15 @@ resolved without correcting and testing its ABI/behavior:
   trustworthy API contract before registration.
 - `UCS2stoUTF8s` is a distinct UCS-2 routine; the existence of
   `UTF16stoUTF8s` is not sufficient grounds to alias it.
-- `_cellGcmInitBody` is mentioned in a comment around the `cellGcmSetupContext`
-  helper, but the helper has a different C name and callback-oriented signature;
-  the comment alone does not establish an ABI-compatible handler.
-- The other candidate names were not found as exact handlers in the corresponding
-  pinned `ps3recomp` HLE library sources. RPCS3 registration or a NID database
-  entry is not a substitute for implementing and validating those behaviors.
+- The other candidate names have no handler in the corresponding pinned
+  `ps3recomp` HLE library sources or in the six audited runtime registrations.
+  RPCS3 registration or a NID database entry is not a substitute for
+  implementing and validating those behaviors.
 
-Therefore the HLE inventory remains **42 unresolved imports**. Next work should
-verify/fix the `cellL10n` contracts and tests, then implement other functions only
-from evidence-backed contracts. Do not insert empty handlers, return fabricated
-`CELL_OK`, or treat symbol candidates as a Stage 2 pass. The latest real Recomp
-result remains run `48326840846`: 15,556 PPU TODO and strict Stage 2 FAIL.
+The latest real Recomp result is still run `48334334330`: 15,556 PPU TODO,
+42 unresolved dependencies/HLE imports, and strict Stage 2 FAIL. The six source
+registrations are a verified checker correction awaiting a new real run; do not
+claim their runtime inclusion changes the old run. Next investigate the
+remaining HLE imports and PPU instruction families from evidence-backed sources.
+Do not insert empty handlers, return fabricated `CELL_OK`, or treat symbol
+candidates as a Stage 2 pass.

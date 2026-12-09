@@ -116,13 +116,22 @@
 - По primary-prefix aggregate крупнейшие buckets: `op00=10531`, `op3F=1810`/254 subgroups, `op11=634`, `op09=444`, `op01=401`, `op16=351`, `op05=349`, `op13=321`/131, `op06=278`, `op04=178`/85, `op1F=102`/88. Это групповые счётчики, не утверждение о валидных инструкциях/семантике.
 - Synthetic tests после изменений: 52/52 с Capstone и 52/52 без; они не подтверждают игру. Семантика PPU и строгий Stage 2 gate не изменялись. Artifact metadata `ice-age3-analysis-48326840846` (25 456 bytes, ID `16296214241`) проверена; ZIP не скачивался.
 
-## 2026-12-09 — HLE unresolved NID symbol candidates
+## 2026-12-09 — HLE symbol candidates and real Recomp rerun
 
-- По 42 библиотекам/NID из последнего реального run получены 42 hash-validated symbol candidates: 37 по `REG_FUNC`/`REG_FNID` из pinned RPCS3 source и 5 из pinned `ps3recomp` NID database. Таблица и ограничения доказательности: `docs/HLE_NID_RESEARCH.md`.
-- `tools/hle_nid_symbols.py` проверяет NID hash, source, формат и уникальность; `recompile_game.py` прикрепляет имя только как diagnostic metadata. Import остаётся `unresolved`, HLE count/gate не меняются. GitHub annotations смогут показать library/NID/symbol-candidate без игровых адресов или instruction words.
-- Source review нашёл только две точные HLE definitions в pinned `ps3recomp` для этих 42 symbols (`l10n_convert_str`, `l10n_get_converter`); их ABI/return contract расходится с RPCS3 registration signature. Другие 40 нельзя регистрировать простыми aliases; behavior-based fixes не делались.
-- Local verification: **56/56 tests** с Capstone и **56/56** без него; все 42 map hashes проверены, synthetic annotation содержит полный список одним сообщением (1 982 символа). Python/YAML/shell/embedded-gate validation и diff check прошли; action-validator сообщил только known glob-path warning.
-- Это улучшение диагностики, не новая рекомпиляция и не Stage 2 progress claim. Последний real ISO run остаётся FAIL на 15 556 PPU TODO и 42 unresolved HLE imports; strict gate не менялся.
+- По 42 библиотекам/NID из run `48326840846` получены 42 hash-validated symbol candidates: 37 по `REG_FUNC`/`REG_FNID` из pinned RPCS3 source и 5 из pinned `ps3recomp` NID database. Run `48334334330` подтвердил те же 42 pairs. Таблица и ограничения доказательности: `docs/HLE_NID_RESEARCH.md`.
+- `tools/hle_nid_symbols.py` проверяет NID hash, source, формат и уникальность; на том commit имена добавлялись только как diagnostic metadata. Check-run annotation `148411067680` перечислила все 42 candidates одним сообщением длиной 1 982 символа.
+- CI run `48334334159` — SUCCESS. Реальный Recomp run `48334334330` прошёл ISO download, Stage 1 и SELF setup, затем FAIL на строгом Stage 2: `functions=34537/26860`, `missing=0`, `failed_modules=1`, EBOOT `TODO=15556`, unresolved PPU dependencies=42, unresolved HLE handlers=42. SPU `2/2 registered`, `0 unsupported`, `complete=True`.
+- Check-run `148411067680` содержит 18 annotations, включая 584/584 opcode-family buckets (32 detailed + 552 compact), grouped/module TODO `15556/15556`, ungrouped `0`; максимальная длина annotation 3487. API scan нашёл ноль address-like tokens и raw-word fields. Metadata-only artifact `ice-age3-analysis-48334334330` (26 092 bytes, ID `16301955362`); ZIP не скачивался.
+- Проверка pinned HLE library C source нашла только две прямые `cellL10n` definitions (`l10n_convert_str`, `l10n_get_converter`); их ABI/return contract расходится с RPCS3 registration signature. Отдельный обзор runtime registration был проведён ниже.
+- Local verification на этом этапе: **56/56 tests** с Capstone и **56/56** без него; все map hashes проверены. Новая рекомпиляция на том commit подтвердила blockers, но не уменьшила PPU TODO/HLE count. Strict gate не менялся.
+
+## 2026-12-09 — runtime HLE registration audit (code change; real run pending)
+
+- Подтверждено, что generated `ppu_hle_nids.cpp` inventory не включал `ps3_hle_register_ctx` entries из runtime `ppu_sysprx.cpp`, хотя pinned `templates/project/main.cpp` вызывает `ppu_sysprx_register()` и CMake компилирует этот source.
+- Новый `tools/hle_runtime_inventory.py` fail-closed проверяет все 45 прямых registrations в этой функции, точные name/NID/handler definitions для шести подтверждённых handlers и wiring в template. `recompile_game.py` объединяет только эти шесть NIDs с generated C table; generic `crt_ok` registrations не засчитываются.
+- Синтетический join с 42 известными library/NID pairs: 6 становятся зарегистрированными HLE handlers; остаются 36 unresolved (среди них два намеренно исключённых `_sys_process_*spawn` success-only stubs). Это не результат ISO run.
+- Unit tests для helper покрывают boot wiring, неполный parser и запрет placeholder resolution. Полный прогон: **60/60 tests** с Capstone и **60/60** без; YAML, 20 shell blocks, embedded workflow Python, `py_compile`, diff check прошли. Требуется новый real Recomp run; старый `48334334330` по-прежнему показывает 42 unresolved HLE imports и `TODO=15556`.
+- PPU instruction semantics, TODO metrics и строгий Stage 2 gate не изменялись; Android Runtime не начат.
 
 ## Этапы 1–8
 

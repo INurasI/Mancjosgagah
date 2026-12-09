@@ -23,6 +23,7 @@ from collections import Counter
 from pathlib import Path, PurePosixPath
 
 from hle_nid_symbols import load_hle_symbol_candidates
+from hle_runtime_inventory import scan_sysprx_runtime_hle
 
 FUNCTION_DEF = re.compile(
     r"^\s*void\s+(?:__attribute__\(\(weak\)\)\s+)?"
@@ -1494,18 +1495,28 @@ def main() -> int:
     hle_generator = ps3recomp / "tools" / "gen_hle_nids.py"
     code, _ = run_logged([sys.executable, str(hle_generator), "--all", "--out", str(hle_table)],
                          output_root / "gen-hle-nids.log", "генерация таблицы HLE NID")
-    hle_nids: set[str] = set()
-    if hle_table.is_file():
+    generated_hle_nids: set[str] = set()
+    hle_generator_complete = code == 0 and hle_table.is_file()
+    if hle_generator_complete:
         with hle_table.open("r", encoding="utf-8", errors="replace") as stream:
             for line in stream:
                 match = re.search(r"ps3_hle_register(?:_ctx)?\(0x([0-9A-Fa-f]{8})u", line)
                 if match:
                     normalized = normalize_nid(match.group(1))
                     if normalized:
-                        hle_nids.add(normalized)
-    hle_inventory_complete = code == 0 and hle_table.is_file()
-    if not hle_inventory_complete:
+                        generated_hle_nids.add(normalized)
+    else:
         errors.append("gen_hle_nids.py не создал проверяемую таблицу обработчиков")
+
+    # Context-aware registrations live outside gen_hle_nids.py's generated C
+    # table. Count only the six audited sysprx handlers that are wired into the
+    # pinned runtime template; generic success placeholders remain unresolved.
+    runtime_hle_inventory = scan_sysprx_runtime_hle(ps3recomp)
+    if not runtime_hle_inventory.complete:
+        errors.extend(runtime_hle_inventory.errors)
+    runtime_context_hle_nids = set(runtime_hle_inventory.nids)
+    hle_nids = generated_hle_nids | runtime_context_hle_nids
+    hle_inventory_complete = hle_generator_complete and runtime_hle_inventory.complete
 
     try:
         hle_symbol_candidates = load_hle_symbol_candidates()
@@ -1559,7 +1570,11 @@ def main() -> int:
         "dependencies": dependencies,
         "spu": {**spu_result, "complete": spu_complete},
         "hle": {"inventory_complete": hle_inventory_complete,
-                "runtime_handler_count": len(hle_nids),
+                "known_registered_handler_count": len(hle_nids),
+                "generated_handler_count": len(generated_hle_nids),
+                "audited_runtime_context_handler_count": len(runtime_context_hle_nids),
+                "runtime_context_registration_count": runtime_hle_inventory.source_registration_count,
+                "runtime_context_inventory_complete": runtime_hle_inventory.complete,
                 "import_records": import_records_count,
                 "unique_import_nids": len(hle_import_nids),
                 "imports_with_handler": len(hle_import_nids & hle_nids),

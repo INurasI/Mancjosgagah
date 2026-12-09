@@ -16,6 +16,8 @@ import mega_download
 import recomp_stats
 import recomp_diagnostics
 import recompile_game
+from hle_runtime_inventory import scan_sysprx_runtime_hle
+from hle_nid_symbols import compute_ps3_nid
 
 
 def test_public_game_config_does_not_store_mega_url_or_key():
@@ -906,6 +908,116 @@ def test_dependency_inventory_classifies_hle_nids():
     assert inventory["hle_import_nids"] == ["0000ABCD"]
     assert inventory["edges"][0]["status"] == "hle-handler"
     assert inventory["unresolved_imports"] == 0
+
+
+def _write_sysprx_runtime_fixture(root: Path, *, include_boot_call: bool = True,
+                                 fake_thread_create: bool = False,
+                                 add_unparsed_registration: bool = False) -> None:
+    sysprx = root / "runtime/ppu/ppu_sysprx.cpp"
+    sysprx.parent.mkdir(parents=True, exist_ok=True)
+    thread_create_handler = "crt_ok" if fake_thread_create else "hle_ppu_thread_create"
+    registrations = [
+        '    ps3_hle_register_ctx(0x15BAE46Bu, "_cellGcmInitBody", hle_cellGcmInitBody);',
+        '    ps3_hle_register_ctx(ps3_compute_nid("sys_ppu_thread_create"), '
+        f'"sys_ppu_thread_create", {thread_create_handler});',
+        '    ps3_hle_register_ctx(ps3_compute_nid("sys_ppu_thread_get_id"), '
+        '"sys_ppu_thread_get_id", sys_ppu_thread_get_id);',
+        '    ps3_hle_register_ctx(ps3_compute_nid("sys_initialize_tls"), '
+        '"sys_initialize_tls", sys_initialize_tls);',
+        '    ps3_hle_register_ctx(ps3_compute_nid("sys_time_get_system_time"), '
+        '"sys_time_get_system_time", sys_time_get_system_time);',
+        '    ps3_hle_register_ctx(ps3_compute_nid("sys_ppu_thread_exit"), '
+        '"sys_ppu_thread_exit", hle_ppu_thread_exit);',
+        '    ps3_hle_register_ctx(ps3_compute_nid("_sys_process_atexitspawn"), '
+        '"_sys_process_atexitspawn", crt_ok);',
+    ]
+    if add_unparsed_registration:
+        registrations.append('    ps3_hle_register_ctx(dynamic_nid(), "unparsed", crt_ok);')
+    source_lines = [
+        "static void hle_cellGcmInitBody(void* ctx) { (void)ctx; }",
+        "static void hle_ppu_thread_create(void* ctx) { (void)ctx; }",
+        "static void sys_ppu_thread_get_id(void* ctx) { (void)ctx; }",
+        "static void sys_initialize_tls(void* ctx) { (void)ctx; }",
+        "static void sys_time_get_system_time(void* ctx) { (void)ctx; }",
+        "static void hle_ppu_thread_exit(void* ctx) { (void)ctx; }",
+        "static void crt_ok(void* ctx) { (void)ctx; }",
+        'extern "C" void ppu_sysprx_register(void) {',
+        *registrations,
+        "}",
+        '// ps3_hle_register_ctx(dynamic_nid(), "comment-only", crt_ok);',
+    ]
+    sysprx.write_text("\n".join(source_lines) + "\n", encoding="utf-8")
+    main = root / "templates/project/main.cpp"
+    main.parent.mkdir(parents=True, exist_ok=True)
+    main_lines = ["void ppu_sysprx_register(void);", "int main() {"]
+    if include_boot_call:
+        main_lines.append("    ppu_sysprx_register();")
+    main_lines.extend(["    return 0;", "}"])
+    main.write_text("\n".join(main_lines) + "\n", encoding="utf-8")
+    cmake = root / "templates/project/CMakeLists.txt"
+    cmake.write_text(
+        'set(SOURCES "${PS3RECOMP_DIR}/runtime/ppu/ppu_sysprx.cpp")\n',
+        encoding="utf-8",
+    )
+
+
+def test_runtime_hle_inventory_counts_only_wired_audited_implementations(tmp_path):
+    root = tmp_path / "ps3recomp"
+    _write_sysprx_runtime_fixture(root)
+    inventory = scan_sysprx_runtime_hle(root)
+
+    expected = {
+        "15BAE46B", "24A1EA07", "350D454E", "744680A2", "8461E528", "AFF080A4",
+    }
+    assert inventory.complete is True
+    assert inventory.source_registration_count == 7
+    assert inventory.nids == expected
+    # These two runtime registrations target a generic unconditional-success
+    # placeholder and must not make their imports look implemented.
+    assert compute_ps3_nid("_sys_process_atexitspawn") not in inventory.nids
+    assert "2C847572" not in inventory.nids
+
+
+def test_runtime_hle_inventory_fails_closed_on_unwired_or_unparsed_source(tmp_path):
+    root = tmp_path / "ps3recomp"
+    _write_sysprx_runtime_fixture(root, include_boot_call=False)
+    inventory = scan_sysprx_runtime_hle(root)
+    assert inventory.complete is False
+    assert inventory.nids == frozenset()
+
+    _write_sysprx_runtime_fixture(root, add_unparsed_registration=True)
+    inventory = scan_sysprx_runtime_hle(root)
+    assert inventory.complete is False
+    assert inventory.nids == frozenset()
+
+
+def test_runtime_hle_inventory_rejects_placeholder_for_audited_handler(tmp_path):
+    root = tmp_path / "ps3recomp"
+    _write_sysprx_runtime_fixture(root, fake_thread_create=True)
+    inventory = scan_sysprx_runtime_hle(root)
+    assert inventory.complete is False
+    assert inventory.nids == frozenset()
+
+
+def test_runtime_hle_resolution_uses_registered_behavior_not_symbol_candidates(tmp_path):
+    root = tmp_path / "ps3recomp"
+    _write_sysprx_runtime_fixture(root)
+    inventory = scan_sysprx_runtime_hle(root)
+    candidates = recompile_game.load_hle_symbol_candidates()
+    modules = [{
+        "path": "EBOOT.BIN", "kind": "EBOOT", "import_inventory_complete": True,
+        "export_inventory_complete": True,
+        "imports": [
+            {"library": "sysPrxForUser", "nid": "24A1EA07"},
+            {"library": "sysPrxForUser", "nid": "2C847572"},
+        ],
+        "exports": [],
+    }]
+
+    result = recompile_game.resolve_module_dependencies(modules, set(inventory.nids), candidates)
+    assert [edge["status"] for edge in result["edges"]] == ["hle-handler", "unresolved"]
+    assert result["unresolved_imports"] == 1
+    assert result["edges"][1]["symbol_candidate"] == "_sys_process_atexitspawn"
 
 
 def test_hle_symbol_candidate_database_has_hash_valid_names_for_all_known_imports():

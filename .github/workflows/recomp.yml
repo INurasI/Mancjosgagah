@@ -13,6 +13,7 @@ on:
       - "tools/recomp_diagnostics.py"
       - "tools/hle_nid_symbols.py"
       - "tools/hle_nid_symbols.json"
+      - "tools/hle_runtime_inventory.py"
       - "tools/recomp_stats.py"
       - "config/game.json"
 
@@ -288,8 +289,15 @@ jobs:
               nids = sorted({nid.upper() for nid in unresolved
                              if isinstance(nid, str) and re.fullmatch(r"[0-9A-Fa-f]{8}", nid)})
               reported_missing = stats.get("hle", {}).get("imports_without_handler", "unknown")
-              print(f"::notice title=HLE NID inventory::unresolved handlers={reported_missing}; "
-                    f"valid unique NIDs in sample={len(nids)}")
+              known_registered = hle.get("known_registered_handler_count", "unknown")
+              generated_registered = hle.get("generated_handler_count", "unknown")
+              runtime_audited = hle.get("audited_runtime_context_handler_count", "unknown")
+              runtime_source_count = hle.get("runtime_context_registration_count", "unknown")
+              runtime_source_complete = hle.get("runtime_context_inventory_complete", False)
+              print(f"::notice title=HLE NID inventory::known registered handlers={known_registered}; "
+                    f"generated={generated_registered}; audited runtime context={runtime_audited}/"
+                    f"{runtime_source_count}; source complete={runtime_source_complete}; "
+                    f"unresolved imports={reported_missing}; candidate NIDs in sample={len(nids)}")
               dependencies = manifest.get("dependencies", {}) if isinstance(manifest, dict) else {}
               edges = dependencies.get("edges", []) if isinstance(dependencies, dict) else []
               unresolved_edges = sorted({

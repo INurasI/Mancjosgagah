@@ -1,18 +1,36 @@
 # TEST_RESULTS.md — результаты проверок
 
-## 2026-12-09 — HLE symbol-candidate diagnostics (local only)
+## 2026-12-09 — audit of boot-wired runtime HLE registrations (local; real rerun pending)
 
 | Проверка | Результат |
 |---|---|
-| `pytest tools/test_tools.py -q` без Capstone / с Capstone | ✅ 56/56 в обоих окружениях; synthetic/unit tests only |
-| HLE symbol map | ✅ 42/42 candidate hashes пересчитаны и совпали с NID; mismatch тест отклоняет ошибочную запись |
-| Candidate annotation serializer | ✅ synthetic fixture: все 42 пары в одном сообщении длиной 1 982 символа; без address-like `0x...` и raw-word полей |
+| `pytest tools/test_tools.py -q` без Capstone / с Capstone | ✅ 60/60 в обоих окружениях; включая runtime HLE parser, fail-closed и placeholder tests |
+| Pinned `ppu_sysprx_register` source audit | ✅ 45/45 direct context-registration calls parsed; 6 source-audited runtime handlers are template-wired and included; generic `crt_ok` registrations are excluded |
+| Synthetic join against the 42 curated imports | ✅ 6 classified `hle-handler`; 36 remain `unresolved`; synthetic only |
+| Python/workflow validation | ✅ `py_compile`, YAML, 20 shell blocks, embedded workflow Python, `git diff --check` passed; action-validator passed with known glob-path warning |
+| Real ISO/Recomp run after this change | ⏳ not run yet; latest actual run remains `48334334330` and still reports 42 unresolved imports until new Stage 2 execution |
+
+No PPU instruction semantics, TODO counts, or gate conditions were changed. The next real Recomp run must confirm the six runtime-source classifications; Android Runtime remains gated on Stage 2.
+
+## 2026-12-09 — HLE symbol candidates and real Recomp run (`48334334330`)
+
+| Проверка | Результат |
+|---|---|
+| GitHub CI run `48334334159` на commit `b7ce99f` | ✅ success; unit tests, workflow validation и CLI прошли |
+| Реальный Recomp run `48334334330` на commit `b7ce99f` | ⚠️ ISO download, Stage 1 и SELF setup прошли; строгий Stage 2 FAIL: EBOOT `TODO=15556`, один failed PPU module, 42 unresolved PPU dependencies и 42 unresolved HLE handlers |
+| PPU/SPU evidence | ⚠️ `functions=34537/26860`, `missing=0`; SPU `candidates=2`, `registered=2`, `unsupported=0`, `complete=True` |
+| Полный family inventory | ✅ check-run `148411067680`: 584/584 buckets; 32 detailed, 552 compact; `grouped-TODO=15556`, `module-TODO=15556`, `ungrouped-TODO=0` |
+| HLE symbol-candidate annotation | ✅ all 42 library/NID pairs named in one 1 982-character message; names remain diagnostic candidates, all 42 imports remain unresolved |
+| Annotation safety/limits | ✅ 18 annotations total; maximum 3487 characters; API scan found 0 address-like tokens and 0 raw-word fields |
+| HLE symbol map | ✅ 42/42 candidate hashes пересчитаны и совпали с NID; mismatch test отклоняет ошибочную запись |
+| Локальные tests | ✅ 56/56 с Capstone и 56/56 без него; synthetic/unit tests only |
 | Python/workflow validation | ✅ `py_compile`, YAML, 20 shell blocks, embedded strict-gate Python и `git diff --check` прошли; action-validator прошёл с известным предупреждением о glob paths |
-| Recompilation after this diagnostic change | ⏳ ещё не запускалась; last real run remains `48326840846`, strict Stage 2 FAIL |
+| Artifact metadata | ℹ️ `ice-age3-analysis-48334334330`, 26 092 bytes, ID `16301955362`; ZIP не скачивался |
+| Реальный PPU/SPU Stage 2 / Android / игровой запуск | ❌ Stage 2 FAIL; Runtime/APK и игровой PASS не подтверждены |
 
-Эти проверки улучшают только идентификационные подсказки: unresolved import status и строгий gate не меняются, symbol candidate не доказывает HLE behavior.
+Symbol candidates улучшают только идентификационные подсказки: unresolved import status и строгий gate не меняются, candidate name не доказывает HLE behavior. Последний run повторно подтвердил 15 556 PPU TODO и 42 HLE blockers.
 
-## 2026-12-09 — latest real Stage 1/2 run and full family coverage (`48326840846`)
+## 2026-12-09 — previous real Stage 1/2 run and full family coverage (`48326840846`)
 
 | Проверка | Результат |
 |---|---|

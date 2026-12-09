@@ -5,20 +5,21 @@
 Это **не** эмулятор PS3, не Winlator/Wine и не запуск оригинального ELF в эмуляторе.
 
 > Статус: **Этап 0 выполнен; Stage 1 прошёл в последнем real Actions run
-> `48326840846` (commit `c571164`); строгий Stage 2 завершился FAIL**. EBOOT: 15 556 PPU
+> `48334334330` (commit `b7ce99f`); строгий Stage 2 завершился FAIL**. EBOOT: 15 556 PPU
 > TODO, один failed PPU-модуль, 42 unresolved dependencies и 42 unresolved HLE handlers.
-> SPU inventory: 2/2 registered, `complete=True`. CI run `48326840975` успешен.
+> SPU inventory: 2/2 registered, `complete=True`. CI run `48334334159` успешен.
 >
 > Check-run опубликовал все 584 opcode-family buckets: 32 с подробной сводкой и ещё 552
-> компактными family/count записями. Вместе они покрывают `15556/15556` TODO; семейные
-> annotations ниже лимита GitHub и не содержат raw instruction words или адресов. Capstone
-> 5.0.7 распознал 108/15 556 TODO, но reference decode не доказывает PS3 PPU semantics.
-> Строгий Stage 2 gate не ослаблялся; игровой PASS, Android APK, 60 FPS и полная совместимость
-> не заявляются.
+> компактными family/count записями. Вместе они покрывают `15556/15556` TODO. Отдельная
+> annotation содержит symbol candidates для всех 42 HLE imports, но кандидаты не означают
+> наличие или корректность handlers. Диагностика не содержит raw instruction words или
+> адресов. Capstone 5.0.7 распознал 108/15 556 TODO, но reference decode не доказывает PS3
+> PPU semantics. Строгий Stage 2 gate не ослаблялся; игровой PASS, Android APK, 60 FPS и
+> полная совместимость не заявляются.
 >
-> Metadata-only artifact `ice-age3-analysis-48326840846` создан (25 456 bytes, ID
-> `16296214241`), но ZIP в этом цикле не скачивался. ISO, SELF, PRX и generated C/C++ не
-> хранятся в Git. MEGA link/key остаются только в GitHub Secret `MEGA_LINK`.
+> Metadata-only artifact `ice-age3-analysis-48334334330` создан (26 092 bytes, ID
+> `16301955362`), но ZIP не скачивался. ISO, SELF, PRX и generated C/C++ не хранятся в Git.
+> MEGA link/key остаются только в GitHub Secret `MEGA_LINK`.
 
 ## Быстрый старт (для будущих AI-агентов и разработчиков)
 
