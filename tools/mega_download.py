@@ -132,7 +132,15 @@ def _run_mega_py(url: str, out: Path, filename: str) -> Path:
     try:
         from mega import Mega  # package: mega.py; NOT the unrelated Arduino package `megapy`
     except ImportError as exc:
-        raise RuntimeError("библиотека mega.py не установлена; выполните pip install mega.py") from exc
+        details = _safe_exception_details(exc)
+        if getattr(exc, "name", None) == "mega":
+            raise RuntimeError(
+                f"библиотека mega.py отсутствует или не экспортирует Mega ({details})"
+            ) from None
+        raise RuntimeError(f"ошибка импорта mega.py ({details})") from None
+    except Exception as exc:  # importing old crypto/network dependencies can fail before download_url
+        details = _safe_exception_details(exc)
+        raise RuntimeError(f"ошибка инициализации модуля mega.py ({details})") from None
     try:
         result = Mega().download_url(url, dest_path=str(out), dest_filename=filename)
     except Exception as exc:  # library exceptions include HTTP and MEGA API errors

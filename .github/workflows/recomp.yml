@@ -73,9 +73,22 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r deps/ps3recomp/requirements.txt
-          # mega.py расшифровывает MEGA AES-CTR поток и проверяет MAC;
-          # пакет megapy относится к Arduino и здесь не используется.
-          python -m pip install "mega.py==1.0.8"
+          # Изолируем старый mega.py от зависимостей ps3recomp.
+          python -m venv "$RUNNER_TEMP/mega-venv"
+          "$RUNNER_TEMP/mega-venv/bin/python" -m pip install --upgrade pip
+          # mega.py расшифровывает AES-CTR и проверяет MAC; megapy — другой Arduino-пакет.
+          "$RUNNER_TEMP/mega-venv/bin/python" -m pip install "mega.py==1.0.8"
+          # mega.py pins tenacity<6, чья asyncio.coroutine удалена в Python 3.11+.
+          # API retry, используемый mega.py, проверен с tenacity 9.2.1; override изолирован.
+          "$RUNNER_TEMP/mega-venv/bin/python" -m pip install --no-deps "tenacity==9.2.1"
+          "$RUNNER_TEMP/mega-venv/bin/python" - <<'PY'
+          from mega import Mega
+          from tenacity import retry, retry_if_exception_type, wait_exponential
+          assert callable(Mega().download_url)
+          assert callable(retry(retry=retry_if_exception_type(RuntimeError),
+                                wait=wait_exponential(multiplier=2, min=2, max=60)))
+          print("MEGA client import/retry smoke test passed")
+          PY
 
       - name: Подготовка временного каталога
         run: |
@@ -89,7 +102,7 @@ jobs:
         run: |
           FILENAME=$(python -c 'import json; print(json.load(open("config/game.json", encoding="utf-8"))["mega_file_name"])')
           mkdir -p "$RUN_DIR/game" "$RUN_DIR/tmp"
-          TMPDIR="$RUN_DIR/tmp" python tools/mega_download.py \
+          TMPDIR="$RUN_DIR/tmp" "$RUNNER_TEMP/mega-venv/bin/python" tools/mega_download.py \
             --url "$MEGA_LINK" --out "$RUN_DIR/game" --filename "$FILENAME"
 
       - name: Анализ ISO (Этап 1)
@@ -184,3 +197,4 @@ jobs:
             rm -rf -- "$RUN_DIR"
           fi
           rm -f -- "$RUNNER_TEMP/ice-age3-self-keys.txt"
+          rm -rf -- "$RUNNER_TEMP/mega-venv"

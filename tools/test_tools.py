@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import struct
 import sys
+import types
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -87,6 +88,25 @@ def test_mega_py_failure_diagnostic_redacts_url_and_key(monkeypatch, tmp_path):
     assert "ApiError" in diagnostic and "http_status=403" in diagnostic and "code=-9" in diagnostic
     assert "ABC123" not in diagnostic and "key456" not in diagnostic
     assert "failed URL" not in diagnostic
+
+
+def test_mega_py_import_failure_is_sanitized(monkeypatch, tmp_path):
+    class BrokenModule(types.ModuleType):
+        def __getattr__(self, name):
+            raise AttributeError("private URL https://mega.nz/file/ABC123#key456")
+
+    monkeypatch.setitem(sys.modules, "mega", BrokenModule("mega"))
+    try:
+        mega_download._run_mega_py(
+            "https://mega.nz/file/ABC123#key456", tmp_path, "game.iso")
+    except RuntimeError as exc:
+        diagnostic = str(exc)
+    else:
+        raise AssertionError("ожидался безопасный RuntimeError")
+    assert "mega.py" in diagnostic
+    assert "ImportError" in diagnostic or "AttributeError" in diagnostic
+    assert "ABC123" not in diagnostic and "key456" not in diagnostic
+    assert "private URL" not in diagnostic
 
 
 def test_mega_py_adapter_uses_decrypting_client(tmp_path, monkeypatch):
