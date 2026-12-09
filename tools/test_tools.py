@@ -503,7 +503,7 @@ def test_scan_lift_output_counts_exact_generic_qemu_attn_pattern_as_aggregate(
     assert "00000200" not in json.dumps(metrics)
 
 
-def test_opcode_family_annotation_summary_keeps_top_32_in_one_aggregate():
+def test_opcode_family_annotation_summary_keeps_top_32_in_bounded_aggregates():
     groups = {f"op{index:02X}": 100 - index for index in range(32)}
     details = {
         group: {
@@ -523,12 +523,13 @@ def test_opcode_family_annotation_summary_keeps_top_32_in_one_aggregate():
         "unsupported_instruction_reference_decoder": "Capstone test",
     }
 
-    summary = recomp_diagnostics.format_opcode_family_detail_summary(module, "EBOOT")
-    assert summary.startswith("EBOOT; ")
-    assert all(f"{group}(TODO={count};" in summary for group, count in groups.items())
-    assert summary.count("generic-QEMU-ATTN-exact-pattern=") == 32
-    assert len(summary) < 12_000
-    assert "raw=" not in summary and "0x00000200" not in summary
+    summaries = recomp_diagnostics.format_opcode_family_detail_summaries(module, "EBOOT")
+    combined = "\n".join(summaries)
+    assert len(summaries) == 2
+    assert all(len(summary) < 4096 for summary in summaries)
+    assert all(f"{group}(TODO={count};" in combined for group, count in groups.items())
+    assert combined.count("generic-QEMU-ATTN-exact-pattern=") == 32
+    assert "raw=" not in combined and "0x00000200" not in combined
 
 
 def test_instrument_lifter_todo_encodings_is_comment_only_and_idempotent(tmp_path):

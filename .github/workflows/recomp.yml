@@ -182,7 +182,7 @@ jobs:
           import json, os, re, sys
           from pathlib import Path
           sys.path.insert(0, str(Path.cwd() / "tools"))
-          from recomp_diagnostics import format_opcode_family_detail_summary
+          from recomp_diagnostics import format_opcode_family_detail_summaries
           try:
               with open("recomp-stats.json", encoding="utf-8") as stream:
                   stats = json.load(stream)
@@ -249,8 +249,7 @@ jobs:
                           print("::notice title=PPU TODO encoding shape::"
                                 f"{label}; distinct={distinct}; zero={zero}; max-repeat={max_repeat}")
                       decoder = module.get("unsupported_instruction_reference_decoder")
-                      family_summary = format_opcode_family_detail_summary(module, label)
-                      if family_summary:
+                      for family_summary in format_opcode_family_detail_summaries(module, label):
                           print("::notice title=PPU TODO opcode family details::" + family_summary)
                       reference_mnemonics = module.get(
                           "unsupported_instruction_reference_mnemonics", {})

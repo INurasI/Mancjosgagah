@@ -5,6 +5,7 @@ import re
 
 _GROUP_PATTERN = re.compile(r"op[0-9A-F]{2}(?:_(?:vx|xo|sub|ds)[0-9A-F]{1,3})?")
 _MNEMONIC_PATTERN = re.compile(r"[A-Za-z0-9_.+-]{1,32}")
+_MAX_ANNOTATION_CHARS = 3500
 
 
 def _count(value: object) -> str:
@@ -31,20 +32,19 @@ def _mnemonic_summary(value: object) -> str:
     return ",".join(f"{mnemonic}:{count}" for mnemonic, count in pairs[:6])
 
 
-def format_opcode_family_detail_summary(module: object, label: object) -> str:
-    """Format up to 32 family aggregates as one notice, never exposing raw words.
+def format_opcode_family_detail_summaries(module: object, label: object) -> list[str]:
+    """Format up to 32 family aggregates into bounded notices, never raw words.
 
-    GitHub Actions limits the number of visible annotations for a step. Keeping
-    all family details in one notice prevents earlier summary notices from
-    truncating the diagnostic. Only validated family names, numeric counters,
-    and filtered reference mnemonics are included.
+    GitHub truncates an annotation message at 4096 characters. This function
+    keeps each message below 3500 characters and validates every dynamic field.
+    Raw instruction words, addresses, and generated source are never included.
     """
     if not isinstance(module, dict):
-        return ""
+        return []
     groups = module.get("unsupported_instruction_opcode_groups", {})
     details = module.get("unsupported_instruction_opcode_group_details", {})
     if not isinstance(groups, dict) or not isinstance(details, dict):
-        return ""
+        return []
 
     pairs = [
         (name, count)
@@ -86,5 +86,23 @@ def format_opcode_family_detail_summary(module: object, label: object) -> str:
         )
 
     if not rendered:
-        return ""
-    return f"{safe_label}; " + " | ".join(rendered)
+        return []
+
+    prefix = f"{safe_label}; family-details: "
+    chunks: list[list[str]] = []
+    current: list[str] = []
+    for item in rendered:
+        candidate = prefix + " | ".join([*current, item])
+        if current and len(candidate) > _MAX_ANNOTATION_CHARS - 32:
+            chunks.append(current)
+            current = [item]
+        else:
+            current.append(item)
+    if current:
+        chunks.append(current)
+
+    total = len(chunks)
+    return [
+        f"{safe_label}; family-details {index}/{total}: " + " | ".join(chunk)
+        for index, chunk in enumerate(chunks, start=1)
+    ]
