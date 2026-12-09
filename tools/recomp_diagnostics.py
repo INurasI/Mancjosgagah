@@ -5,6 +5,9 @@ import re
 
 _GROUP_PATTERN = re.compile(r"op[0-9A-F]{2}(?:_(?:vx|xo|sub|ds)[0-9A-F]{1,3})?")
 _MNEMONIC_PATTERN = re.compile(r"[A-Za-z0-9_.+-]{1,32}")
+_HLE_LIBRARY_PATTERN = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,127}")
+_HLE_SYMBOL_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,127}")
+_HLE_NID_PATTERN = re.compile(r"[0-9A-Fa-f]{8}")
 _MAX_ANNOTATION_CHARS = 3500
 _MAX_DETAILED_FAMILIES = 32
 
@@ -33,7 +36,7 @@ def _mnemonic_summary(value: object) -> str:
     return ",".join(f"{mnemonic}:{count}" for mnemonic, count in pairs[:6])
 
 
-def _chunk_family_messages(label: str, category: str, items: list[str], separator: str) -> list[str]:
+def _chunk_messages(label: str, category: str, items: list[str], separator: str) -> list[str]:
     if not items:
         return []
 
@@ -57,6 +60,34 @@ def _chunk_family_messages(label: str, category: str, items: list[str], separato
         f"{label}; {category} {index}/{total}: " + separator.join(chunk)
         for index, chunk in enumerate(chunks, start=1)
     ]
+
+
+def format_unresolved_dependency_summaries(edges: object) -> list[str]:
+    """Format unresolved library/NID pairs with optional name candidates.
+
+    Candidate names are hints only; this annotation deliberately does not imply
+    that an HLE implementation exists or is behaviorally correct. It includes
+    no function addresses, instruction words, or generated source.
+    """
+    if not isinstance(edges, list):
+        return []
+    pairs = set()
+    for edge in edges:
+        if not isinstance(edge, dict) or edge.get("status") != "unresolved":
+            continue
+        library = edge.get("library")
+        nid = edge.get("nid")
+        if (not isinstance(library, str) or not _HLE_LIBRARY_PATTERN.fullmatch(library)
+                or not isinstance(nid, str) or not _HLE_NID_PATTERN.fullmatch(nid)):
+            continue
+        symbol = edge.get("symbol_candidate")
+        rendered = f"{library}:{nid.upper()}"
+        if isinstance(symbol, str) and _HLE_SYMBOL_PATTERN.fullmatch(symbol):
+            rendered += f"={symbol}"
+        pairs.add(rendered)
+    items = sorted(pairs)
+    return _chunk_messages(
+        "unresolved PPU dependencies", "library:NID=symbol-candidate", items, ",")
 
 
 def format_opcode_family_detail_summaries(module: object, label: object) -> list[str]:
@@ -139,10 +170,10 @@ def format_opcode_family_detail_summaries(module: object, label: object) -> list
 
     messages = [coverage]
     messages.extend(
-        _chunk_family_messages(safe_label, "family-details", rendered_details, " | ")
+        _chunk_messages(safe_label, "family-details", rendered_details, " | ")
     )
     compact_other = [f"{group}:{count}" for group, count in other_pairs]
     messages.extend(
-        _chunk_family_messages(safe_label, "other-family-TODO", compact_other, ",")
+        _chunk_messages(safe_label, "other-family-TODO", compact_other, ",")
     )
     return messages

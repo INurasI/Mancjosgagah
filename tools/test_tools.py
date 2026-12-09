@@ -908,6 +908,61 @@ def test_dependency_inventory_classifies_hle_nids():
     assert inventory["unresolved_imports"] == 0
 
 
+def test_hle_symbol_candidate_database_has_hash_valid_names_for_all_known_imports():
+    candidates = recompile_game.load_hle_symbol_candidates()
+    assert len(candidates) == 42
+    assert candidates[("cellgcmSys".casefold(), "15BAE46B")]["symbol"] == "_cellGcmInitBody"
+    assert candidates[("celll10n".casefold(), "A298CAD2")]["symbol"] == "l10n_convert_str"
+    assert candidates[("cellsail", "3A2D806C")]["symbol"] == "cellSailFutureGet"
+    assert candidates[("sysprxforuser", "24A1EA07")]["symbol"] == "sys_ppu_thread_create"
+
+
+def test_hle_symbol_candidate_database_rejects_a_hash_mismatch(tmp_path):
+    database_path = Path(__file__).with_name("hle_nid_symbols.json")
+    database = json.loads(database_path.read_text(encoding="utf-8"))
+    database["symbols"][0]["symbol"] = "not_the_registered_symbol"
+    bad_path = tmp_path / "bad-symbol-map.json"
+    bad_path.write_text(json.dumps(database), encoding="utf-8")
+    try:
+        recompile_game.load_hle_symbol_candidates(bad_path)
+    except ValueError as exc:
+        assert "NID hash mismatch" in str(exc)
+    else:
+        raise AssertionError("hash-inconsistent symbol candidate must be rejected")
+
+
+def test_unresolved_hle_symbol_candidate_is_diagnostic_only():
+    candidates = recompile_game.load_hle_symbol_candidates()
+    modules = [{
+        "path": "EBOOT.BIN", "kind": "EBOOT", "import_inventory_complete": True,
+        "export_inventory_complete": True,
+        "imports": [{"library": "cellSail", "nid": "3A2D806C"}],
+        "exports": [],
+    }]
+    inventory = recompile_game.resolve_module_dependencies(modules, set(), candidates)
+    edge = inventory["edges"][0]
+    assert edge["status"] == "unresolved"
+    assert edge["symbol_candidate"] == "cellSailFutureGet"
+    assert inventory["unresolved_imports"] == 1
+
+
+def test_unresolved_hle_symbol_annotations_include_candidates_without_addresses():
+    candidates = recompile_game.load_hle_symbol_candidates()
+    edges = []
+    for (library, nid), candidate in candidates.items():
+        edges.append({"status": "unresolved", "library": library, "nid": nid,
+                      "symbol_candidate": candidate["symbol"]})
+    messages = recomp_diagnostics.format_unresolved_dependency_summaries(edges)
+    rendered = "\n".join(messages)
+    assert len(messages) >= 1
+    assert all(len(message) <= 3500 for message in messages)
+    assert len({entry for entry in rendered.split(",") if entry}) >= 42
+    assert "cellSailFutureGet" in rendered
+    assert "sys_ppu_thread_create" in rendered
+    assert not re.search(r"0x[0-9A-Fa-f]{6,}", rendered)
+    assert "raw=" not in rendered.lower()
+
+
 def test_dependency_inventory_marks_duplicate_exports_ambiguous():
     modules = [
         {

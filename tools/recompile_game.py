@@ -22,6 +22,8 @@ import sys
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
+from hle_nid_symbols import load_hle_symbol_candidates
+
 FUNCTION_DEF = re.compile(
     r"^\s*void\s+(?:__attribute__\(\(weak\)\)\s+)?"
     r"(?:[A-Za-z_][A-Za-z0-9_]*_)?func_([0-9A-Fa-f]{8})\s*\([^;]*\)\s*\{\s*$")
@@ -792,8 +794,11 @@ def scan_prx_module_tables(elf_path: Path, parser_path: Path,
                                      lifted_imports, function_addresses)
 
 
-def resolve_module_dependencies(modules: list[dict], hle_nids: set[str]) -> dict:
+def resolve_module_dependencies(
+        modules: list[dict], hle_nids: set[str],
+        hle_symbol_candidates: dict[tuple[str, str], dict[str, str]] | None = None) -> dict:
     exports_by_key: dict[tuple[str, str], list[dict]] = {}
+    hle_symbol_candidates = hle_symbol_candidates or {}
     inventory_complete = True
     eboot_modules = [module for module in modules if module.get("kind") == "EBOOT"]
     eboot_exports_scanned = bool(eboot_modules) and all(
@@ -850,6 +855,12 @@ def resolve_module_dependencies(modules: list[dict], hle_nids: set[str]) -> dict
             candidates = exports_by_key.get(key, [])
             edge = {"from": module.get("path"), "library": library, "nid": nid,
                     "stub": imported.get("stub")}
+            # Candidate-name metadata only improves diagnostics; handler status
+            # still depends exclusively on the export inventory and registered HLE set.
+            symbol_candidate = hle_symbol_candidates.get(key)
+            if isinstance(symbol_candidate, dict):
+                edge["symbol_candidate"] = symbol_candidate.get("symbol")
+                edge["symbol_candidate_source"] = symbol_candidate.get("source")
             if len(candidates) == 1:
                 target = candidates[0]
                 edge.update({"status": "matched-export-not-linked",
@@ -1496,7 +1507,12 @@ def main() -> int:
     if not hle_inventory_complete:
         errors.append("gen_hle_nids.py не создал проверяемую таблицу обработчиков")
 
-    dependencies = resolve_module_dependencies(modules, hle_nids)
+    try:
+        hle_symbol_candidates = load_hle_symbol_candidates()
+    except ValueError as exc:
+        hle_symbol_candidates = {}
+        print(f"[recomp] HLE symbol hints unavailable: {exc}", file=sys.stderr)
+    dependencies = resolve_module_dependencies(modules, hle_nids, hle_symbol_candidates)
     hle_inventory_complete = hle_inventory_complete and dependencies["inventory_complete"]
     if not dependencies["inventory_complete"]:
         errors.append("PPU imports/exports dependency inventory неполный")

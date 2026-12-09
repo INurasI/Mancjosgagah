@@ -113,6 +113,6 @@ PASS этого инструмента, если когда-либо будет 
 
 1. Для latest run создан metadata-only artifact `48326840846` (25 456 bytes, ID `16296214241`); ZIP не скачивался. Если потребуется установить Title ID/регион/версию/hash, читать только JSON/Markdown metadata.
 2. Все 584 PPU family buckets уже опубликованы и сверены по сумме; дальнейший PPU decoder/lifter анализ должен опираться на PS3 PPU-authoritative evidence. Приоритетные агрегированные prefixes: `op3F`, `op13`, `op04`, `op1F`. Не публиковать raw words/addresses и не менять неподтверждённую семантику.
-3. Разобрать все 42 unresolved HLE NID/library pairs, подтвердить имена и семантику, реализовать корректные обработчики, затем повторно проверять EBOOT/PRX tables и все зависимости.
+3. Symbol candidates для 42 unresolved HLE NID/library pairs добавлены в `tools/hle_nid_symbols.json` и `docs/HLE_NID_RESEARCH.md`; annotations остаются diagnostic-only. Сначала проверить/исправить ABI `cellL10n` с тестами (две definitions есть, но сейчас несовместимы с зарегистрированным contract), затем реализовывать остальные imports только по подтверждённому поведению.
 4. Продолжить расследование PPU continuation/inventory с безопасными diagnostics; перезапустить строгий `recomp_stats.py` после только подтверждённых исправлений. Не менять критерии gate.
 5. Только после подтверждённого Stage 2 начинать Android Runtime; затем Vulkan, аудио, ввод, сохранения, Launcher и QA на настоящем TECNO Spark Go 1.

@@ -116,6 +116,14 @@
 - По primary-prefix aggregate крупнейшие buckets: `op00=10531`, `op3F=1810`/254 subgroups, `op11=634`, `op09=444`, `op01=401`, `op16=351`, `op05=349`, `op13=321`/131, `op06=278`, `op04=178`/85, `op1F=102`/88. Это групповые счётчики, не утверждение о валидных инструкциях/семантике.
 - Synthetic tests после изменений: 52/52 с Capstone и 52/52 без; они не подтверждают игру. Семантика PPU и строгий Stage 2 gate не изменялись. Artifact metadata `ice-age3-analysis-48326840846` (25 456 bytes, ID `16296214241`) проверена; ZIP не скачивался.
 
+## 2026-12-09 — HLE unresolved NID symbol candidates
+
+- По 42 библиотекам/NID из последнего реального run получены 42 hash-validated symbol candidates: 37 по `REG_FUNC`/`REG_FNID` из pinned RPCS3 source и 5 из pinned `ps3recomp` NID database. Таблица и ограничения доказательности: `docs/HLE_NID_RESEARCH.md`.
+- `tools/hle_nid_symbols.py` проверяет NID hash, source, формат и уникальность; `recompile_game.py` прикрепляет имя только как diagnostic metadata. Import остаётся `unresolved`, HLE count/gate не меняются. GitHub annotations смогут показать library/NID/symbol-candidate без игровых адресов или instruction words.
+- Source review нашёл только две точные HLE definitions в pinned `ps3recomp` для этих 42 symbols (`l10n_convert_str`, `l10n_get_converter`); их ABI/return contract расходится с RPCS3 registration signature. Другие 40 нельзя регистрировать простыми aliases; behavior-based fixes не делались.
+- Local verification: **56/56 tests** с Capstone и **56/56** без него; все 42 map hashes проверены, synthetic annotation содержит полный список одним сообщением (1 982 символа). Python/YAML/shell/embedded-gate validation и diff check прошли; action-validator сообщил только known glob-path warning.
+- Это улучшение диагностики, не новая рекомпиляция и не Stage 2 progress claim. Последний real ISO run остаётся FAIL на 15 556 PPU TODO и 42 unresolved HLE imports; strict gate не менялся.
+
 ## Этапы 1–8
 
 1. Исследование ISO — реальный run Stage 1 прошёл; точные metadata ещё нужно сохранить из Actions artifact.

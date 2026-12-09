@@ -37,6 +37,8 @@
 
 ### B-003. Не найдены HLE-обработчики для 42 PPU NID
 - **Факт:** latest real run `48326840846` подтвердил 42 уникальных unresolved HLE NID и 42 unresolved PPU dependency records; это остаётся Stage 2 blocker.
+- **Symbol candidates:** все 42 пары сопоставлены с именами по проверенной hash-схеме: 37 через `REG_FUNC`/`REG_FNID` в RPCS3 snapshot `6868dfc`, 5 через pinned `ps3recomp` NID database. Эти имена не считаются HLE handlers или доказательством поведения; [таблица и разбор](docs/HLE_NID_RESEARCH.md). Mapping добавляется только в diagnostics, не меняет статус edge или gate.
+- **Implementation review:** в pinned HLE source найдены только `l10n_convert_str` и `l10n_get_converter`, но их текущие ABI/return semantics расходятся с RPCS3 registration contract; их нельзя считать безопасными handlers до исправления и тестов. Остальные кандидаты не имеют точных definitions в соответствующих pinned HLE modules.
 - **Неразрешённые пары из annotation:**
   - `cellGcmSys`: `15BAE46B`, `3A33C1FD`
   - `cellL10n`: `2AD091C6`, `A298CAD2`, `CC1633CC`
@@ -46,7 +48,7 @@
   - `cellSysutil`: `3E22CB4B`, `4DD03A4E`
   - `sceNpTrophy`: `48BD97C7`
   - `sysPrxForUser`: `24A1EA07`, `2C847572`, `350D454E`, `42B23552`, `744680A2`, `8461E528`, `96328741`, `AFF080A4`
-- **Следующий шаг:** сопоставить NID с символами и реализовать подтверждённое поведение обработчиков. Пустые заглушки/фиктивный `CELL_OK` запрещены; пока хотя бы один import не разрешён, Stage 2 остаётся FAIL.
+- **Следующий шаг:** сначала зафиксировать/тестировать верный `cellL10n` ABI по проверяемому API-контракту, затем реализовывать остальные 40 imports только при наличии подтверждённого поведения. Symbol candidates из diagnostics не считать resolved. Пустые заглушки/фиктивный `CELL_OK` запрещены; пока хотя бы один import не разрешён, Stage 2 остаётся FAIL.
 
 ### B-004. Реальная полнота PPU exports/imports ещё не подтверждена по полному JSON
 - **Факт:** latest run `48326840846` зафиксировал один failed PPU module и 42 unresolved dependency records. Check-run annotations не показывают отдельного blocker по таблицам, но полный manifest ZIP не скачивался; per-module completeness flags, общий edge inventory и детали релокаций не перепроверены.

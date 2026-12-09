@@ -1,5 +1,17 @@
 # TEST_RESULTS.md — результаты проверок
 
+## 2026-12-09 — HLE symbol-candidate diagnostics (local only)
+
+| Проверка | Результат |
+|---|---|
+| `pytest tools/test_tools.py -q` без Capstone / с Capstone | ✅ 56/56 в обоих окружениях; synthetic/unit tests only |
+| HLE symbol map | ✅ 42/42 candidate hashes пересчитаны и совпали с NID; mismatch тест отклоняет ошибочную запись |
+| Candidate annotation serializer | ✅ synthetic fixture: все 42 пары в одном сообщении длиной 1 982 символа; без address-like `0x...` и raw-word полей |
+| Python/workflow validation | ✅ `py_compile`, YAML, 20 shell blocks, embedded strict-gate Python и `git diff --check` прошли; action-validator прошёл с известным предупреждением о glob paths |
+| Recompilation after this diagnostic change | ⏳ ещё не запускалась; last real run remains `48326840846`, strict Stage 2 FAIL |
+
+Эти проверки улучшают только идентификационные подсказки: unresolved import status и строгий gate не меняются, symbol candidate не доказывает HLE behavior.
+
 ## 2026-12-09 — latest real Stage 1/2 run and full family coverage (`48326840846`)
 
 | Проверка | Результат |

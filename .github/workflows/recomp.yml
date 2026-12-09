@@ -11,6 +11,8 @@ on:
       - "tools/iso_analyzer.py"
       - "tools/recompile_game.py"
       - "tools/recomp_diagnostics.py"
+      - "tools/hle_nid_symbols.py"
+      - "tools/hle_nid_symbols.json"
       - "tools/recomp_stats.py"
       - "config/game.json"
 
@@ -182,7 +184,10 @@ jobs:
           import json, os, re, sys
           from pathlib import Path
           sys.path.insert(0, str(Path.cwd() / "tools"))
-          from recomp_diagnostics import format_opcode_family_detail_summaries
+          from recomp_diagnostics import (
+              format_opcode_family_detail_summaries,
+              format_unresolved_dependency_summaries,
+          )
           try:
               with open("recomp-stats.json", encoding="utf-8") as stream:
                   stats = json.load(stream)
@@ -285,8 +290,6 @@ jobs:
               reported_missing = stats.get("hle", {}).get("imports_without_handler", "unknown")
               print(f"::notice title=HLE NID inventory::unresolved handlers={reported_missing}; "
                     f"valid unique NIDs in sample={len(nids)}")
-              if nids:
-                  print(f"::error title=Unresolved PPU HLE NIDs::{','.join(nids)}")
               dependencies = manifest.get("dependencies", {}) if isinstance(manifest, dict) else {}
               edges = dependencies.get("edges", []) if isinstance(dependencies, dict) else []
               unresolved_edges = sorted({
@@ -298,8 +301,8 @@ jobs:
               })
               print(f"::notice title=PPU dependency inventory::edges={len(edges)}; "
                     f"unresolved dependencies={len(unresolved_edges)}")
-              if unresolved_edges:
-                  print(f"::error title=Unresolved PPU dependencies::{','.join(unresolved_edges)[:3000]}")
+              for summary in format_unresolved_dependency_summaries(edges):
+                  print("::error title=Unresolved PPU dependencies::" + summary)
           sys.exit(0 if passed else 1)
           PY
 
