@@ -339,16 +339,31 @@ jobs:
               --notes "Beta-сборка Android-порта (Stage 3). Строгий Stage 2 гейт пройден; APK содержит только рекомпилированный код и рантайм — ISO/SELF/PRX не входят. Файлы игры кладутся в Android/data/kz.inurasi.iceage3/files/game (см. android/README.md). Подпись: ephemeral release-keystore этой сборки."
           gh release upload "$TAG" android/app/build/outputs/apk/release/app-release.apk --clobber
 
-      - name: Хвост логов сборки в аннотации (диагностика)
+      - name: Ошибка сборки в аннотации (диагностика)
         if: failure()
         run: |
-          for f in "$RUN_DIR/deps-console.log" "$RUN_DIR/so-console.log" "$RUN_DIR/apk-console.log"; do
+          for f in "$RUN_DIR/so-console.log" "$RUN_DIR/apk-console.log" "$RUN_DIR/deps-console.log"; do
             [ -f "$f" ] || continue
-            m=$(tail -n 40 "$f" | cut -c1-100 | tr '\n' '|' | cut -c1-3800)
+            m=$({ grep -E "error:|FAILED:|CMake Error|ninja: build stopped" "$f" | tail -n 25 | cut -c1-160;
+                  echo "--- last lines ---";
+                  tail -n 10 "$f" | cut -c1-160; } | tr '\n' '|' | cut -c1-3800)
             if [ -n "$m" ]; then
               printf '::error title=%s::%s\n' "$(basename "$f")" "$m"
             fi
           done
+
+      - name: Логи сборки как артефакт (диагностика)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ice-age3-buildlogs-${{ github.run_id }}
+          path: |
+            ${{ env.RUN_DIR }}/recomp-console.log
+            ${{ env.RUN_DIR }}/deps-console.log
+            ${{ env.RUN_DIR }}/so-console.log
+            ${{ env.RUN_DIR }}/apk-console.log
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Удаление игровых бинарников и ключей с runner'а
         if: always()
