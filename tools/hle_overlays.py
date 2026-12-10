@@ -1160,6 +1160,122 @@ void ps3_savedata_list_auto_save(ppu_context* ctx)
 
 
 
+
+# ---------------------------------------------------------------------------
+# sysPrxForUser verified overlay (RPCS3 Modules/sysPrxForUser.cpp and lv2
+# sys_prx.cpp @6868dfc2).
+#
+# The title imports _sys_process_atexitspawn (0x2C847572), _sys_process_at_Exitspawn
+# (0x96328741) and sys_prx_register_library (0x42B23552).  The pinned runtime
+# shadowed the atexit pair with a boot-time crt_ok ctx stub (return 0, hook
+# dropped) and had no library registration at all.  The overlay ports RPCS3's
+# real semantics: the atexit handlers keep the FIRST registered hook in HLE
+# inject-area guest slots (0x4800/0x4804, RPCS3 vm::gvar equivalents), and
+# sys_prx_register_library validates the library pointer (CELL_EFAULT on NULL
+# or out-of-range, lv2 vm::check_addr) and records the header EA.  The second
+# file removes the crt_ok shadow so the generated table resolves those NIDs.
+# ---------------------------------------------------------------------------
+
+SYSPRX_FILE_OVERLAYS = (
+    FileOverlay(
+        path="libs/system/sysPrxForUser.c",
+        base_sha256="463546f9b063be0e7cf59d3987d984f6fa25fc75c6c2c403839d4e03cae30ae7",
+        patched_sha256="fd8c1ed1acdbebd7b1ee02ccf9e7ed4a8ce873474cb5fd8d57ae57121036aa6b",
+        replacements=(
+            (
+            r"""    memset(yz_g2h(buf), 0, 256);
+    return CELL_OK;
+}
+""",
+            r"""    memset(yz_g2h(buf), 0, 256);
+    return CELL_OK;
+}
+
+/* ---------------------------------------------------------------------------
+ * Atexit spawn + PRX library registration (RPCS3 Modules/sysPrxForUser.cpp and
+ * lv2 sys_prx.cpp @6868dfc2)
+ * -----------------------------------------------------------------------*/
+
+/* RPCS3 keeps the atexit hooks in vm::gvar<vm::ptr<void()>> guest variables.
+ * The pinned recompiler has no module-variable loader, so the two hook slots
+ * live in the HLE inject area at 0x4800/0x4804 -- inside the 0x4000..0x5000
+ * gap between cellGcmSys's io/ea offset tables, which nothing else claims. */
+#define ATEXITSPAWN_GVAR_EA   (VM_HLE_INJECT_BASE + 0x4800u)
+#define AT_EXITSPAWN_GVAR_EA  (VM_HLE_INJECT_BASE + 0x4804u)
+
+/* _sys_process_atexitspawn -- NID 0x2C847572; RPCS3: store func only if the
+ * slot is still empty (the first registration wins). */
+void _sys_process_atexitspawn(void (*func)(void))
+{
+    printf("[sysPrxForUser] _sys_process_atexitspawn(func=0x%08X)\n",
+           (u32)(uintptr_t)func);
+    if (!vm_read32(ATEXITSPAWN_GVAR_EA))
+        vm_write32(ATEXITSPAWN_GVAR_EA, (u32)(uintptr_t)func);
+}
+
+/* _sys_process_at_Exitspawn -- NID 0x96328741; same contract, own slot. */
+void _sys_process_at_Exitspawn(void (*func)(void))
+{
+    printf("[sysPrxForUser] _sys_process_at_Exitspawn(func=0x%08X)\n",
+           (u32)(uintptr_t)func);
+    if (!vm_read32(AT_EXITSPAWN_GVAR_EA))
+        vm_write32(AT_EXITSPAWN_GVAR_EA, (u32)(uintptr_t)func);
+}
+
+/* sys_prx_register_library -- NID 0x42B23552 (lv2 _sys_prx_register_library).
+ * RPCS3 validates the pointer (CELL_EFAULT), snapshots the 28-byte library
+ * header and hands it to ppu_manual_load_imports_exports, which associates
+ * the exports with any initialized PRX carrying the same header.  The pinned
+ * recompiler resolves PRX exports at load time (prx_resolve_export), so the
+ * association half has no equivalent here; the header EA is recorded so the
+ * registration is real and inspectable, and bad pointers fail honestly. */
+#define SYSPRX_LIBRARY_HEADER_SIZE 0x1Cu
+
+static u32 s_registered_libraries[8];
+static u32 s_registered_library_count;
+
+s32 sys_prx_register_library(const void* library)
+{
+    u32 ea = (u32)(uintptr_t)library;
+    printf("[sysPrxForUser] sys_prx_register_library(library=0x%08X)\n", ea);
+    if (!ea || ea >= ppu_vm_size)
+        return CELL_EFAULT;                     /* vm::check_addr -> CELL_EFAULT */
+    if (s_registered_library_count < 8)
+        s_registered_libraries[s_registered_library_count++] = ea;
+    return CELL_OK;
+}
+""",
+            ),
+        ),
+    ),
+    FileOverlay(
+        path="runtime/ppu/ppu_sysprx.cpp",
+        base_sha256="162db66a7c9190ad3ca04664c8da34366a1e6449e1d5cd625609779c495112df",
+        patched_sha256="b2f95c2e1ea25d20b071915d17247f159aa8147b40669854057946b024891bcb",
+        replacements=(
+            (
+            r"""    ps3_hle_register_ctx(ps3_compute_nid("sys_time_get_system_time"), "sys_time_get_system_time", sys_time_get_system_time);
+    ps3_hle_register_ctx(ps3_compute_nid("sys_process_is_stack"),     "sys_process_is_stack",     sys_process_is_stack);
+    /* Atexit registration: nothing to do at boot, just succeed. */
+    ps3_hle_register_ctx(ps3_compute_nid("_sys_process_atexitspawn"), "_sys_process_atexitspawn", crt_ok);
+    ps3_hle_register_ctx(ps3_compute_nid("_sys_process_at_Exitspawn"),"_sys_process_at_Exitspawn",crt_ok);
+
+    /* Lightweight mutex family (guards global/singleton init in the CRT). */
+""",
+            r"""    ps3_hle_register_ctx(ps3_compute_nid("sys_time_get_system_time"), "sys_time_get_system_time", sys_time_get_system_time);
+    ps3_hle_register_ctx(ps3_compute_nid("sys_process_is_stack"),     "sys_process_is_stack",     sys_process_is_stack);
+    /* Atexit registration moved to libs/system/sysPrxForUser.c: the real
+     * handlers store the hook in the HLE inject area (RPCS3 g_ppu_atexitspawn
+     * semantics) and the generated table registers them under their NIDs. */
+
+    /* Lightweight mutex family (guards global/singleton init in the CRT). */
+""",
+            ),
+        ),
+    ),
+)
+
+
 OVERLAY_SPECS = (
     OverlaySpec(
         name="cellPamf",
@@ -1243,6 +1359,19 @@ OVERLAY_SPECS = (
         source_path="libs/system/cellSaveData.c",
         module="cellSaveData",
         registrations=(("4DD03A4E", "cellSaveDataListAutoSave"),),
+    ),
+    OverlaySpec(
+        name="sysPrxForUser",
+        overlays=SYSPRX_FILE_OVERLAYS,
+        fixture="tools/fixtures/test_sysprx_atexit_libreg.c",
+        source_define="CELL_SYSPRX_SOURCE",
+        source_path="libs/system/sysPrxForUser.c",
+        module="sysPrxForUser",
+        registrations=(
+            ("2C847572", "_sys_process_atexitspawn"),
+            ("96328741", "_sys_process_at_Exitspawn"),
+            ("42B23552", "sys_prx_register_library"),
+        ),
     ),
 )
 
