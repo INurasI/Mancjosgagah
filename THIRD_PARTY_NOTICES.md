@@ -33,7 +33,8 @@ Workflow временно checkout'ит закреплённые ревизии 
   прозрачность) — этого репозитория. SDK-оверлеи `cellFiber`/`win32_compat`/
   `cellPad` в `tools/hle_overlays.py` повторяют зафиксированные подходы
   `patches/ps3recomp-local.patch` этого репозитория (Android fiber no-op,
-  affinity через tid, touch-мерж в порт 0) поверх pinned `ps3recomp`.
+  affinity через tid, touch-мерж в порт 0, audio background-drop) поверх
+  pinned `ps3recomp`.
   Вынесенный фикс affinity (`sched_setaffinity(pthread_gettid_np(pt), ...)`)
   и no-fiber ветка — подход и комментарии перенесены из указанного патча.
 
