@@ -1886,8 +1886,11 @@ def verify_hle_overlay_runtime(ps3recomp_root: Path) -> None:
     generator = root / "tools/gen_hle_nids.py"
 
     for spec in OVERLAY_SPECS:
+        print(f"[overlay-verify] spec {spec.name} ({len(spec.registrations)} NID)",
+              file=sys.stderr, flush=True)
         _verify_overlay_guest_behavior(root, spec, compiler, cxx, generator)
 
+    print("[overlay-verify] lifter record probe", file=sys.stderr, flush=True)
     _verify_lifter_record_probe(root)
 
 
@@ -1934,15 +1937,23 @@ def _verify_overlay_guest_behavior(root: Path, spec: OverlaySpec,
     ]
     fixture = Path(__file__).resolve().parent / spec.fixture.removeprefix("tools/")
 
+    def _progress(step: str) -> None:
+        # stderr stays unbuffered even when the pipeline's stdout is a pipe,
+        # so a hard runner death still leaves the exact subprocess in the
+        # console the CI diagnostics step annotates.
+        print(f"[overlay-verify] {spec.name}: {step}", file=sys.stderr, flush=True)
+
     with tempfile.TemporaryDirectory(prefix=f"{spec.name.lower()}-hle-test-") as temporary_dir:
         temporary = Path(temporary_dir)
         all_table = temporary / "ppu_hle_nids_all.cpp"
         module_table = temporary / f"ppu_hle_nids_{spec.module}.cpp"
         for table, modules in ((all_table, ("--all",)), (module_table, (spec.module,))):
+            _progress(f"gen {' '.join(modules)}")
             command = [sys.executable, str(generator), "--out", str(table), *modules]
             try:
-                generated = subprocess.run(command, capture_output=True, text=True, check=False)
-            except OSError as exc:
+                generated = subprocess.run(command, capture_output=True, text=True,
+                                           check=False, timeout=300)
+            except (OSError, subprocess.TimeoutExpired) as exc:
                 raise HleOverlayError(f"could not run HLE NID generator: {exc}") from exc
             if generated.returncode or not table.is_file():
                 raise HleOverlayError(
@@ -1964,10 +1975,12 @@ def _verify_overlay_guest_behavior(root: Path, spec: OverlaySpec,
         compile_all_table = cxx + [
             "-std=c++20", "-c", str(all_table), "-o", str(all_table_object),
         ]
+        _progress("c++ all-table")
         try:
             compiled_all = subprocess.run(
-                compile_all_table, capture_output=True, text=True, check=False)
-        except OSError as exc:
+                compile_all_table, capture_output=True, text=True, check=False,
+                timeout=600)
+        except (OSError, subprocess.TimeoutExpired) as exc:
             raise HleOverlayError(f"could not compile generated HLE table: {exc}") from exc
         if compiled_all.returncode or not all_table_object.is_file():
             raise HleOverlayError(
@@ -1982,10 +1995,12 @@ def _verify_overlay_guest_behavior(root: Path, spec: OverlaySpec,
         compile_module_table = cxx + [
             "-std=c++20", "-c", str(module_table), "-o", str(module_table_object),
         ]
+        _progress(f"c++ {spec.module} table")
         try:
             compiled_module = subprocess.run(
-                compile_module_table, capture_output=True, text=True, check=False)
-        except OSError as exc:
+                compile_module_table, capture_output=True, text=True, check=False,
+                timeout=600)
+        except (OSError, subprocess.TimeoutExpired) as exc:
             raise HleOverlayError(
                 f"could not compile {spec.name} HLE registration table: {exc}") from exc
         if compiled_module.returncode or not module_table_object.is_file():
@@ -2001,10 +2016,12 @@ def _verify_overlay_guest_behavior(root: Path, spec: OverlaySpec,
             f'-D{spec.source_define}="{source_path}"',
             "-c", str(fixture), "-o", str(fixture_object),
         ]
+        _progress("cc fixture")
         try:
             compiled_fixture = subprocess.run(
-                compile_fixture, capture_output=True, text=True, check=False)
-        except OSError as exc:
+                compile_fixture, capture_output=True, text=True, check=False,
+                timeout=600)
+        except (OSError, subprocess.TimeoutExpired) as exc:
             raise HleOverlayError(
                 f"could not compile {spec.name} guest-ABI fixture: {exc}") from exc
         if compiled_fixture.returncode or not fixture_object.is_file():
@@ -2018,18 +2035,22 @@ def _verify_overlay_guest_behavior(root: Path, spec: OverlaySpec,
         link = cxx + [
             str(fixture_object), str(module_table_object), "-o", str(executable),
         ]
+        _progress("link fixture")
         try:
-            linked = subprocess.run(link, capture_output=True, text=True, check=False)
-        except OSError as exc:
+            linked = subprocess.run(link, capture_output=True, text=True, check=False,
+                                    timeout=300)
+        except (OSError, subprocess.TimeoutExpired) as exc:
             raise HleOverlayError(f"could not link {spec.name} HLE fixture: {exc}") from exc
         if linked.returncode or not executable.is_file():
             raise HleOverlayError(
                 f"{spec.name} implementation and generated HLE table did not link: " +
                 (linked.stdout + linked.stderr)[-5000:]
             )
+        _progress("run fixture")
         try:
-            run = subprocess.run([str(executable)], capture_output=True, text=True, check=False)
-        except OSError as exc:
+            run = subprocess.run([str(executable)], capture_output=True, text=True,
+                                 check=False, timeout=120)
+        except (OSError, subprocess.TimeoutExpired) as exc:
             raise HleOverlayError(f"could not run {spec.name} HLE fixture: {exc}") from exc
         if run.returncode:
             raise HleOverlayError(

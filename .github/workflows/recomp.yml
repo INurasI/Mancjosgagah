@@ -142,7 +142,7 @@ jobs:
         if: steps.iso.outcome == 'success'
         run: |
           set -o pipefail
-          python tools/recompile_game.py \
+          PYTHONUNBUFFERED=1 python tools/recompile_game.py \
             --iso-report iso-report.json \
             --extract-dir "$RUN_DIR/extracted" \
             --ps3recomp deps/ps3recomp \
@@ -155,9 +155,13 @@ jobs:
       - name: Хвост консоли лифтинга в аннотации (диагностика сбоя)
         if: failure()
         run: |
-          msg=$(tail -n 30 "$RUN_DIR/recomp-console.log" 2>/dev/null | cut -c1-120 | tr '\n' '|' | cut -c1-3800)
+          msg=$(tail -n 60 "$RUN_DIR/recomp-console.log" 2>/dev/null | cut -c1-100 | tr '\n' '|' | cut -c1-3800)
           if [ -n "$msg" ]; then
             printf '::error title=Лифтинг Этап 2: последние строки консоли::%s\n' "$msg"
+          fi
+          oom=$(sudo dmesg 2>/dev/null | grep -iE "out of memory|oom-killer|killed process" | tail -3 | cut -c1-100 | tr '\n' '|')
+          if [ -n "$oom" ]; then
+            printf '::error title=OOM-killer::%s\n' "$oom"
           fi
           for f in $(find "$RUN_DIR/recompiled" -name '*.log' 2>/dev/null | head -4); do
             m=$(tail -n 8 "$f" | cut -c1-110 | tr '\n' '|' | cut -c1-1400)
