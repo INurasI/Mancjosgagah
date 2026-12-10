@@ -113,6 +113,8 @@ jobs:
 
       - name: Сверка lifting-путей между commit Recomp run и этой сборкой
         if: env.LIFTING_CODE_RECHECK == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           RECOMP_SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RECOMP_RUN_ID" --jq '.head_sha')
           echo "Stage 2 run commit: $RECOMP_SHA; сборка: $GITHUB_SHA"
