@@ -19,6 +19,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import traceback
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
@@ -1668,4 +1669,35 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        _code = main()
+    except SystemExit:
+        raise
+    except BaseException as _exc:
+        # Fail-visible: even an unhandled crash leaves a manifest the strict
+        # gate and recomp_stats can read (the runner's console is otherwise
+        # only visible in CI logs). The exception is re-raised unchanged so
+        # the step still fails with its original exit code.
+        _out = None
+        _argv = sys.argv
+        for _i, _a in enumerate(_argv):
+            if _a == "--out" and _i + 1 < len(_argv):
+                _out = _argv[_i + 1]
+            elif _a.startswith("--out="):
+                _out = _a.split("=", 1)[1]
+        if _out:
+            try:
+                _root = Path(_out).resolve()
+                _root.mkdir(parents=True, exist_ok=True)
+                (_root / "recompile-manifest.json").write_text(
+                    json.dumps({
+                        "schema_version": 1,
+                        "status": "crashed",
+                        "errors": [f"{type(_exc).__name__}: {_exc}"],
+                        "traceback": traceback.format_exc(limit=24),
+                    }, indent=2, ensure_ascii=False) + "\n",
+                    encoding="utf-8")
+            except OSError:
+                pass
+        raise
+    raise SystemExit(_code)

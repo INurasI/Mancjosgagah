@@ -141,6 +141,7 @@ jobs:
       - name: Лифтинг PPU/SPU (Этап 2)
         if: steps.iso.outcome == 'success'
         run: |
+          set -o pipefail
           python tools/recompile_game.py \
             --iso-report iso-report.json \
             --extract-dir "$RUN_DIR/extracted" \
@@ -149,7 +150,21 @@ jobs:
             --decrypt-tool deps/demons-souls-recomp/tools/decrypt_self.py \
             --keys "$RUNNER_TEMP/ice-age3-self-keys.txt" \
             --out "$RUN_DIR/recompiled" \
-            --jobs 2
+            --jobs 2 2>&1 | tee "$RUN_DIR/recomp-console.log"
+
+      - name: Хвост консоли лифтинга в аннотации (диагностика сбоя)
+        if: failure()
+        run: |
+          msg=$(tail -n 30 "$RUN_DIR/recomp-console.log" 2>/dev/null | cut -c1-120 | tr '\n' '|' | cut -c1-3800)
+          if [ -n "$msg" ]; then
+            printf '::error title=Лифтинг Этап 2: последние строки консоли::%s\n' "$msg"
+          fi
+          for f in $(find "$RUN_DIR/recompiled" -name '*.log' 2>/dev/null | head -4); do
+            m=$(tail -n 8 "$f" | cut -c1-110 | tr '\n' '|' | cut -c1-1400)
+            if [ -n "$m" ]; then
+              printf '::error title=Лифтинг: %s::%s\n' "$(basename "$f")" "$m"
+            fi
+          done
 
       - name: Статистика и строгий гейт
         if: always()
