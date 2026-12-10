@@ -6,7 +6,12 @@
 - **Raw words/addresses:** diagnostics сохраняют агрегаты и counts, без raw PPU instruction words и sample address arrays; check-run annotations последнего прогона не содержат address-like tokens. Artifact ZIP не скачивался, поэтому его содержимое напрямую не проверялось.
 - **Действие:** при восстановлении artifact storage прочитать только JSON/Markdown metadata. Не скачивать/публиковать ISO, SELF, PRX или generated C/C++ игры.
 
-## Задача 2. Закрыть реальные Stage 2 PPU/HLE блокеры
+## Задача 2. Закрыть реальные Stage 2 PPU/HLE блокеры — ВЫПОЛНЕНО (2026-12-10)
+- **Статус:** строгий Stage 2 гейт PASSED: Recomp run `48472986586` на commit `c6bd6e0` —
+  SUCCESS: `functions=34537/26860`, `missing=0`, `failed_modules=0`, `TODO=0`, unresolved
+  imports=0, SPU `2/2 registered, complete=True`. История фиксов — `PROGRESS.md` (2026-12-10).
+- Статический лифтинг не доказывает запуск или проходимость игры.
+
 - **Статус:** последний real run `48350480632` (commit `d329172`) завершился FAIL: EBOOT `TODO=15556`, один failed PPU module, `functions=34537/26860`, `missing=0`, `35` unresolved PPU dependencies и `35` unresolved HLE handlers. SPU inventory `2/2 registered`, `unsupported=0`, `complete=True`.
 - **Полный family coverage:** check-run `148469319629` подтвердил 584 buckets, `grouped-TODO=15556`, `module-TODO=15556`, `ungrouped-TODO=0`. 32 крупнейшие семьи имеют подробные агрегаты, ещё 552 отражены compact group/count списком; 6 family annotations длиной не более 3487 символов. Unresolved annotation перечислила 35 оставшихся symbol candidates; candidates не являются handlers. Основные major-prefix суммы остаются `op00=10531`, `op3F=1810`, `op11=634`, `op09=444`, `op01=401`, `op16=351`, `op05=349`, `op13=321`, `op06=278`, `op04=178`, `op1F=102`; вместе с остальными prefix buckets дают все TODO.
 - **Reference decode:** Capstone 5.0.7 распознал `108/15556`, не распознал `15448`; global shape `distinct=4018`, `zero=2665`, `max-repeat=2665`. В `op00` aggregate `attn:23`, generic-QEMU exact-pattern count — 15. Ни Capstone recognition, ни QEMU match не доказывают поддержку/семантику PS3 PPU; PPU semantics не менялись.

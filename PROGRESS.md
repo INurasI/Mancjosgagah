@@ -1,5 +1,30 @@
 # PROGRESS.md — история прогресса
 
+## 2026-12-10 — Этап 2 завершён: строгий гейт PPU/SPU PASSED
+
+- **Recomp run `48472986586` на commit `c6bd6e0` — SUCCESS (9m57s, check-run `148901582337`).**
+  Впервые строгий Stage 2 гейт пройден полностью: `functions=34537/26860`, `missing=0`,
+  `failed_modules=0`, `TODO=0`, `unsupported=0`, потерянных continuations/внешних целей = 0;
+  все найденные PPU NID сопоставлены зарегистрированным HLE handlers (unresolved imports=0);
+  SPU `candidates=2, registered=2, unsupported=0, complete=True`. CI run `48472986571` — success.
+- Путь от baseline `48350480632` (TODO=15556, 35 unresolved): verified HLE overlays
+  `7e97938` (cellL10n), `2f5fc7b` (mcrfs), `80c2e58` (cellSail, 24 NID), `5f8458b`
+  (sha-гард data-words), `fd62207` (cellResc/cellGcmSys/cellSaveData), `64372d2`
+  (sysPrxForUser + 6 audited ctx handlers), `88f6ac3` (cellMsgDialog + sceNpTrophy) —
+  36 overlay NID, 1280 generated handlers + 6 audited runtime context handlers, 93 модуля.
+- `544267c`: лифтер-фикс «потерянных продолжений» — регистрация main-function fallthrough,
+  repair хвостовых границ, emit-guard за краем code-окна (overlay pinned lifter
+  `471c73de..→4b384758..`, `EXPECTED_INSTRUMENTED_SHA256→448db902..`). Каждый патч проверен
+  синтетическими PPC-пробами (pristine даёт marker, overlaid — нет).
+- `ea34a02`+`6846244`: fail-visible диагностика (crash-manifest, консоль-хвост в ::error
+  annotations, stderr-прогресс/таймауты харнесса). Выявила: каждый Recomp run с `64372d2`
+  падал в `verify_hle_overlay_runtime` — раньше это маскировалось MEGA-инфра сбоями.
+- `c6bd6e0`: корневая причина — gcc 14 на ubuntu-latest делает implicit declaration ошибкой;
+  фикстуры sysPrx/msgdialog/trophy вызывали `ppu_hle_register_all()` без объявления.
+  Объявления добавлены; харнесс больше не использует blanket `-w`, вместо него
+  `-Werror=implicit-function-declaration/-Werror=incompatible-pointer-types/-Werror=int-conversion`.
+- D3-гейт открыт: Android-интеграция (Этап 3) разрешена после подтверждённого гейта.
+
 ## 2026-12-09 — Этап 0: аудит и фундамент
 
 - Изучен публичный репозиторий; на старте был только `README.md`.

@@ -1,5 +1,18 @@
 # TEST_RESULTS.md — результаты проверок
 
+## 2026-12-10 — строгий Stage 2 гейт PASSED (`c6bd6e0`, run `48472986586`)
+
+| Проверка | Результат |
+|---|---|
+| Recomp run `48472986586` (commit `c6bd6e0`) | ✅ SUCCESS за 9m57s; check-run `148901582337` conclusion=success |
+| PPU лифтинг | ✅ `functions=34537/26860`, `missing=0`, `failed_modules=0`, `TODO=0`, `unsupported=0`, потерянных continuations=0, внешних целей=0 |
+| PPU imports/HLE | ✅ 0 unresolved dependencies; все найденные NID сопоставлены зарегистрированным handlers (1280 generated + 6 audited ctx) |
+| SPU inventory | ✅ `candidates=2, registered=2, unsupported=0, complete=True` |
+| Verified HLE overlays (36 NID) | ✅ CLI-верификатор на pinned `e85647a`: 9 спек компилируются/линкуются/проходят guest-behavior фикстуры |
+| Локальный suite | ✅ 69/69 (`tools/test_tools.py`), `py_compile`, YAML/shell валидация workflow |
+| Лифтер-фикс (`544267c`) | ✅ Синтетические PPC-пробы: pristine даёт "missing continuation" marker, overlaid — нет (регистрация+repair+emit-guard); полная композиция pinned→overlays→TODO→data-words fail-closed гард PASS |
+| Корневая причина CI-падений (`c6bd6e0`) | ✅ Воспроизведена локально: implicit declaration `ppu_hle_register_all` в 3 фикстурах (gcc 14 = error); после фикса все 9 спек проходят на новых флагах харнесса |
+
 ## 2026-12-09 — verified `cellPamf` HLE overlay и real Recomp (`48350480632`)
 
 | Проверка | Результат |

@@ -2,6 +2,31 @@
 
 ## Актуальные блокеры
 
+### B-004. RESOLVED (2026-12-10): Recomp Stage 2 падал без manifest с `64372d2` по `ea34a02`
+- **Факт:** каждый Recomp run с добавления `sysPrxForUser` overlay (`64372d2`) падал на Этапе 2
+  с exit 1 до записи manifest; `88f6ac3` маскировал это MEGA-инфра сбоем (`mega.py:727`).
+- **Корневая причина (воспроизведена локально):** gcc 14 на `ubuntu-latest` считает implicit
+  function declaration ошибкой; фикстуры `test_sysprx_atexit_libreg.c:99`,
+  `test_cell_msgdialog_open_error_code.c:103`, `test_sce_np_trophy_abort.c:109` вызывали
+  `ppu_hle_register_all()` без объявления. Локальный Debian gcc 12 давал лишь предупреждение.
+- **Фикс:** `c6bd6e0` — объявления добавлены, blanket `-w` заменён на точечные
+  `-Werror=` промоции в харнессе. Diagnostics (`ea34a02`+`6846244`: crash-manifest,
+  консоль-хвост в ::error annotations, stderr-прогресс/таймауты) сделали отказ читаемым.
+- **Результат:** Recomp `48472986586` (commit `c6bd6e0`) — SUCCESS, строгий гейт пройден.
+
+### B-003. MEGA-инфра сбои runner'а
+- **Факт:** Recomp run `88f6ac3` (48465818221) упал за 2m33s на MEGA-загрузке ISO
+  (`mega.py:727 UnboundLocalError` — инфраструктура MEGA, наш конвейер не стартовал).
+  `gh run rerun` отказан ("workflow file may be broken"); повторный push (watched path)
+  триггерит новый run — рабочий путь перезапуска. Последующие runs (`544267c`, `c6bd6e0`)
+  скачивали ISO успешно — сбой эпизодический.
+- **Обход:** повторный пуш-триггер; диагностические шаги остаются на `always()`.
+
+### B-002. RESOLVED (2026-12-10): строгий Stage 2 пройден
+- Последний FAIL-прогон был `48350480632` (TODO=15556, 35 unresolved). Полный путь к PASS —
+  в `PROGRESS.md` (2026-12-10) и `TEST_RESULTS.md`; итог: run `48472986586` на `c6bd6e0`,
+  TODO=0, failed_modules=0, unresolved imports=0, SPU 2/2 complete.
+
 ### B-001. Metadata artifact Stage 1/2 не удалось скачать в sandbox
 - **Факт:** Реальный Recomp run `48303427064` на commit `995f06de0e6facdd3e826da6a08ada1f75f1687e` прошёл ISO download и Stage 1; создан metadata-only artifact `ice-age3-analysis-48303427064` (18 793 bytes, artifact ID `16284873696`, digest `sha256:3c7d26b501994bbd8ec013baa91b8c7f64f2ec3518c8587a6c30d91c9088117a`).
 - **Ограничение:** `gh run download 48303427064` завершился `EOF` при переходе на signed artifact-storage host. Та же ошибка повторилась для latest artifact `ice-age3-analysis-48338786385` (26 120 bytes; ID `16303451322`). GitHub API metadata и check-run annotations доступны, но ZIP с `iso-report.json`/`recompile-manifest.json` локально не получен. Title ID, регион, версия и SHA-256 ISO из полного отчёта поэтому не перенесены в `compat/`.
