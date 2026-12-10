@@ -6,18 +6,29 @@ name: Android beta build (Stage 3)
 # same ISO. Game binaries (ISO/SELF/PRX/generated C/C++) never leave the
 # runner; only the APK and build metadata are uploaded.
 
+# workflow_dispatch needs the file on the default branch to be dispatchable,
+# so the primary trigger is a push that touches this file: the job then
+# discovers the most recent successful Recompilation (PPU/SPU) run for this
+# branch itself and verifies the lifting-relevant code is identical between
+# that run's commit and this one (D3: the strict-gate certificate transfers
+# only when the lifting code did not change).
 on:
   workflow_dispatch:
     inputs:
       recomp_run_id:
-        description: "ID успешного Recompilation (PPU/SPU) run для этого же commit"
-        required: true
+        description: "ID успешного Recompilation (PPU/SPU) run для этого же commit (пусто — авто-поиск)"
+        required: false
         type: string
       release:
         description: "Создать beta GitHub Release с подписанным APK"
         required: false
         type: boolean
         default: false
+  push:
+    branches:
+      - arena/4393ab81-mancjosgagah
+    paths:
+      - ".github/workflows/build-android.yml"
 
 permissions:
   actions: read
@@ -33,20 +44,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - name: Checkout проекта
+      - name: Checkout проекта (полная история — для сверки lifting-путей)
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Проверка источника Stage 2
         env:
           GH_TOKEN: ${{ github.token }}
-          RECOMP_RUN_ID: ${{ inputs.recomp_run_id }}
+          RECOMP_RUN_ID_INPUT: ${{ inputs.recomp_run_id }}
         run: |
+          RECOMP_RUN_ID="$RECOMP_RUN_ID_INPUT"
           case "$RECOMP_RUN_ID" in
             ''|*[!0-9]*)
-              echo "::error::recomp_run_id должен быть числовым Actions run ID."
-              exit 2
+              RECOMP_RUN_ID=$(gh api                 "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&status=completed&conclusion=success&per_page=100"                 --paginate                 --jq '[.workflow_runs[] | select(.name == "Recompilation (PPU/SPU)")][0].id')
+              case "$RECOMP_RUN_ID" in
+                ''|*[!0-9]*)
+                  echo "::error::Не найден успешный Recompilation (PPU/SPU) run для этой ветки. Сначала запустите Stage 2 (push с изменением tools/recomp_stats.py), затем повторите push этого workflow."
+                  exit 2
+                  ;;
+              esac
+              echo "Auto-discovered Stage 2 run: $RECOMP_RUN_ID"
               ;;
           esac
+          echo "RECOMP_RUN_ID=$RECOMP_RUN_ID" >> "$GITHUB_ENV"
           curl --fail --silent --show-error --retry 2 \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
@@ -76,8 +97,11 @@ jobs:
               print("::error::Stage 2 run должен быть из текущей ветки.")
               sys.exit(1)
           if run.get("head_sha") != os.environ["GITHUB_SHA"]:
-              print("::error::Stage 2 manifest должен относиться к точному commit этой сборки.")
-              sys.exit(1)
+              # D3: the certificate transfers only when the lifting-relevant
+              # code is byte-identical between the Recomp run's commit and
+              # this build's commit (checked in the shell step below).
+              with open(os.environ["GITHUB_ENV"], "a") as env:
+                  env.write(f"LIFTING_CODE_RECHECK=1\n")
           if run.get("repository", {}).get("full_name", "").lower() != expected_repo:
               print("::error::Stage 2 run принадлежит другому репозиторию.")
               sys.exit(1)
@@ -87,11 +111,29 @@ jobs:
           print(f"Источник Stage 2 проверен: run {run['id']}, commit {run['head_sha']}.")
           PY
 
+      - name: Сверка lifting-путей между commit Recomp run и этой сборкой
+        if: env.LIFTING_CODE_RECHECK == '1'
+        run: |
+          RECOMP_SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RECOMP_RUN_ID" --jq '.head_sha')
+          echo "Stage 2 run commit: $RECOMP_SHA; сборка: $GITHUB_SHA"
+          CHANGED=$(git diff --name-only "$RECOMP_SHA" "$GITHUB_SHA" -- \
+            .github/workflows/recomp.yml \
+            tools/mega_download.py tools/iso_analyzer.py tools/recompile_game.py \
+            tools/recomp_diagnostics.py tools/hle_nid_symbols.py tools/hle_nid_symbols.json \
+            tools/hle_runtime_inventory.py tools/hle_overlays.py \
+            tools/fixtures/test_cell_pamf_type_index.c tools/recomp_stats.py \
+            config/game.json)
+          if [ -n "$CHANGED" ]; then
+            printf '::error::Код лифтинга изменился после Stage 2 run (%s): %s. Запустите новый Recomp run и повторите сборку.\n' "$RECOMP_SHA" "$(echo "$CHANGED" | tr '\n' ' ')"
+            exit 2
+          fi
+          echo "Lifting-пути идентичны — сертификат строгого гейта действителен."
+
       - name: Скачать отчёт Stage 2 и повторно проверить строгий гейт
         uses: actions/download-artifact@v8
         with:
-          name: ice-age3-analysis-${{ inputs.recomp_run_id }}
-          run-id: ${{ inputs.recomp_run_id }}
+          name: ice-age3-analysis-${{ env.RECOMP_RUN_ID }}
+          run-id: ${{ env.RECOMP_RUN_ID }}
           github-token: ${{ github.token }}
           path: stage2-report
 
@@ -272,7 +314,7 @@ jobs:
           retention-days: 14
 
       - name: Beta GitHub Release с подписанным APK
-        if: ${{ inputs.release == true }}
+        if: ${{ inputs.release == true || github.event_name == 'push' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
