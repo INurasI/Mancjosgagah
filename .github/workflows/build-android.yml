@@ -59,13 +59,16 @@ jobs:
           RECOMP_RUN_ID="$RECOMP_RUN_ID_INPUT"
           case "$RECOMP_RUN_ID" in
             ''|*[!0-9]*)
-              # The runs-list index lags the run's completion by up to a minute;
-              # retry so a push that fires minutes after the gate is not lost.
+              # The runs-list API on the runner answers intermittently (one job
+              # saw six empty attempts, then the same query succeed); retry
+              # with backoff. No --paginate: the newest successful run is
+              # always on the first page, and fewer requests mean fewer
+              # chances to trip a transient failure.
               RECOMP_RUN_ID=''
-              for _attempt in 1 2 3 4 5 6; do
-                RECOMP_RUN_ID=$(gh api                 "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&status=completed&conclusion=success&per_page=100"                 --paginate                 --jq '[.workflow_runs[] | select(.name == "Recompilation (PPU/SPU)")][0].id' || true)
+              for _attempt in 1 2 3 4 5 6 7 8 9 10; do
+                RECOMP_RUN_ID=$(gh api                 "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&status=completed&conclusion=success&per_page=100"                 --jq '[.workflow_runs[] | select(.name == "Recompilation (PPU/SPU)")][0].id' || true)
                 case "$RECOMP_RUN_ID" in
-                  ''|*[!0-9]*) RECOMP_RUN_ID=''; sleep 10; continue ;;
+                  ''|*[!0-9]*) RECOMP_RUN_ID=''; sleep 15; continue ;;
                   *) break ;;
                 esac
               done
