@@ -26,12 +26,18 @@ class HleOverlayError(RuntimeError):
 
 @dataclass(frozen=True)
 class FileOverlay:
-    """One exact source transformation, guarded by pre- and post-image hashes."""
+    """One exact source transformation, guarded by pre- and post-image hashes.
+
+    ``content`` marks a new-file overlay: the file must not exist yet (or must
+    already sit at its hashed content) and is created verbatim instead of
+    being patched.
+    """
 
     path: str
-    base_sha256: str
-    patched_sha256: str
-    replacements: tuple[tuple[str, str], ...]
+    base_sha256: str = ""
+    patched_sha256: str = ""
+    replacements: tuple[tuple[str, str], ...] = ()
+    content: str | None = None
 
 
 PAMF_NID = "28B4E2C1"
@@ -581,6 +587,412 @@ LIFTER_FILE_OVERLAYS = (
 
 
 
+# ---------------------------------------------------------------------------
+# cellSail verified overlay (RPCS3 Modules/cellSail.cpp @6868dfc2).
+#
+# The pinned cellSail.c implements a different 32-symbol subset (player
+# lifecycle keyed by the pinned handle table) and leaves the 24 symbols this
+# title imports unimplemented, so the generated table never registers them.
+# The overlay ports RPCS3's exact guest semantics for those 24 symbols and
+# aligns the six existing handlers whose guest-visible state the new handlers
+# share: both AdapterInitialize bodies now perform RPCS3's state checks,
+# callback copies and initialized/registered flag writes instead of zeroing;
+# both PlayerSet*Adapter handlers record the adapter RPCS3-style; Add/Remove
+# Descriptor maintain pSelf->descriptors so GetDescriptorCount observes them;
+# RemoveDescriptor returns the new count, as RPCS3 does.  The replacements
+# below were derived mechanically from the verified base->patched diff and are
+# applied in order; their sequence reproduces the patched sha256 exactly.
+# ---------------------------------------------------------------------------
+
+CELLSAIL_FILE_OVERLAYS = (
+    FileOverlay(
+        path="libs/codec/cellSail.c",
+        base_sha256="d2c091d2169895defcfe92e087ac0c3c4cb4ec8bde8d1aea26d5199edff870b1",
+        patched_sha256="8e20312fa035c7c76348b84af75fb831f1f8cb156807ad95071951a5bd867029",
+        replacements=(
+            (
+            r"""#include <stdlib.h>   /* getenv -- Clang errors on the implicit declaration MSVC allows */
+#include "../guest_struct.h"   /* GUEST_EA, guest_struct_load/store */
+
+/* Internal state */
+""",
+            r"""#include <stdlib.h>   /* getenv -- Clang errors on the implicit declaration MSVC allows */
+#include "../guest_struct.h"   /* GUEST_EA, guest_struct_load/store */
+/* Verified overlay (DECISIONS.md D9): firmware SDK guest-field offsets and
+ * error codes for the RPCS3-verified cellSail handlers in this file.  The
+ * firmware error numbering differs from the local cellSail.h defines:
+ * CELL_SAIL_ERROR_INVALID_ARG = 0x80610701, CELL_SAIL_ERROR_INVALID_STATE =
+ * 0x80610702.
+ *
+ * CellSailSoundAdapter    { b8 initialized@0; b8 registered@1;
+ *                           ptr pMakeup@4; ptr pCleanup@8;
+ *                           ptr pFormatChanged@12; ptr arg@16; u32 index@20;
+ *                           CellSailAudioFormat format@24 (24 bytes) }
+ * CellSailGraphicsAdapter { b8 initialized@0; b8 registered@1;
+ *                           ptr pMakeup@4; ptr pCleanup@8;
+ *                           ptr pFormatChanged@12; ptr pAlloc@16; ptr pFree@20;
+ *                           ptr arg@24; CellSailVideoFormat format@28
+ *                           (32 bytes); s32 index@60 }
+ * CellSailPlayer          { ...; s32 descriptors@72;
+ *                           ptr registeredDescriptors[2]@76; b8 paused@84;
+ *                           b8 booted@85; ptr sAdapter@88; ptr gAdapter@92 } */
+#define SAIL_FW_INVALID_ARG       0x80610701u
+#define SAIL_FW_INVALID_STATE     0x80610702u
+#define SAIL_SOUND_FORMAT_OFF     24u
+#define SAIL_SOUND_FORMAT_WORDS   6u
+#define SAIL_SOUND_INDEX_OFF      20u
+#define SAIL_GRAPHICS_FORMAT_OFF  28u
+#define SAIL_GRAPHICS_FORMAT_WORDS 8u
+#define SAIL_GRAPHICS_INDEX_OFF   60u
+#define SAIL_PLAYER_DESCRIPTORS_OFF 72u
+#define SAIL_PLAYER_SADAPTER_OFF  88u
+#define SAIL_PLAYER_GADAPTER_OFF  92u
+/* Adapter state flags are single bytes (RPCS3 bool fields): initialized at
+ * offset 0, registered at offset 1, accessed with vm_read8/vm_write8. */
+
+
+/* Internal state */
+""",
+            ),
+            (
+            r"""s32 cellSailPlayerSetSoundAdapter(CellSailPlayerHandle handle, u32 index, void* adapter)
+{
+    (void)index; (void)adapter;
+    u32 self_ea = (u32)handle;
+    for (int i = 0; i < CELL_SAIL_PLAYER_MAX; i++)
+        if (s_sail_players[i].in_use && s_sail_players[i].self_ea == self_ea)
+            return CELL_OK;
+    return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+}
+""",
+            r"""s32 cellSailPlayerSetSoundAdapter(CellSailPlayerHandle handle, u32 index, void* adapter)
+{
+    u32 self_ea = (u32)handle;
+    u32 adapter_ea = (u32)(uintptr_t)adapter;
+    for (int i = 0; i < CELL_SAIL_PLAYER_MAX; i++)
+        if (s_sail_players[i].in_use && s_sail_players[i].self_ea == self_ea) {
+            /* RPCS3 Modules/cellSail.cpp @6868dfc2: pSelf->sAdapter = pAdapter,
+             * pAdapter->index = index, pAdapter->registered = true.  The index
+             * range check against pSelf->attribute is not reproduced: the
+             * pinned cellSailPlayerInitialize2 zeroes the attribute block, so
+             * it would reject every non-zero index. */
+            if (adapter_ea && vm_base) {
+                vm_write32(adapter_ea + SAIL_SOUND_INDEX_OFF, index);
+                vm_write8(adapter_ea + 1, 1);   /* pAdapter->registered = true */
+                vm_write32(self_ea + SAIL_PLAYER_SADAPTER_OFF, adapter_ea);
+            }
+            return CELL_OK;
+        }
+    return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+}
+""",
+            ),
+            (
+            r"""s32 cellSailPlayerSetGraphicsAdapter(CellSailPlayerHandle handle, u32 index, void* adapter)
+{
+    (void)index; (void)adapter;
+    u32 self_ea = (u32)handle;
+    for (int i = 0; i < CELL_SAIL_PLAYER_MAX; i++)
+        if (s_sail_players[i].in_use && s_sail_players[i].self_ea == self_ea)
+            return CELL_OK;
+    return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+}
+""",
+            r"""s32 cellSailPlayerSetGraphicsAdapter(CellSailPlayerHandle handle, u32 index, void* adapter)
+{
+    u32 self_ea = (u32)handle;
+    u32 adapter_ea = (u32)(uintptr_t)adapter;
+    for (int i = 0; i < CELL_SAIL_PLAYER_MAX; i++)
+        if (s_sail_players[i].in_use && s_sail_players[i].self_ea == self_ea) {
+            /* RPCS3 Modules/cellSail.cpp @6868dfc2: pSelf->gAdapter = pAdapter,
+             * pAdapter->index = index, pAdapter->registered = true.  The index
+             * range check against pSelf->attribute is not reproduced: the
+             * pinned cellSailPlayerInitialize2 zeroes the attribute block, so
+             * it would reject every non-zero index. */
+            if (adapter_ea && vm_base) {
+                vm_write32(adapter_ea + SAIL_GRAPHICS_INDEX_OFF, index);
+                vm_write8(adapter_ea + 1, 1);   /* pAdapter->registered = true */
+                vm_write32(self_ea + SAIL_PLAYER_GADAPTER_OFF, adapter_ea);
+            }
+            return CELL_OK;
+        }
+    return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+}
+""",
+            ),
+            (
+            r"""                                  CellSailDescriptorHandle desc)
+{
+    (void)handle;
+    printf("[cellSail] AddDescriptor(player=%u, desc=%u)\n", handle, desc);
+    if (desc >= MAX_DESCRIPTORS || !s_descs[desc].in_use)
+        return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    return CELL_OK;
+}
+""",
+            r"""                                  CellSailDescriptorHandle desc)
+{
+    printf("[cellSail] AddDescriptor(player=%u, desc=%u)\n", handle, desc);
+    if (desc >= MAX_DESCRIPTORS || !s_descs[desc].in_use)
+        return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    /* RPCS3 Modules/cellSail.cpp @6868dfc2 bumps pSelf->descriptors (max 3)
+     * so cellSailPlayerGetDescriptorCount observes the registration. */
+    if (vm_base && handle) {
+        u32 count = vm_read32((u32)handle + SAIL_PLAYER_DESCRIPTORS_OFF);
+        if (count < 3)
+            vm_write32((u32)handle + SAIL_PLAYER_DESCRIPTORS_OFF, count + 1);
+    }
+    return CELL_OK;
+}
+""",
+            ),
+            (
+            r"""                                     CellSailDescriptorHandle desc)
+{
+    (void)handle;
+    if (desc >= MAX_DESCRIPTORS || !s_descs[desc].in_use)
+        return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    return CELL_OK;
+}
+""",
+            r"""                                     CellSailDescriptorHandle desc)
+{
+    if (desc >= MAX_DESCRIPTORS || !s_descs[desc].in_use)
+        return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    /* RPCS3 Modules/cellSail.cpp @6868dfc2 decrements pSelf->descriptors and
+     * RETURNS the new count in the error_code slot. */
+    if (vm_base && handle) {
+        u32 count = vm_read32((u32)handle + SAIL_PLAYER_DESCRIPTORS_OFF);
+        if (count > 0) {
+            count--;
+            vm_write32((u32)handle + SAIL_PLAYER_DESCRIPTORS_OFF, count);
+        }
+        return (s32)count;
+    }
+    return CELL_OK;
+}
+""",
+            ),
+            (
+            r"""
+/* cellSailSoundAdapterInitialize(pSelf, pCallbacks, pArg) -- NID 0x3D0D3B72.
+ * Same reasoning: zero it rather than leave the guest reading stale memory. */
+s32 cellSailSoundAdapterInitialize(u32 pSelf, u32 pCallbacks, u32 pArg)
+{
+    printf("[cellSail] SoundAdapterInitialize(self=0x%08X funcs=0x%08X)\n",
+           pSelf, pCallbacks);
+    if (!pSelf) return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    sail_zero_guest(pSelf, SAIL_ADAPTER_CLEAR);
+    return CELL_OK;
+}
+""",
+            r"""
+/* cellSailSoundAdapterInitialize(pSelf, pCallbacks, pArg) -- NID 0x3D0D3B72.
+ * RPCS3 Modules/cellSail.cpp @6868dfc2: reject an already-initialized or
+ * registered adapter with the firmware INVALID_STATE code, copy the three
+ * callback OPDs and the user argument, mark the adapter initialized and
+ * unregistered.  (The previous body zeroed 0x100 guest bytes instead, which
+ * left initialized=0 and made the verified Finalize/GetFrame state machine
+ * below reject every later call.) */
+s32 cellSailSoundAdapterInitialize(u32 pSelf, u32 pCallbacks, u32 pArg)
+{
+    printf("[cellSail] SoundAdapterInitialize(self=0x%08X funcs=0x%08X)\n",
+           pSelf, pCallbacks);
+    if (!pSelf) return (s32)SAIL_FW_INVALID_ARG;
+    if (!vm_base) return CELL_OK;
+    if (vm_read8(pSelf) || vm_read8(pSelf + 1))
+        return (s32)SAIL_FW_INVALID_STATE;
+    if (pCallbacks) {
+        vm_write32(pSelf + 4,  vm_read32(pCallbacks));      /* pMakeup */
+        vm_write32(pSelf + 8,  vm_read32(pCallbacks + 4));  /* pCleanup */
+        vm_write32(pSelf + 12, vm_read32(pCallbacks + 8));  /* pFormatChanged */
+    }
+    vm_write32(pSelf + 16, pArg);                           /* arg */
+    vm_write8(pSelf, 1);                                    /* initialized = true */
+    vm_write8(pSelf + 1, 0);                                /* registered = false */
+    return CELL_OK;
+}
+""",
+            ),
+            (
+            r"""s32 cellSailGraphicsAdapterInitialize(u32 pSelf, u32 pCallbacks, u32 pArg)
+{
+    (void)pArg;
+    printf("[cellSail] GraphicsAdapterInitialize(self=0x%08X funcs=0x%08X)\n",
+           pSelf, pCallbacks);
+    if (!pSelf) return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    sail_zero_guest(pSelf, SAIL_ADAPTER_CLEAR);
+    return CELL_OK;
+}
+""",
+            r"""s32 cellSailGraphicsAdapterInitialize(u32 pSelf, u32 pCallbacks, u32 pArg)
+{
+    printf("[cellSail] GraphicsAdapterInitialize(self=0x%08X funcs=0x%08X)\n",
+           pSelf, pCallbacks);
+    if (!pSelf) return (s32)SAIL_FW_INVALID_ARG;
+    if (!vm_base) return CELL_OK;
+    if (vm_read8(pSelf) || vm_read8(pSelf + 1))
+        return (s32)SAIL_FW_INVALID_STATE;
+    if (pCallbacks) {
+        vm_write32(pSelf + 4,  vm_read32(pCallbacks));      /* pMakeup */
+        vm_write32(pSelf + 8,  vm_read32(pCallbacks + 4));  /* pCleanup */
+        vm_write32(pSelf + 12, vm_read32(pCallbacks + 8));  /* pFormatChanged */
+        vm_write32(pSelf + 16, vm_read32(pCallbacks + 12)); /* pAlloc */
+        vm_write32(pSelf + 20, vm_read32(pCallbacks + 16)); /* pFree */
+    }
+    vm_write32(pSelf + 24, pArg);                           /* arg */
+    /* RPCS3 marks a freshly initialized graphics adapter registered. */
+    vm_write8(pSelf, 1);                                    /* initialized = true */
+    vm_write8(pSelf + 1, 1);                                /* registered = true */
+    return CELL_OK;
+}
+""",
+            ),
+            (
+            r"""    vm_write32((u32)alloc_ea + 8, (u32)(uintptr_t)pArg);
+    return CELL_OK;
+}
+""",
+            r"""    vm_write32((u32)alloc_ea + 8, (u32)(uintptr_t)pArg);
+    return CELL_OK;
+}
+
+/* ---------------------------------------------------------------------------
+ * Verified no-ops (RPCS3 UNIMPLEMENTED_FUNC + return CELL_OK @6868dfc2).
+ * Guest state is never touched.
+ * -----------------------------------------------------------------------*/
+
+s32 cellSailDescriptorSetEs(void) { return CELL_OK; }
+s32 cellSailPlayerInitialize(void) { return CELL_OK; }
+s32 cellSailGraphicsAdapterPtsToTimePosition(void) { return CELL_OK; }
+s32 cellSailGraphicsAdapterUpdateAvSync(void) { return CELL_OK; }
+s32 cellSailPlayerReplaceEventHandler(void) { return CELL_OK; }
+s32 cellSailSoundAdapterPtsToTimePosition(void) { return CELL_OK; }
+s32 cellSailMp4MovieGetMovieInfo(void) { return CELL_OK; }
+s32 cellSailDescriptorOpen(void) { return CELL_OK; }
+s32 cellSailMp4MovieGetTrackByTypeAndIndex(void) { return CELL_OK; }
+s32 cellSailAviMovieGetStreamByTypeAndIndex(void) { return CELL_OK; }
+s32 cellSailSoundAdapterUpdateAvSync(void) { return CELL_OK; }
+s32 cellSailGraphicsAdapterGetFrame(u32 pSelf, u32 pInfo)
+{
+    (void)pSelf; (void)pInfo;  /* RPCS3: no state checks, frame info untouched */
+    return CELL_OK;
+}
+s32 cellSailFutureGet(u32 pSelf, u64 timeout, u32 pResult)
+{
+    (void)pSelf; (void)timeout; (void)pResult;
+    return CELL_OK;
+}
+s32 cellSailFutureInitialize(u32 pSelf) { (void)pSelf; return CELL_OK; }
+s32 cellSailFutureFinalize(u32 pSelf) { (void)pSelf; return CELL_OK; }
+s32 cellSailFutureSet(u32 pSelf, s32 result)
+{
+    (void)pSelf; (void)result;
+    return CELL_OK;
+}
+s32 cellSailPlayerSetPaused(u32 pSelf, s32 paused)
+{
+    (void)pSelf; (void)paused;  /* RPCS3 does not write the paused flag */
+    return CELL_OK;
+}
+
+/* ---------------------------------------------------------------------------
+ * Adapter state machine (RPCS3 @6868dfc2).
+ * -----------------------------------------------------------------------*/
+
+static s32 sail_overlay_adapter_finalize(u32 pSelf)
+{
+    if (!vm_base || !pSelf)
+        return (s32)SAIL_FW_INVALID_STATE;
+    if (!vm_read8(pSelf))                        /* !initialized */
+        return (s32)SAIL_FW_INVALID_STATE;
+    if (vm_read8(pSelf + 1))                     /* registered */
+        return (s32)SAIL_FW_INVALID_STATE;
+    return CELL_OK;
+}
+
+s32 cellSailSoundAdapterFinalize(u32 pSelf)
+{
+    return sail_overlay_adapter_finalize(pSelf);
+}
+
+s32 cellSailGraphicsAdapterFinalize(u32 pSelf)
+{
+    return sail_overlay_adapter_finalize(pSelf);
+}
+
+s32 cellSailSoundAdapterGetFrame(u32 pSelf, u32 samples, u32 pInfo)
+{
+    (void)pInfo;  /* RPCS3 leaves the frame info untouched */
+    if (!vm_base || !pSelf)
+        return (s32)SAIL_FW_INVALID_STATE;
+    if (!vm_read8(pSelf))                        /* !initialized */
+        return (s32)SAIL_FW_INVALID_STATE;
+    if (vm_read8(pSelf + 1))                     /* registered */
+        return (s32)SAIL_FW_INVALID_STATE;
+    if (samples > 2048)
+        return (s32)SAIL_FW_INVALID_ARG;
+    return CELL_OK;
+}
+
+/* ---------------------------------------------------------------------------
+ * Format copies: *pFormat = pSelf->format, reserved fields included.
+ * -----------------------------------------------------------------------*/
+
+s32 cellSailSoundAdapterGetFormat(u32 pSelf, u32 pFormat)
+{
+    u32 i;
+    if (!vm_base || !pSelf || !pFormat)
+        return CELL_OK;
+    for (i = 0; i < SAIL_SOUND_FORMAT_WORDS; i++)
+        vm_write32(pFormat + 4u * i,
+                   vm_read32(pSelf + SAIL_SOUND_FORMAT_OFF + 4u * i));
+    return CELL_OK;
+}
+
+s32 cellSailGraphicsAdapterGetFormat(u32 pSelf, u32 pFormat)
+{
+    u32 i;
+    if (!vm_base || !pSelf || !pFormat)
+        return CELL_OK;
+    for (i = 0; i < SAIL_GRAPHICS_FORMAT_WORDS; i++)
+        vm_write32(pFormat + 4u * i,
+                   vm_read32(pSelf + SAIL_GRAPHICS_FORMAT_OFF + 4u * i));
+    return CELL_OK;
+}
+
+/* ---------------------------------------------------------------------------
+ * Player (RPCS3 @6868dfc2).
+ * -----------------------------------------------------------------------*/
+
+s32 cellSailPlayerGetDescriptorCount(u32 pSelf)
+{
+    if (!vm_base || !pSelf)
+        return 0;
+    return (s32)vm_read32(pSelf + SAIL_PLAYER_DESCRIPTORS_OFF);
+}
+
+s32 cellSailPlayerFinalize(u32 pSelf)
+{
+    u32 sAdapter, gAdapter;
+    if (!vm_base || !pSelf)
+        return CELL_OK;
+    /* RPCS3: clears the registered flag of both adapters the player keeps. */
+    sAdapter = vm_read32(pSelf + SAIL_PLAYER_SADAPTER_OFF);
+    if (sAdapter)
+        vm_write8(sAdapter + 1, 0);     /* sAdapter->registered = false */
+    gAdapter = vm_read32(pSelf + SAIL_PLAYER_GADAPTER_OFF);
+    if (gAdapter)
+        vm_write8(gAdapter + 1, 0);     /* gAdapter->registered = false */
+    return CELL_OK;
+}
+""",
+            ),
+        ),
+    ),
+)
+
+
 OVERLAY_SPECS = (
     OverlaySpec(
         name="cellPamf",
@@ -604,6 +1016,40 @@ OVERLAY_SPECS = (
             (L10N_GET_CONVERTER_NID, L10N_GET_CONVERTER),
         ),
     ),
+    OverlaySpec(
+        name="cellSail",
+        overlays=CELLSAIL_FILE_OVERLAYS,
+        fixture="tools/fixtures/test_cell_sail_core.c",
+        source_define="CELL_SAIL_SOURCE",
+        source_path="libs/codec/cellSail.c",
+        module="cellSail",
+        registrations=(
+            ("0247C69E", "cellSailGraphicsAdapterGetFrame"),
+            ("0D0C2F0C", "cellSailDescriptorSetEs"),
+            ("17932B26", "cellSailPlayerInitialize"),
+            ("1872331B", "cellSailGraphicsAdapterPtsToTimePosition"),
+            ("18B4629D", "cellSailPlayerFinalize"),
+            ("3A2D806C", "cellSailFutureGet"),
+            ("44A20E79", "cellSailGraphicsAdapterUpdateAvSync"),
+            ("47632810", "cellSailPlayerReplaceEventHandler"),
+            ("4AE979DF", "cellSailSoundAdapterPtsToTimePosition"),
+            ("4CC54F8E", "cellSailFutureInitialize"),
+            ("5783A454", "cellSailMp4MovieGetMovieInfo"),
+            ("752F8585", "cellSailPlayerGetDescriptorCount"),
+            ("76488BB1", "cellSailGraphicsAdapterFinalize"),
+            ("7EB8D6B5", "cellSailSoundAdapterGetFrame"),
+            ("9553AF65", "cellSailFutureFinalize"),
+            ("A37FED15", "cellSailFutureSet"),
+            ("C044FAB1", "cellSailDescriptorOpen"),
+            ("C2D90EC9", "cellSailMp4MovieGetTrackByTypeAndIndex"),
+            ("D1462438", "cellSailSoundAdapterFinalize"),
+            ("D1D55A90", "cellSailPlayerSetPaused"),
+            ("DDEBD2A5", "cellSailAviMovieGetStreamByTypeAndIndex"),
+            ("EEC22809", "cellSailSoundAdapterUpdateAvSync"),
+            ("F25F197D", "cellSailSoundAdapterGetFormat"),
+            ("FFD58AA4", "cellSailGraphicsAdapterGetFormat"),
+        ),
+    ),
 )
 
 # Every NID whose guest behavior and generated registration the verifier has
@@ -618,6 +1064,27 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _plan_new_file_overlay(root: Path, overlay: FileOverlay,
+                           pending: list, already_patched: list[str]) -> list:
+    """Plan a new-file overlay: create it verbatim or accept the hashed copy."""
+    path = root / overlay.path
+    content = overlay.content.encode("utf-8")
+    content_hash = _sha256(content)
+    if overlay.patched_sha256 and content_hash != overlay.patched_sha256:
+        raise HleOverlayError(
+            f"new-file overlay content hash mismatch for {overlay.path}: sha256={content_hash}")
+    if path.exists():
+        existing_hash = _sha256(path.read_bytes())
+        if existing_hash != content_hash:
+            raise HleOverlayError(
+                f"new-file overlay refuses to overwrite existing source at "
+                f"{overlay.path}: sha256={existing_hash}")
+        already_patched.append(overlay.path)
+        return pending
+    pending.append((path, content, overlay.path))
+    return pending
+
+
 def _apply_file_overlays(root: Path, overlays: Iterable[FileOverlay]) -> tuple[str, ...]:
     """Apply a set of guarded edits, validating all inputs before writing any."""
     overlays = tuple(overlays)
@@ -629,6 +1096,9 @@ def _apply_file_overlays(root: Path, overlays: Iterable[FileOverlay]) -> tuple[s
         if relative.is_absolute() or ".." in relative.parts:
             raise HleOverlayError(f"unsafe overlay path: {overlay.path}")
         path = root / relative
+        if overlay.content is not None:
+            pending = _plan_new_file_overlay(root, overlay, pending, already_patched)
+            continue
         try:
             original = path.read_bytes()
         except OSError as exc:

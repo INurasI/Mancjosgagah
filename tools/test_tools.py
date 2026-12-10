@@ -1175,8 +1175,34 @@ def test_verified_hle_overlay_refuses_unrecognized_source_without_writing(tmp_pa
 def test_verified_pamf_overlay_nid_matches_symbol_hash():
     from hle_overlays import OVERLAY_SPECS, PAMF_NID
 
-    assert HLE_OVERLAY_NIDS == frozenset({PAMF_NID, "2AD091C6", "A298CAD2", "CC1633CC"})
-    assert [spec.name for spec in OVERLAY_SPECS] == ["cellPamf", "cellL10n"]
+    cellsail_nids = frozenset({
+        "0247C69E",
+        "0D0C2F0C",
+        "17932B26",
+        "1872331B",
+        "18B4629D",
+        "3A2D806C",
+        "44A20E79",
+        "47632810",
+        "4AE979DF",
+        "4CC54F8E",
+        "5783A454",
+        "752F8585",
+        "76488BB1",
+        "7EB8D6B5",
+        "9553AF65",
+        "A37FED15",
+        "C044FAB1",
+        "C2D90EC9",
+        "D1462438",
+        "D1D55A90",
+        "DDEBD2A5",
+        "EEC22809",
+        "F25F197D",
+        "FFD58AA4",
+    })
+    assert HLE_OVERLAY_NIDS == frozenset({PAMF_NID, "2AD091C6", "A298CAD2", "CC1633CC"}) | cellsail_nids
+    assert [spec.name for spec in OVERLAY_SPECS] == ["cellPamf", "cellL10n", "cellSail"]
     for spec in OVERLAY_SPECS:
         nids = {nid for nid, _symbol in spec.registrations}
         assert len(nids) == len(spec.registrations), spec.name
