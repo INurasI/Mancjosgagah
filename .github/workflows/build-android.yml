@@ -73,8 +73,14 @@ jobs:
                 ''|*[!0-9]*)
                   echo "::error::Не найден успешный Recompilation (PPU/SPU) run для этой ветки. Сначала запустите Stage 2 (push с изменением tools/recomp_stats.py), затем повторите push этого workflow."
                   echo "::error::diag: gh $(gh --version | head -1)"
-                  gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&per_page=30" --jq '.workflow_runs[] | "\(.id) \(.name) \(.status)/\(.conclusion) \(.head_sha[0:7])"' || echo "::error::diag: unfiltered query failed rc=$?"
-                  gh api "repos/$GITHUB_REPOSITORY/actions/workflows" --jq '.workflows[] | "\(.name) \(.state)"' || echo "::error::diag: workflows query failed rc=$?"
+                  gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&per_page=30" --jq '.workflow_runs[] | "\(.id)|\(.name)|\(.status)|\(.conclusion)|\(.head_sha[0:8])"' > "$RUNNER_TEMP/diag-runs.txt" || echo "::error::diag: unfiltered query failed rc=$?"
+                  if [ -s "$RUNNER_TEMP/diag-runs.txt" ]; then
+                    while IFS= read -r line; do printf '::error::diag-run %s\n' "$line"; done < "$RUNNER_TEMP/diag-runs.txt"
+                  else
+                    echo "::error::diag-run <empty runs list>"
+                  fi
+                  gh api "repos/$GITHUB_REPOSITORY/actions/workflows" --jq '.workflows[] | "\(.name)|\(.state)"' > "$RUNNER_TEMP/diag-wf.txt" || echo "::error::diag: workflows query failed rc=$?"
+                  while IFS= read -r line; do printf '::error::diag-wf %s\n' "$line"; done < "$RUNNER_TEMP/diag-wf.txt"
                   exit 2
                   ;;
               esac
