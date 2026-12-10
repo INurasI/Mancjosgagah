@@ -38,6 +38,8 @@ s32 cellSysutilQueueGuestCallbackArgs(u32 opd, const u64 args[8])
     return 0;
 }
 
+void ppu_hle_register_all(void);
+
 static int failures;
 #define CHECK(condition, label) do { \
     if (condition) printf("[PASS] %s\n", label); \

@@ -2011,8 +2011,14 @@ def _verify_overlay_guest_behavior(root: Path, spec: OverlaySpec,
 
         fixture_object = temporary / f"{fixture.stem}.o"
         source_path = (root / spec.source_path).as_posix()
+        # gcc 14 promotes implicit-function-declaration /
+        # incompatible-pointer-types / int-conversion to hard errors; promote
+        # them explicitly here so a fixture that relies on an implicit
+        # declaration fails on every toolchain, not just the newest runner.
         compile_fixture = compiler + [
-            "-std=gnu17", "-w", "-I", str(root / "include"),
+            "-std=gnu17", "-Werror=implicit-function-declaration",
+            "-Werror=incompatible-pointer-types", "-Werror=int-conversion",
+            "-I", str(root / "include"),
             f'-D{spec.source_define}="{source_path}"',
             "-c", str(fixture), "-o", str(fixture_object),
         ]

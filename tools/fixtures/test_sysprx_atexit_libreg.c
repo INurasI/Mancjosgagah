@@ -32,6 +32,8 @@ void spu_lockline_lock(void) {}
 void spu_lockline_unlock(void) {}
 ps3_guest_caller_fn g_ps3_guest_caller = NULL;
 
+void ppu_hle_register_all(void);
+
 static int failures;
 #define CHECK(condition, label) do { \
     if (condition) printf("[PASS] %s\n", label); \
