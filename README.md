@@ -13,7 +13,11 @@
 > APK → Release `beta-4ef3e04d87` (`app-release.apk`, 95.8 MB). Bionic-фиксы рантайма
 > оформлены verified content-hash оверлеями (cellFiber без ucontext, sched_setaffinity);
 > символьный sweep vs bionic export set подтвердил полноту. Запуск на устройстве
-> (TECNO Spark Go 1) — следующий проверяемый шаг.
+> (TECNO Spark Go 1) — следующий проверяемый шаг. **Этапы 6–8 реализованы**
+> (2026-12-10, релизы `beta-534c690eaf` / `beta-b243342738`): сенсорное управление
+> (TouchControls → cellPad порт 0, редактор раскладки, opacity), бэкап/восстановление
+> сохранений (Saves), launcher со статусом файлов, настройками iceage3.ini и
+> диагностикой лога. Всё собрано в подписанных APK; проверка на устройстве впереди.
 >
 > Путь от baseline `48350480632` (TODO=15556, 35 unresolved): verified HLE overlays
 > (cellPamf, cellL10n, mcrfs, cellSail 24 NID, cellResc/cellGcmSys/cellSaveData,
