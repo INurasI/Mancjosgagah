@@ -763,7 +763,84 @@ WIN32COMPAT_AFFINITY_NEW = (
     "#else\n"
 )
 
+CELLPAD_TOUCH_OLD = "static void pad_poll_backend(void)\n{\n"
+CELLPAD_TOUCH_NEW = (
+    "#if defined(__ANDROID__)\n"
+    "/* Android: the on-screen controls (android/.../TouchControls.java, through\n"
+    " * android_main.cpp's JNI) as one more input source on port 0, merged after\n"
+    " * the real pads: buttons OR-ed, a stick the touch moves wins over the others'\n"
+    " * idle axes. buttons: CELL_PAD_CTRL_*; sticks: lx | ly << 8 | rx << 16 |\n"
+    " * ry << 24, 0 = left/up, 128 centre, 255 = right/down. Written by the UI\n"
+    " * thread, read here: one atomic word each. */\n"
+    "static uint32_t s_touch_btns;\n"
+    "static uint32_t s_touch_sticks = 0x80808080u;\n"
+    "void ps3_pad_touch_set(uint32_t buttons, uint32_t sticks)\n"
+    "{\n"
+    "    __atomic_store_n(&s_touch_btns, buttons & 0xFFFFu, __ATOMIC_RELEASE);\n"
+    "    __atomic_store_n(&s_touch_sticks, sticks, __ATOMIC_RELEASE);\n"
+    "}\n"
+    "\n"
+    "static void pad_merge_touch(void)\n"
+    "{\n"
+    "    const uint32_t tb = __atomic_load_n(&s_touch_btns, __ATOMIC_ACQUIRE);\n"
+    "    const uint32_t ts = __atomic_load_n(&s_touch_sticks, __ATOMIC_ACQUIRE);\n"
+    "    if (!tb && ts == 0x80808080u) return;   /* nothing touched */\n"
+    "    PadHostState* hs = &s_host_state[0];\n"
+    "    int lx = (int)(ts & 255), ly = (int)(ts >> 8 & 255);\n"
+    "    int rx = (int)(ts >> 16 & 255), ry = (int)(ts >> 24);\n"
+    "    if (!hs->connected) {\n"
+    "        hs->connected = 1;\n"
+    "        hs->buttons = 0;\n"
+    "        hs->analog_lx = hs->analog_ly = hs->analog_rx = hs->analog_ry = 128;\n"
+    "        hs->trigger_l2 = hs->trigger_r2 = 0;\n"
+    "    }\n"
+    "    if (lx == 128) lx = hs->analog_lx;      /* the touch left a stick: the others' axes stand */\n"
+    "    if (ly == 128) ly = hs->analog_ly;\n"
+    "    if (rx == 128) rx = hs->analog_rx;\n"
+    "    if (ry == 128) ry = hs->analog_ry;\n"
+    "    const u16 b = (u16)(hs->buttons | tb);\n"
+    "    hs->buttons = b;\n"
+    "    hs->analog_lx = (u8)lx; hs->analog_ly = (u8)ly;\n"
+    "    hs->analog_rx = (u8)rx; hs->analog_ry = (u8)ry;\n"
+    "    hs->press_up       = (b & CELL_PAD_CTRL_UP)       ? 255 : 0;\n"
+    "    hs->press_down     = (b & CELL_PAD_CTRL_DOWN)     ? 255 : 0;\n"
+    "    hs->press_left     = (b & CELL_PAD_CTRL_LEFT)     ? 255 : 0;\n"
+    "    hs->press_right    = (b & CELL_PAD_CTRL_RIGHT)    ? 255 : 0;\n"
+    "    hs->press_triangle = (b & CELL_PAD_CTRL_TRIANGLE) ? 255 : 0;\n"
+    "    hs->press_circle   = (b & CELL_PAD_CTRL_CIRCLE)   ? 255 : 0;\n"
+    "    hs->press_cross    = (b & CELL_PAD_CTRL_CROSS)    ? 255 : 0;\n"
+    "    hs->press_square   = (b & CELL_PAD_CTRL_SQUARE)   ? 255 : 0;\n"
+    "}\n"
+    "#endif\n"
+    "\n"
+    "static void pad_poll_backend(void)\n"
+    "{\n"
+)
+
+CELLPAD_MERGE_CALL_OLD = (
+    "    if (!s_host_state[0].connected) pad_poll_keyboard();\n"
+    "    pad_track_assign();\n"
+    "    pad_unlock();\n"
+)
+CELLPAD_MERGE_CALL_NEW = (
+    "    if (!s_host_state[0].connected) pad_poll_keyboard();\n"
+    "#if defined(__ANDROID__)\n"
+    "    pad_merge_touch();\n"
+    "#endif\n"
+    "    pad_track_assign();\n"
+    "    pad_unlock();\n"
+)
+
 SDK_ANDROID_FILE_OVERLAYS = (
+    FileOverlay(
+        path="libs/input/cellPad.c",
+        base_sha256="bbcdf5ab3adff71e74e23839ce3761a754061dea9aceff962e2671ecc6325b6c",
+        patched_sha256="b92a3cadedbdab99adc3e167315f4af3d8ba5aa56f6cd5dfc1f37d03076f348a",
+        replacements=(
+            (CELLPAD_TOUCH_OLD, CELLPAD_TOUCH_NEW),
+            (CELLPAD_MERGE_CALL_OLD, CELLPAD_MERGE_CALL_NEW),
+        ),
+    ),
     FileOverlay(
         path="runtime/platform/win32_compat.c",
         base_sha256="d300c8ced0be52f030b3af7abd0b74504d692511da5fd36a589cbf5949c1ef7f",

@@ -117,6 +117,18 @@ void* rss_thread(void*) {
 
 }  // namespace
 
+/* The on-screen controls (TouchControls.java, UI thread) -> cellPad.c port 0.
+ * One atomic word per field on the cellPad side; this only forwards. */
+extern "C" void ps3_pad_touch_set(unsigned buttons, unsigned sticks);
+
+extern "C" JNIEXPORT void JNICALL
+Java_kz_inurasi_iceage3_TouchControls_nativeTouchPad(JNIEnv* env, jclass clazz,
+                                                     jint buttons, jint sticks)
+{
+    (void)env; (void)clazz;
+    ps3_pad_touch_set((unsigned)buttons, (unsigned)sticks);
+}
+
 extern "C" int SDL_main(int argc, char** argv)
 {
     (void)argc; (void)argv;

@@ -1,0 +1,478 @@
+package kz.inurasi.iceage3;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.hardware.input.InputManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.View;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * On-screen controls over the game (Stage 6): two floating sticks, the face buttons, the shoulders,
+ * a D-pad, START / SELECT and R3. Their state reaches the game's pad port 0 through nativeTouchPad
+ * (android_main.cpp -> cellPad.c's ps3_pad_touch_set, merged after a real controller), so the game
+ * sees a plain PS3 pad. Hidden while a game controller is connected.
+ *
+ * Adapted from the MIT-licensed reference port's TouchControls.java (timboat/demons-souls-recomp)
+ * with the Stage 6 additions: the layout (position + per-control scale) persists in
+ * files/touch_layout.json, and an edit mode -- enabled by IA3_TOUCH_EDIT=1 in the same iceage3.ini
+ * android_main.cpp reads -- lets the player drag controls, scale the selected one and set the global
+ * opacity, saving back to that JSON.
+ *
+ * Layout fractions are of the screen's size, so one saved layout fits any resolution. The defaults
+ * are the reference's proportional placement.
+ */
+public class TouchControls extends View implements InputManager.InputDeviceListener {
+    static native void nativeTouchPad(int buttons, int sticks);
+
+    // CELL_PAD_CTRL_* (libs/input/cellPad.h)
+    static final int SELECT = 1, L3 = 1 << 1, R3 = 1 << 2, START = 1 << 3, UP = 1 << 4, RIGHT = 1 << 5,
+            DOWN = 1 << 6, LEFT = 1 << 7, L2 = 1 << 8, R2 = 1 << 9, L1 = 1 << 10, R1 = 1 << 11,
+            TRIANGLE = 1 << 12, CIRCLE = 1 << 13, CROSS = 1 << 14, SQUARE = 1 << 15;
+
+    static final class Btn {
+        final int mask; final String label; final boolean round; final String id;
+        RectF r = new RectF();
+        int pointer = -1;
+        float scale = 1f;            // user scale of the default size
+        float fx, fy;                // centre as a fraction of (w, h), persisted
+        Btn(int mask, String label, boolean round, String id) {
+            this.mask = mask; this.label = label; this.round = round; this.id = id;
+        }
+    }
+
+    static final class Stick {
+        int pointer = -1;
+        float ox, oy, x, y;       // where the thumb landed, where it is now
+        float homeX, homeY;       // pixels, from the persisted fraction
+        float fx = -1f, fy = -1f; // home as a fraction of (w, h), persisted
+        int ax = 128, ay = 128;   // 0..255
+    }
+
+    private final List<Btn> btns = new ArrayList<>();
+    private final Stick ls = new Stick(), rs = new Stick();
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG),
+            text = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint toolFill = new Paint(Paint.ANTI_ALIAS_FLAG), toolText = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float u = 100;        // a tenth of the height, in pixels
+    private float stickR = 120;
+    private int sentButtons = 0, sentSticks = 0x80808080;
+    private final InputManager im;
+
+    // ---- Stage 6 configuration ----
+    private boolean editMode = false;      // IA3_TOUCH_EDIT=1 in files/iceage3.ini
+    private int opacity = 100;             // IA3_TOUCH_OPACITY, 0..100, saved in the JSON
+    private int selected = -1;             // index into btns, or -1 = a stick home was last picked
+    private boolean selectedStickL = false;
+    private final File layoutFile, iniFile;
+    private final RectF[] tool = new RectF[5];   // edit toolbar: scale +/-, opacity +/-, save
+    private final String[] toolLabels = { "SIZE+", "SIZE-", "OP+", "OP-", "SAVE" };
+
+    public TouchControls(Context ctx) {
+        super(ctx);
+        setFocusable(false);      // keys stay with SDL's surface
+        setFocusableInTouchMode(false);
+        btns.add(new Btn(CROSS, "✕", true, "cross"));
+        btns.add(new Btn(CIRCLE, "○", true, "circle"));
+        btns.add(new Btn(SQUARE, "□", true, "square"));
+        btns.add(new Btn(TRIANGLE, "△", true, "triangle"));
+        btns.add(new Btn(L1, "L1", false, "l1"));
+        btns.add(new Btn(L2, "L2", false, "l2"));
+        btns.add(new Btn(R1, "R1", false, "r1"));
+        btns.add(new Btn(R2, "R2", false, "r2"));
+        btns.add(new Btn(UP, "▲", true, "up"));
+        btns.add(new Btn(DOWN, "▼", true, "down"));
+        btns.add(new Btn(LEFT, "◀", true, "left"));
+        btns.add(new Btn(RIGHT, "▶", true, "right"));
+        btns.add(new Btn(SELECT, "SELECT", false, "select"));
+        btns.add(new Btn(START, "START", false, "start"));
+        btns.add(new Btn(R3, "R3", true, "r3"));
+        line.setStyle(Paint.Style.STROKE);
+        text.setTextAlign(Paint.Align.CENTER);
+        text.setColor(0xFFFFFFFF);
+        toolFill.setStyle(Paint.Style.STROKE);
+        toolText.setTextAlign(Paint.Align.CENTER);
+        toolText.setColor(0xFFFFFFFF);
+        File ext = ctx.getExternalFilesDir(null);
+        layoutFile = new File(ext, "touch_layout.json");
+        iniFile = new File(ext, "iceage3.ini");
+        readIni();
+        im = (InputManager) ctx.getSystemService(Context.INPUT_SERVICE);
+        if (im != null) im.registerInputDeviceListener(this, new Handler(Looper.getMainLooper()));
+        updateVisibility();
+    }
+
+    /** IA3_TOUCH_EDIT / IA3_TOUCH_OPACITY from the same ini android_main.cpp reads. */
+    private void readIni() {
+        try (FileInputStream in = new FileInputStream(iniFile)) {
+            byte[] buf = new byte[16384];
+            int n = in.read(buf);
+            String s = new String(buf, 0, Math.max(0, n), StandardCharsets.UTF_8);
+            for (String line : s.split("\n")) {
+                int eq = line.indexOf('=');
+                if (eq <= 0) continue;
+                String k = line.substring(0, eq).trim();
+                String v = line.substring(eq + 1).trim();
+                if (k.equals("IA3_TOUCH_EDIT")) editMode = v.equals("1");
+                else if (k.equals("IA3_TOUCH_OPACITY")) {
+                    try { opacity = Math.max(1, Math.min(100, Integer.parseInt(v))); }
+                    catch (NumberFormatException ignored) { }
+                }
+            }
+        } catch (Exception ignored) { }   // no ini yet: defaults stand
+    }
+
+    /** touch_layout.json: persisted layout, see saveLayout(). */
+    private void loadLayout() {
+        try (FileInputStream in = new FileInputStream(layoutFile)) {
+            byte[] b = new byte[16384];
+            int n = in.read(b);
+            JSONObject root = new JSONObject(new String(b, 0, Math.max(0, n), StandardCharsets.UTF_8));
+            opacity = Math.max(1, Math.min(100, root.optInt("opacity", opacity)));
+            JSONObject ctl = root.optJSONObject("controls");
+            if (ctl != null)
+                for (Btn bt : btns) {
+                    JSONObject j = ctl.optJSONObject(bt.id);
+                    if (j == null) continue;
+                    bt.fx = (float) j.optDouble("cx", bt.fx);
+                    bt.fy = (float) j.optDouble("cy", bt.fy);
+                    bt.scale = (float) j.optDouble("scale", bt.scale);
+                }
+            JSONObject sticks = root.optJSONObject("sticks");
+            if (sticks != null) {
+                JSONObject l = sticks.optJSONObject("ls");
+                if (l != null) { ls.fx = (float) l.optDouble("cx", ls.fx); ls.fy = (float) l.optDouble("cy", ls.fy); }
+                JSONObject r = sticks.optJSONObject("rs");
+                if (r != null) { rs.fx = (float) r.optDouble("cx", rs.fx); rs.fy = (float) r.optDouble("cy", rs.fy); }
+            }
+        } catch (Exception ignored) { }   // no saved layout yet: the defaults stand
+    }
+
+    /** Persisted layout: fractions, so one file fits every resolution. */
+    void saveLayout() {
+        try {
+            JSONObject root = new JSONObject();
+            root.put("opacity", opacity);
+            JSONObject ctl = new JSONObject();
+            for (Btn bt : btns) {
+                JSONObject j = new JSONObject();
+                j.put("cx", bt.fx); j.put("cy", bt.fy); j.put("scale", bt.scale);
+                ctl.put(bt.id, j);
+            }
+            root.put("controls", ctl);
+            JSONObject sticks = new JSONObject();
+            JSONObject l = new JSONObject(); l.put("cx", ls.fx); l.put("cy", ls.fy);
+            JSONObject r = new JSONObject(); r.put("cx", rs.fx); r.put("cy", rs.fy);
+            sticks.put("ls", l); sticks.put("rs", r);
+            root.put("sticks", sticks);
+            try (FileOutputStream out = new FileOutputStream(layoutFile)) {
+                out.write(root.toString().getBytes(StandardCharsets.UTF_8));
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** Let go of everything (activity pause): no button sticks on the way back. */
+    public void releaseAll() {
+        for (Btn b : btns) b.pointer = -1;
+        letGo(ls); letGo(rs);
+        send();
+        invalidate();
+    }
+
+    private void place(int mask, float cx, float cy, float w, float h) {
+        for (Btn b : btns) if (b.mask == mask) {
+            b.fx = cx / Math.max(1f, getWidth()); b.fy = cy / Math.max(1f, getHeight());
+            b.r.set(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
+        }
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        u = h / 10f;
+        stickR = 1.3f * u;
+        float fb = 1.05f * u, fr = 1.1f * u;                       // face buttons: spacing, size
+        float fx = w - 2.3f * u, fy = h - 2.6f * u;
+        place(TRIANGLE, fx, fy - fb, fr, fr);
+        place(CROSS, fx, fy + fb, fr, fr);
+        place(SQUARE, fx - fb, fy, fr, fr);
+        place(CIRCLE, fx + fb, fy, fr, fr);
+        place(R3, fx - 2.4f * u, h - 1.0f * u, 0.9f * u, 0.9f * u);
+        float sw = 1.7f * u, sh = 0.85f * u;                       // shoulders
+        place(L2, 1.3f * u, 0.75f * u, sw, sh);
+        place(L1, 1.3f * u, 1.85f * u, sw, sh);
+        place(R2, w - 1.3f * u, 0.75f * u, sw, sh);
+        place(R1, w - 1.3f * u, 1.85f * u, sw, sh);
+        float dx = 1.9f * u, dy = 4.3f * u, db = 0.8f * u, dr = 0.75f * u;   // D-pad
+        place(UP, dx, dy - db, dr, dr);
+        place(DOWN, dx, dy + db, dr, dr);
+        place(LEFT, dx - db, dy, dr, dr);
+        place(RIGHT, dx + db, dy, dr, dr);
+        place(SELECT, w / 2f - 1.1f * u, 0.55f * u, 1.7f * u, 0.65f * u);
+        place(START, w / 2f + 1.1f * u, 0.55f * u, 1.7f * u, 0.65f * u);
+        ls.homeX = 3.4f * u; ls.homeY = h - 2.4f * u;
+        ls.fx = ls.homeX / w; ls.fy = ls.homeY / h;
+        rs.homeX = w - 5.6f * u; rs.homeY = h - 4.6f * u;
+        rs.fx = rs.homeX / w; rs.fy = rs.homeY / h;
+        loadLayout();                                              // saved layout over the defaults
+        applyLayout(w, h);
+        text.setTextSize(0.38f * u);
+        line.setStrokeWidth(Math.max(2f, 0.04f * u));
+        toolText.setTextSize(0.3f * u);
+        toolFill.setStrokeWidth(Math.max(2f, 0.04f * u));
+        float tw = 1.5f * u, th = 0.7f * u;
+        for (int i = 0; i < tool.length; i++)
+            tool[i] = new RectF(w / 2f + (i - 2.5f) * (tw + 0.2f * u), 0.25f * u,
+                                w / 2f + (i - 1.5f) * (tw + 0.2f * u), 0.25f * u + th);
+    }
+
+    /** Re-derive the pixel rectangles from the persisted fractions and scales. */
+    private void applyLayout(int w, int h) {
+        for (Btn b : btns) {
+            float bw = defaultW(b), bh = defaultH(b);
+            bw *= b.scale; bh *= b.scale;
+            b.r.set(b.fx * w - bw / 2, b.fy * h - bh / 2, b.fx * w + bw / 2, b.fy * h + bh / 2);
+        }
+        ls.homeX = ls.fx * w; ls.homeY = ls.fy * h;
+        rs.homeX = rs.fx * w; rs.homeY = rs.fy * h;
+    }
+
+    /** The default size each control had before the user's scale, in u units. */
+    private float defaultW(Btn b) {
+        switch (b.mask) {
+            case L2: case R2: case L1: case R1: return 1.7f * u;
+            case SELECT: case START: return 1.7f * u;
+            case UP: case DOWN: case LEFT: case RIGHT: return 0.75f * u;
+            case R3: return 0.9f * u;
+            default: return 1.1f * u;                          // the face buttons
+        }
+    }
+
+    private float defaultH(Btn b) {
+        switch (b.mask) {
+            case L2: case R2: case L1: case R1: return 0.85f * u;
+            case SELECT: case START: return 0.65f * u;
+            case UP: case DOWN: case LEFT: case RIGHT: return 0.75f * u;
+            case R3: return 0.9f * u;
+            default: return 1.1f * u;
+        }
+    }
+
+    private Btn hit(float x, float y) {
+        float slack = 0.15f * u;
+        for (Btn b : btns)
+            if (x >= b.r.left - slack && x <= b.r.right + slack && y >= b.r.top - slack && y <= b.r.bottom + slack)
+                return b;
+        return null;
+    }
+
+    private int toolHit(float x, float y) {
+        if (!editMode) return -1;
+        for (int i = 0; i < tool.length; i++)
+            if (tool[i].contains(x, y)) return i;
+        return -1;
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        final int action = e.getActionMasked();
+        final int idx = e.getActionIndex();
+        switch (action) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_POINTER_DOWN: {
+                int id = e.getPointerId(idx);
+                float x = e.getX(idx), y = e.getY(idx);
+                if (editMode) {
+                    int t = toolHit(x, y);
+                    if (t >= 0) { toolAction(t); break; }
+                }
+                Btn b = hit(x, y);
+                if (b != null && b.pointer < 0) {
+                    b.pointer = id;
+                    if (editMode) { selected = btns.indexOf(b); selectedStickL = false; }
+                    break;
+                }
+                if (editMode) {   // a stick home drags to move it
+                    float lx = ls.homeX, ly = ls.homeY, rx = rs.homeX, ry = rs.homeY;
+                    float dl = (x - lx) * (x - lx) + (y - ly) * (y - ly);
+                    float dr = (x - rx) * (x - rx) + (y - ry) * (y - ry);
+                    if (Math.min(dl, dr) < stickR * stickR * 4f) {
+                        selectedStickL = dl <= dr; selected = -1;
+                        break;
+                    }
+                    selected = -1; selectedStickL = false;   // empty space: nothing selected
+                    break;
+                }
+                if (x < getWidth() * 0.45f && y > getHeight() * 0.45f && ls.pointer < 0) grab(ls, id, x, y);
+                else if (x >= getWidth() * 0.45f && rs.pointer < 0) grab(rs, id, x, y);
+                break;
+            }
+            case MotionEvent.ACTION_MOVE:
+                if (editMode) {
+                    if (e.getPointerCount() >= 1) {
+                        float x = e.getX(0), y = e.getY(0);
+                        if (selectedStickL) {
+                            ls.fx = Math.max(0.02f, Math.min(0.98f, x / getWidth()));
+                            ls.fy = Math.max(0.02f, Math.min(0.98f, y / getHeight()));
+                            applyLayout(getWidth(), getHeight());
+                        }
+                        else if (selected >= 0) {
+                            Btn b = btns.get(selected);
+                            b.fx = Math.max(0.02f, Math.min(0.98f, x / getWidth()));
+                            b.fy = Math.max(0.02f, Math.min(0.98f, y / getHeight()));
+                            applyLayout(getWidth(), getHeight());
+                        }
+                    }
+                    break;
+                }
+                for (int i = 0; i < e.getPointerCount(); i++) {
+                    int id = e.getPointerId(i);
+                    if (ls.pointer == id) drag(ls, e.getX(i), e.getY(i));
+                    else if (rs.pointer == id) drag(rs, e.getX(i), e.getY(i));
+                }
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP:
+                release(e.getPointerId(idx));
+                break;
+            case MotionEvent.ACTION_CANCEL:
+                for (Btn b : btns) b.pointer = -1;
+                letGo(ls); letGo(rs);
+                break;
+            default:
+                return true;
+        }
+        send();
+        invalidate();
+        return true;   // nothing reaches SDL's surface (its touches would be mouse clicks)
+    }
+
+    private void toolAction(int t) {
+        switch (t) {
+            case 0: scaleSelected(1.15f); break;
+            case 1: scaleSelected(1 / 1.15f); break;
+            case 2: opacity = Math.min(100, opacity + 10); break;
+            case 3: opacity = Math.max(10, opacity - 10); break;
+            case 4: saveLayout(); editMode = false; break;
+        }
+    }
+
+    private void scaleSelected(float k) {
+        if (selected >= 0) {
+            Btn b = btns.get(selected);
+            b.scale = Math.max(0.5f, Math.min(2.5f, b.scale * k));
+            applyLayout(getWidth(), getHeight());
+        } else {
+            /* no button selected: the sticks scale together */
+            stickR = Math.max(0.6f * u, Math.min(2.5f * u, stickR * k));
+            applyLayout(getWidth(), getHeight());
+        }
+    }
+
+    private void grab(Stick s, int id, float x, float y) { s.pointer = id; s.ox = s.x = x; s.oy = s.y = y; s.ax = s.ay = 128; }
+
+    private void drag(Stick s, float x, float y) {
+        float dx = (x - s.ox) / stickR, dy = (y - s.oy) / stickR;
+        float len = (float) Math.hypot(dx, dy);
+        if (len > 1f) {   // past the rim: the base follows the thumb, so turning round is quick
+            s.ox = x - dx / len * stickR; s.oy = y - dy / len * stickR;
+            dx /= len; dy /= len;
+        }
+        s.x = x; s.y = y;
+        s.ax = Math.max(0, Math.min(255, Math.round(128 + dx * 127)));
+        s.ay = Math.max(0, Math.min(255, Math.round(128 + dy * 127)));
+    }
+
+    private void letGo(Stick s) { s.pointer = -1; s.ax = s.ay = 128; }
+
+    private void release(int id) {
+        for (Btn b : btns) if (b.pointer == id) b.pointer = -1;
+        if (ls.pointer == id) letGo(ls);
+        if (rs.pointer == id) letGo(rs);
+    }
+
+    private void send() {
+        if (editMode) return;   // the editor never presses the game's buttons
+        int m = 0;
+        for (Btn b : btns) if (b.pointer >= 0) m |= b.mask;
+        int sticks = ls.ax | ls.ay << 8 | rs.ax << 16 | rs.ay << 24;
+        if (m == sentButtons && sticks == sentSticks) return;
+        sentButtons = m; sentSticks = sticks;
+        try { nativeTouchPad(m, sticks); } catch (UnsatisfiedLinkError ignored) { }
+    }
+
+    private int alpha(int argb) {
+        int a = (int) ((argb >>> 24) * opacity / 100f);
+        return (a << 24) | (argb & 0xFFFFFF);
+    }
+
+    @Override
+    protected void onDraw(Canvas c) {
+        for (Btn b : btns) {
+            boolean on = b.pointer >= 0;
+            fill.setColor(alpha(on ? 0x80FFFFFF : 0x28FFFFFF));
+            line.setColor(alpha(on ? 0xC0FFFFFF : 0x60FFFFFF));
+            if (b.round) { c.drawOval(b.r, fill); c.drawOval(b.r, line); }
+            else { float rr = 0.2f * u; c.drawRoundRect(b.r, rr, rr, fill); c.drawRoundRect(b.r, rr, rr, line); }
+            text.setAlpha(on ? 255 : 170 * opacity / 100);
+            c.drawText(b.label, b.r.centerX(), b.r.centerY() - (text.descent() + text.ascent()) / 2, text);
+            if (editMode && btns.indexOf(b) == selected)
+                c.drawOval(b.r, line);   // the selection outline
+        }
+        drawStick(c, ls);
+        drawStick(c, rs);
+        if (editMode) {
+            for (int i = 0; i < tool.length; i++) {
+                toolFill.setColor(alpha(0x80000000));
+                c.drawRoundRect(tool[i], 0.2f * u, 0.2f * u, toolFill);
+                toolText.setAlpha(255);
+                c.drawText(toolLabels[i], tool[i].centerX(),
+                        tool[i].centerY() - (toolText.descent() + toolText.ascent()) / 2, toolText);
+            }
+        }
+    }
+
+    private void drawStick(Canvas c, Stick s) {
+        boolean on = s.pointer >= 0;
+        float bx = on ? s.ox : s.homeX, by = on ? s.oy : s.homeY;
+        fill.setColor(alpha(on ? 0x30FFFFFF : 0x14FFFFFF));
+        line.setColor(alpha(on ? 0x90FFFFFF : 0x40FFFFFF));
+        c.drawCircle(bx, by, stickR, fill);
+        c.drawCircle(bx, by, stickR, line);
+        float kx = bx + (s.ax - 128) / 127f * stickR, ky = by + (s.ay - 128) / 127f * stickR;
+        fill.setColor(alpha(on ? 0x90FFFFFF : 0x30FFFFFF));
+        c.drawCircle(kx, ky, 0.45f * stickR, fill);
+    }
+
+    // ---- hidden while a real controller is connected ----
+
+    private static boolean isGamepad(InputDevice d) {
+        if (d == null || d.isVirtual()) return false;
+        int src = d.getSources();
+        return (src & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+               (src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
+    }
+
+    private void updateVisibility() {
+        boolean pad = false;
+        for (int id : InputDevice.getDeviceIds()) if (isGamepad(InputDevice.getDevice(id))) pad = true;
+        if (pad) releaseAll();
+        setVisibility(pad ? GONE : VISIBLE);
+    }
+
+    @Override public void onInputDeviceAdded(int id) { updateVisibility(); }
+    @Override public void onInputDeviceRemoved(int id) { updateVisibility(); }
+    @Override public void onInputDeviceChanged(int id) { updateVisibility(); }
+}
