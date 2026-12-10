@@ -1276,6 +1276,234 @@ s32 sys_prx_register_library(const void* library)
 )
 
 
+
+# ---------------------------------------------------------------------------
+# cellMsgDialog + sceNpTrophy verified overlays (RPCS3 @6868dfc2).
+#
+# cellMsgDialogOpenErrorCode (0x3E22CB4B): the pinned module has no
+# implementation.  RPCS3 maps the code through the localized error table,
+# formats the code after the text as "(%08x)" (lowercase), and opens the
+# dialog with SE_TYPE_ERROR | BUTTON_TYPE_OK; unknown codes fall back to
+# "An error has occurred.".  The overlay carries the full 61-code table from
+# rpcs3qt localized_emu.h @6868dfc2 and copies the formatted message into the
+# HLE inject area (0x4900) for Open2's guest string pointer.
+#
+# sceNpTrophyAbortHandle (0x48BD97C7): the pinned module had no abort
+# tracking.  RPCS3 rejects out-of-range ids with INVALID_ARGUMENT, unknown
+# ids are the unknown-handle error, and a live handle is marked aborted; the
+# aborted handle then fails RegisterContext with ERROR_ABORT (the pinned
+# header's SDK-block numbering 0x805516xx is kept, with INVALID_HANDLE for the
+# unknown case, matching the module's existing convention).
+# ---------------------------------------------------------------------------
+
+MSGDIALOG_FILE_OVERLAYS = (
+    FileOverlay(
+        path="libs/system/cellMsgDialog.c",
+        base_sha256="1b15598ae406491addb434d805e2d6261228eefc3b9017423fcb1f2389ab438e",
+        patched_sha256="1981ea72c68cd7bae77ef7fc016f0718ef8c849106652a897511266023df0038",
+        replacements=(
+            (
+            r"""    }
+}
+""",
+            r"""    }
+}
+
+/* ---------------------------------------------------------------------------
+ * cellMsgDialogOpenErrorCode (RPCS3 Modules/cellMsgDialog.cpp @6868dfc2)
+ * -----------------------------------------------------------------------*/
+
+#include "../../runtime/memory/vm.h"   /* VM_HLE_INJECT_BASE: guest string buffer */
+
+/* RPCS3 maps the code through the localized error table (rpcs3qt
+ * localized_emu.h @6868dfc2), formats the code after the text as "(%08x)"
+ * (get_localized_string(string_id, "%08x", errorCode) -- lowercase hex), and
+ * opens the dialog with SE_TYPE_ERROR | BUTTON_TYPE_OK.  Open2 reads its
+ * message through a guest pointer, so the formatted string is copied into the
+ * HLE inject area (0x4900, inside the unclaimed 0x4000..0x5000 gap). */
+#define MSGDIALOG_ERROR_MSG_EA (VM_HLE_INJECT_BASE + 0x4900u)
+#define MSGDIALOG_ERROR_MSG_MAX 256u
+
+static const struct { u32 code; const char* text; } s_msgdialog_error_texts[] = {
+    { 0x80010001u, "The resource is temporarily unavailable.\n(%0)" },
+    { 0x80010002u, "Invalid argument or flag.\n(%0)" },
+    { 0x80010003u, "The feature is not yet implemented.\n(%0)" },
+    { 0x80010004u, "Memory allocation failed.\n(%0)" },
+    { 0x80010005u, "The resource with the specified identifier does not exist.\n(%0)" },
+    { 0x80010006u, "The file does not exist.\n(%0)" },
+    { 0x80010007u, "The file is in an unrecognized format / The file is not a valid ELF file.\n(%0)" },
+    { 0x80010008u, "Resource deadlock is avoided.\n(%0)" },
+    { 0x80010009u, "Operation not permitted.\n(%0)" },
+    { 0x8001000Au, "The device or resource is busy.\n(%0)" },
+    { 0x8001000Bu, "The operation is timed out.\n(%0)" },
+    { 0x8001000Cu, "The operation is aborted.\n(%0)" },
+    { 0x8001000Du, "Invalid memory access.\n(%0)" },
+    { 0x8001000Fu, "State of the target thread is invalid.\n(%0)" },
+    { 0x80010010u, "Alignment is invalid.\n(%0)" },
+    { 0x80010011u, "Shortage of the kernel resources.\n(%0)" },
+    { 0x80010012u, "The file is a directory.\n(%0)" },
+    { 0x80010013u, "Operation cancelled.\n(%0)" },
+    { 0x80010014u, "Entry already exists.\n(%0)" },
+    { 0x80010015u, "Port is already connected.\n(%0)" },
+    { 0x80010016u, "Port is not connected.\n(%0)" },
+    { 0x80010017u, "Failure in authorizing SELF. Program authentication fail.\n(%0)" },
+    { 0x80010018u, "The file is not MSELF.\n(%0)" },
+    { 0x80010019u, "System version error.\n(%0)" },
+    { 0x8001001Au, "Fatal system error occurred while authorizing SELF. SELF auth failure.\n(%0)" },
+    { 0x8001001Bu, "Math domain violation.\n(%0)" },
+    { 0x8001001Cu, "Math range violation.\n(%0)" },
+    { 0x8001001Du, "Illegal multi-byte sequence in input.\n(%0)" },
+    { 0x8001001Eu, "File position error.\n(%0)" },
+    { 0x8001001Fu, "Syscall was interrupted.\n(%0)" },
+    { 0x80010020u, "File too large.\n(%0)" },
+    { 0x80010021u, "Too many links.\n(%0)" },
+    { 0x80010022u, "File table overflow.\n(%0)" },
+    { 0x80010023u, "No space left on device.\n(%0)" },
+    { 0x80010024u, "Not a TTY.\n(%0)" },
+    { 0x80010025u, "Broken pipe.\n(%0)" },
+    { 0x80010026u, "Read-only filesystem.\n(%0)" },
+    { 0x80010027u, "Illegal seek.\n(%0)" },
+    { 0x80010028u, "Arg list too long.\n(%0)" },
+    { 0x80010029u, "Access violation.\n(%0)" },
+    { 0x8001002Au, "Invalid file descriptor.\n(%0)" },
+    { 0x8001002Bu, "Filesystem mounting failed.\n(%0)" },
+    { 0x8001002Cu, "Too many files open.\n(%0)" },
+    { 0x8001002Du, "No device.\n(%0)" },
+    { 0x8001002Eu, "Not a directory.\n(%0)" },
+    { 0x8001002Fu, "No such device or IO.\n(%0)" },
+    { 0x80010030u, "Cross-device link error.\n(%0)" },
+    { 0x80010031u, "Bad Message.\n(%0)" },
+    { 0x80010032u, "In progress.\n(%0)" },
+    { 0x80010033u, "Message size error.\n(%0)" },
+    { 0x80010034u, "Name too long.\n(%0)" },
+    { 0x80010035u, "No lock.\n(%0)" },
+    { 0x80010036u, "Not empty.\n(%0)" },
+    { 0x80010037u, "Not supported.\n(%0)" },
+    { 0x80010038u, "File-system specific error.\n(%0)" },
+    { 0x80010039u, "Overflow occurred.\n(%0)" },
+    { 0x8001003Au, "Filesystem not mounted.\n(%0)" },
+    { 0x8001003Bu, "Not SData.\n(%0)" },
+    { 0x8001003Cu, "Incorrect version in sys_load_param.\n(%0)" },
+    { 0x8001003Du, "Pointer is null.\n(%0)" },
+    { 0x8001003Eu, "Pointer is null.\n(%0)" },
+    { 0u, "An error has occurred.\n(%0)" }  /* default: any code outside the table */
+};
+
+s32 cellMsgDialogOpenErrorCode(u32 errorCode, CellMsgDialogCallback callback,
+                               void* userdata, void* extParam)
+{
+    const char* text = NULL;
+    for (int i = 0; i < (int)(sizeof(s_msgdialog_error_texts) /
+                              sizeof(s_msgdialog_error_texts[0])); i++) {
+        if (s_msgdialog_error_texts[i].code == errorCode) {
+            text = s_msgdialog_error_texts[i].text;
+            break;
+        }
+    }
+    if (!text)
+        text = s_msgdialog_error_texts[
+            sizeof(s_msgdialog_error_texts) / sizeof(s_msgdialog_error_texts[0]) - 1].text;
+
+    /* The localized strings carry Qt's "%0" placeholder where the formatted
+     * code goes (get_localized_string(string_id, "%08x", errorCode) + .arg).
+     * Strip the "(%0)" tail and append the code the same way. */
+    char base[MSGDIALOG_ERROR_MSG_MAX];
+    snprintf(base, sizeof(base), "%s", text);
+    size_t blen = strlen(base);
+    if (blen >= 4 && memcmp(base + blen - 4, "(%0)", 4) == 0)
+        base[blen - 4] = '\0';
+    char msg[MSGDIALOG_ERROR_MSG_MAX];
+    snprintf(msg, sizeof(msg), "%s(%08x)", base, errorCode);
+
+    u32 ea = MSGDIALOG_ERROR_MSG_EA;
+    size_t len = strlen(msg);
+    if (len >= MSGDIALOG_ERROR_MSG_MAX) len = MSGDIALOG_ERROR_MSG_MAX - 1;
+    memcpy(vm_base + ea, msg, len + 1);
+
+    printf("[cellMsgDialog] OpenErrorCode(0x%08X) -> '%s'\n", errorCode, msg);
+    return cellMsgDialogOpen2(
+        (CellMsgDialogType)(CELL_MSGDIALOG_TYPE_SE_TYPE_ERROR |
+                            CELL_MSGDIALOG_TYPE_BUTTON_TYPE_OK),
+        (const char*)(uintptr_t)ea, callback, userdata, extParam);
+}
+""",
+            ),
+        ),
+    ),
+)
+
+NPTROPHY_FILE_OVERLAYS = (
+    FileOverlay(
+        path="libs/network/sceNpTrophy.c",
+        base_sha256="fefdd352e21ff6d5e7a7e7a06717afb2fa9eceb854531edba04ac7f109fc9a12",
+        patched_sha256="c0a54e89a1430a075db647dd005554f208a3523b0e85702f8d81f2f7596685d1",
+        replacements=(
+            (
+            r"""typedef struct {
+    int in_use;
+} TrophyHandle;
+
+""",
+            r"""typedef struct {
+    int in_use;
+    int is_aborted;   /* RPCS3 trophy_handle_t: once aborted it is dead */
+} TrophyHandle;
+
+""",
+            ),
+            (
+            r"""        !s_handles[handle].in_use)
+        return SCE_NP_TROPHY_ERROR_INVALID_HANDLE;
+
+    if (s_contexts[context].registered)
+""",
+            r"""        !s_handles[handle].in_use)
+        return SCE_NP_TROPHY_ERROR_INVALID_HANDLE;
+    /* RPCS3 @6868dfc2: an aborted handle cannot be used anymore. */
+    if (s_handles[handle].is_aborted)
+        return SCE_NP_TROPHY_ERROR_ABORT;
+
+    if (s_contexts[context].registered)
+""",
+            ),
+            (
+            r"""           context, pct);
+    return CELL_OK;
+}
+""",
+            r"""           context, pct);
+    return CELL_OK;
+}
+
+/* ---------------------------------------------------------------------------
+ * sceNpTrophyAbortHandle (RPCS3 Modules/sceNpTrophy.cpp @6868dfc2)
+ * -----------------------------------------------------------------------*/
+
+/* RPCS3: a handle outside the firmware id range (1..4 here) is rejected with
+ * INVALID_ARGUMENT before anything else; an in-range id with no live handle
+ * is unknown; otherwise the handle is marked aborted ("once it is aborted it
+ * cannot be used anymore").  The pinned header numbers trophy errors from the
+ * official SDK block (0x805516xx) and has no UNKNOWN_HANDLE entry, so the
+ * unknown case reports the module's existing INVALID_HANDLE convention rather
+ * than RPCS3's internal 0x80022911 numbering; the init check stays out, as in
+ * RPCS3, where it is commented out pending verification. */
+s32 sceNpTrophyAbortHandle(SceNpTrophyHandle handle)
+{
+    printf("[sceNpTrophy] AbortHandle(handle=%d)\n", handle);
+    if (handle <= 0 || handle > SCE_NP_TROPHY_MAX_HANDLES)
+        return SCE_NP_TROPHY_ERROR_INVALID_ARGUMENT;
+    if (!s_handles[handle].in_use)
+        return SCE_NP_TROPHY_ERROR_INVALID_HANDLE;
+    s_handles[handle].is_aborted = 1;
+    return CELL_OK;
+}
+""",
+            ),
+        ),
+    ),
+)
+
+
 OVERLAY_SPECS = (
     OverlaySpec(
         name="cellPamf",
@@ -1372,6 +1600,23 @@ OVERLAY_SPECS = (
             ("96328741", "_sys_process_at_Exitspawn"),
             ("42B23552", "sys_prx_register_library"),
         ),
+    ),    OverlaySpec(
+        name="cellMsgDialog",
+        overlays=MSGDIALOG_FILE_OVERLAYS,
+        fixture="tools/fixtures/test_cell_msgdialog_open_error_code.c",
+        source_define="CELL_MSGDIALOG_SOURCE",
+        source_path="libs/system/cellMsgDialog.c",
+        module="cellMsgDialog",
+        registrations=(("3E22CB4B", "cellMsgDialogOpenErrorCode"),),
+    ),
+    OverlaySpec(
+        name="sceNpTrophy",
+        overlays=NPTROPHY_FILE_OVERLAYS,
+        fixture="tools/fixtures/test_sce_np_trophy_abort.c",
+        source_define="CELL_NPTROPHY_SOURCE",
+        source_path="libs/network/sceNpTrophy.c",
+        module="sceNpTrophy",
+        registrations=(("48BD97C7", "sceNpTrophyAbortHandle"),),
     ),
 )
 
