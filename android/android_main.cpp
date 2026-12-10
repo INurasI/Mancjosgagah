@@ -21,6 +21,7 @@
 #include <android/log.h>
 #include <jni.h>
 #include <SDL.h>
+#include <SDL_system.h>   /* SDL_AndroidGetExternalStoragePath */
 
 #include <dirent.h>
 #include <errno.h>
@@ -64,7 +65,7 @@ bool exists(const std::string& p) { struct stat st; return stat(p.c_str(), &st) 
 // overwrite what it set). '#' / ';' start a comment; "KEY=" with nothing
 // unsets.
 void apply_ini(const std::string& path) {
-    FILE* f = fopen(path, "r");
+    FILE* f = fopen(path.c_str(), "r");
     if (!f) return;
     char line[1024];
     while (fgets(line, sizeof line, f)) {
