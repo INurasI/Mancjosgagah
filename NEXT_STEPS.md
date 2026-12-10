@@ -1,5 +1,14 @@
 # NEXT_STEPS.md — ближайшие задачи
 
+## Задача 3. Этап 3 (Android Runtime) — ВЫПОЛНЕНО (2026-12-10)
+- **Статус:** первый зелёный Stage 3 CI-прогон `48510711091` на `4ef3e04`: гейт-трансфер,
+  SDL2+glslang arm64, NDK `libmain.so`, подписанный APK, Release `beta-4ef3e04d87`
+  (`app-release.apk`, 95.8 MB). Цепочка блокеров и verified фиксы — `PROGRESS.md`
+  (2026-12-10, Этап 3): slug-дискавери EBOOT, bionic-оверлеи cellFiber/affinity,
+  SDL2-линк `main`-цели, `fopen`/`SDL_system.h`, liblog.
+- **Ограничение:** APK не запускался на устройстве; сборка не доказывает запуск,
+  проходимость или корректность графики/звука.
+
 ## Задача 1. Зафиксировать реальные metadata ISO (Этап 1)
 - **Статус:** последний реальный Recomp run `48338786385` прошёл загрузку ISO, `Анализ ISO (Этап 1)` и SELF setup; Stage 2 запускался и завершился FAIL.
 - **Ограничение:** для latest run создан metadata-only artifact `ice-age3-analysis-48338786385` (26 120 bytes, ID `16303451322`), но ZIP download завершился `EOF` на signed storage host. Title ID, регион, версия и SHA-256 полного `iso-report.json` не перенесены в `compat/`/репозиторий.

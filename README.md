@@ -8,9 +8,12 @@
 > на commit `c6bd6e0`, 2026-12-10): PPU `functions=34537/26860, missing=0,
 > failed_modules=0, TODO=0`, все PPU-импорты сопоставлены зарегистрированным HLE
 > handlers (unresolved=0), SPU inventory `2/2 registered, complete=True`. CI run
-> `48472986571` успешен. **Этап 3 (Android Runtime) реализован**: workflow
-> `Android beta build (Stage 3)` — свежий lift + NDK arm64-v8a `libmain.so` +
-> подписанный APK; host-smoke сборка полного графа проверена локально.
+> `48472986571` успешен. **Этап 3 (Android) завершён** (run `48510711091` @ `4ef3e04`,
+> 2026-12-10): гейт-трансфер → lift → SDL2+glslang arm64 → NDK `libmain.so` → подписанный
+> APK → Release `beta-4ef3e04d87` (`app-release.apk`, 95.8 MB). Bionic-фиксы рантайма
+> оформлены verified content-hash оверлеями (cellFiber без ucontext, sched_setaffinity);
+> символьный sweep vs bionic export set подтвердил полноту. Запуск на устройстве
+> (TECNO Spark Go 1) — следующий проверяемый шаг.
 >
 > Путь от baseline `48350480632` (TODO=15556, 35 unresolved): verified HLE overlays
 > (cellPamf, cellL10n, mcrfs, cellSail 24 NID, cellResc/cellGcmSys/cellSaveData,

@@ -1,5 +1,47 @@
 # PROGRESS.md — история прогресса
 
+## 2026-12-10 — Этап 3 (Android) завершён: первый зелёный CI-прогон и beta APK
+
+- **Android beta build (Stage 3) run `48510711091` на commit `4ef3e04` — SUCCESS.** Все
+  фазы зелёные: гейт-трансфер Stage 2 → lift → SDL2 2.30.12 + glslang 15.4.0 arm64-v8a →
+  NDK `libmain.so` → подписанный APK → artifact `ice-age3-apk-48510711091` (27.4 MB zip) →
+  GitHub Release `beta-4ef3e04d87` (подписанный `app-release.apk`, 95.8 MB, -beta1).
+- Гейт D3 реализован как transfer: workflow автообнаруживает последний успешный Recomp run
+  ветки, сверяет 11 lifting-путей между его commit и текущим HEAD (run `48500236751` @
+  `b7a921e` — свежая сертификация overlay-коммитов), ревалидирует strict gate по manifest.
+- Цепочка блокеров шага `libmain.so (NDK arm64-v8a)` и их фиксы (каждый — verified):
+  1. `no ppu_recomp.h` — vendored шаблон жёстко требовал PPU_DIR `modules/EBOOT/ppu`;
+     slug фактический — hash-suffixed. `0dcf92f`: build_so.sh находит модуль по его
+     расшифрованному `source/EBOOT.elf` вместо хардкода slug.
+  2. bionic не реализует getcontext/makecontext/swapcontext/setcontext — pinned
+     `cellFiber.c` не компилировался. `879ed35`: `SDK_ANDROID_FILE_OVERLAYS`
+     (content-hash гард: base `d9896247..` → patched `efe6d3fa..`) — `__ANDROID__`-ветка
+     по подходу референс-порта (host_create = fail как no-host-stack; resume/yield abort;
+     fiber_leave без свитча). Заголовок титула не импортирует libfiber. Хост-компиляция
+     байт-идентична (новые строки только внутри ветки).
+  3. `pthread_setaffinity_np` (glibc-only; bionic с API 36) в `win32_compat.c`. `b7a921e`:
+     второй overlay (base `d300c8ce..` → patched `08102d63..`) —
+     `sched_setaffinity(pthread_gettid_np(pt), ...)` по референсу. Символьный sweep всех
+     undefined-символов host-сборки vs bionic export set (AOSP libc/libm/libdl map.txt)
+     подтвердил: других libc-гэпов нет.
+  4. `SDL.h` не найден для `android_main.cpp` — SDL2 include dirs у рантайма PRIVATE,
+     а `android_main.cpp` Android-only, поэтому host smoke его никогда не собирал.
+     `10d80d1`: `main`-цель линкует `SDL2::SDL2` из arm64-prefix (заодно DT_NEEDED
+     libSDL2.so для упаковки APK).
+  5. `fopen(path)` со `std::string` + нет `#include <SDL_system.h>` для
+     `SDL_AndroidGetExternalStoragePath`. `b2562bf`: `fopen(path.c_str())`, include добавлен.
+     android_main.cpp теперь проверяется host `g++ -fsyntax-only -D__ANDROID__` с реальными
+     SDL2-заголовками и стабами `android/log.h`/`jni.h` (rc=0) — локальная проверка без NDK.
+  6. линкер: `undefined symbol: __android_log_print`. `4ef3e04`: `target_link_libraries(main
+     PRIVATE log)`.
+- `ee0b717`: диагностика падений — аннотация с error-строками (`error:|FAILED:|CMake Error`)
+  вместо предупреждающих хвостов + артефакт `ice-age3-buildlogs-<run>` с полными хвостами
+  консольных логов.
+- НЕ доказано запуском: APK собран и подписан, но не запускался на устройстве
+  (статический лифт + компиляция ≠ работающая игра). Следующий этап — реальное
+  тестирование на TECNO Spark Go 1 и Этапы 6–8 (fps-нормализация, сохранения, мелкие
+  доводки) по мере нахождения фактических проблем.
+
 ## 2026-12-10 — Этап 2 завершён: строгий гейт PPU/SPU PASSED
 
 - **Recomp run `48472986586` на commit `c6bd6e0` — SUCCESS (9m57s, check-run `148901582337`).**
