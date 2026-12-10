@@ -273,7 +273,7 @@ jobs:
           fi
 
       - name: SDL2 + glslang для arm64-v8a
-        run: android/build_deps.sh
+        run: android/build_deps.sh   # exec-bit: see 100755 in git (CI exit 126 without it)
 
       - name: libmain.so (NDK arm64-v8a)
         run: |
