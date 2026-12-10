@@ -10,6 +10,9 @@
 
 Запуск:
     python3 tools/recomp_stats.py --dir /tmp/recompiled --out recomp-stats.json
+
+Этот же гейт повторно проверяется workflow'ом Android beta build (Stage 3)
+перед сборкой APK: отчёт из artifact успешного Recomp run того же commit.
 """
 from __future__ import annotations
 
