@@ -119,7 +119,7 @@ jobs:
               if [ "$_CAND_SHA" != "$GITHUB_SHA" ] && [ -n "$(git diff --name-only "$_CAND_SHA" "$GITHUB_SHA" -- $LIFTING_PATHS)" ]; then
                 echo "Lifting code changed since run $_CAND (${_CAND_SHA:0:8}); waiting for the Recomp run of $GITHUB_SHA..."
                 for _attempt in $(seq 1 50); do
-                  _RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&status=completed&conclusion=success&per_page=100" --jq "[.workflow_runs[] | select(.name == 'Recompilation (PPU/SPU)' and .head_sha == '$GITHUB_SHA')][0].id" || true)
+                  _RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&status=completed&conclusion=success&per_page=100" --jq "[.workflow_runs[] | select(.name == \"Recompilation (PPU/SPU)\" and .head_sha == \"$GITHUB_SHA\")][0].id" || true)
                   case "$_RUN" in
                     ''|*[!0-9]*) sleep 30; continue ;;
                     *) RECOMP_RUN_ID=$_RUN; echo "Auto-discovered Stage 2 run for this commit: $_RUN"; break ;;
