@@ -20,8 +20,9 @@
  */
 #include <android/log.h>
 #include <jni.h>
-#include <SDL.h>
-#include <SDL_system.h>   /* SDL_AndroidGetExternalStoragePath */
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_system.h>   /* SDL_GetAndroidExternalStoragePath */
+#include "cellPad.h"           /* cellPad_set_host_input, CellPadHostInput */
 
 #include <dirent.h>
 #include <errno.h>
@@ -117,22 +118,46 @@ void* rss_thread(void*) {
 
 }  // namespace
 
-/* The on-screen controls (TouchControls.java, UI thread) -> cellPad.c port 0.
- * One atomic word per field on the cellPad side; this only forwards. */
-extern "C" void ps3_pad_touch_set(unsigned buttons, unsigned sticks);
+/* The on-screen controls (TouchControls.java, UI thread) reach the game's pad
+ * port 0 through the runtime's public host-input hook
+ * (cellPad_set_host_input): one atomic word per field written by the UI
+ * thread, read inside cellPad's poll, where they merge with a real
+ * controller (buttons OR-ed, a touched stick wins). The hook runs whether or
+ * not anything is touched, which also keeps port 0 connected for a
+ * touch-only device. */
+static volatile unsigned s_touch_btns;
+static volatile unsigned s_touch_sticks = 0x80808080u;
+
+static int touch_host_input(void* user, int focused, CellPadHostInput* out)
+{
+    (void)user; (void)focused;
+    const unsigned b = __atomic_load_n(&s_touch_btns, __ATOMIC_ACQUIRE);
+    const unsigned st = __atomic_load_n(&s_touch_sticks, __ATOMIC_ACQUIRE);
+    out->buttons = (unsigned short)(b & 0xFFFFu);
+    out->lx = (unsigned char)(st & 255);
+    out->ly = (unsigned char)((st >> 8) & 255);
+    out->rx = (unsigned char)((st >> 16) & 255);
+    out->ry = (unsigned char)((st >> 24) & 255);
+    out->l2 = out->r2 = 0;
+    /* 1 = the overlay carried input this poll (cellPad's keyboard-vs-pad
+     * heuristic); idle ticks say 0 so a real controller stays the one that
+     * was "touched last". */
+    return b != 0u || st != 0x80808080u;
+}
 
 extern "C" JNIEXPORT void JNICALL
 Java_kz_inurasi_iceage3_TouchControls_nativeTouchPad(JNIEnv* env, jclass clazz,
                                                      jint buttons, jint sticks)
 {
     (void)env; (void)clazz;
-    ps3_pad_touch_set((unsigned)buttons, (unsigned)sticks);
+    __atomic_store_n(&s_touch_btns, (unsigned)buttons & 0xFFFFu, __ATOMIC_RELEASE);
+    __atomic_store_n(&s_touch_sticks, (unsigned)sticks, __ATOMIC_RELEASE);
 }
 
 extern "C" int SDL_main(int argc, char** argv)
 {
     (void)argc; (void)argv;
-    const char* ext = SDL_AndroidGetExternalStoragePath();
+    const char* ext = SDL_GetAndroidExternalStoragePath();
     if (!ext || !*ext) {
         LOGE("no external storage path; cannot run");
         return 1;
@@ -193,6 +218,7 @@ extern "C" int SDL_main(int argc, char** argv)
     // Landscape only.
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 
+    cellPad_set_host_input(touch_host_input, nullptr);
     fprintf(stderr, "[android] files %s\n", F.c_str());
     pthread_t th;
     if (pthread_create(&th, nullptr, rss_thread, nullptr) == 0) pthread_detach(th);

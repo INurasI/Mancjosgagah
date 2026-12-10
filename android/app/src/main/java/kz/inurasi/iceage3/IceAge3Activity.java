@@ -7,7 +7,7 @@ import android.widget.FrameLayout;
 
 import org.libsdl.app.SDLActivity;
 
-/** SDL's activity: it loads libSDL2.so and libmain.so and runs SDL_main
+/** SDL's activity: it loads libSDL3.so and libmain.so and runs SDL_main
  *  (android/android_main.cpp) on its own thread. The TouchControls overlay
  *  (Stage 6) sits above SDL's surface and feeds the game's pad port 0. */
 public class IceAge3Activity extends SDLActivity {
@@ -15,7 +15,7 @@ public class IceAge3Activity extends SDLActivity {
 
     @Override
     protected String[] getLibraries() {
-        return new String[] { "SDL2", "main" };
+        return new String[] { "SDL3", "main" };
     }
 
     @Override

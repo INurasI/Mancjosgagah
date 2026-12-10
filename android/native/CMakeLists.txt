@@ -1,5 +1,7 @@
 # Ice Age 3 (ps3recomp) -- native build, vendored from
-# ps3recomp templates/project/CMakeLists.txt @ e85647a3
+# ps3recomp templates/project/CMakeLists.txt @ e85647a3 and re-merged with the
+# soyjxck fork's template @ 7c346c0a (the fork changed only the CXX_COMPILER_ID
+# guard below and comments; main.cpp/stubs/PortExtensions are byte-identical).
 # (sha256 of the template at vendoring time: see android/README.md).
 #
 # Differences from the template, all Android-driven and none semantic:
@@ -119,7 +121,7 @@ elseif(PORT_ENABLE_SPU)
 endif()
 
 if(ANDROID)
-    # libmain.so: SDLActivity loads "SDL2", then "main", and runs SDL_main.
+    # libmain.so: SDLActivity loads "SDL3", then "main", and runs SDL_main.
     # android_main.cpp does the device setup and calls game_main (main.cpp
     # with its `main` renamed at compile time -- the reference-port pattern).
     add_library(main SHARED
@@ -150,7 +152,7 @@ if(SPU_SOURCES)
     set_source_files_properties(${SPU_SOURCES} PROPERTIES
         INCLUDE_DIRECTORIES "${PS3RECOMP_DIR}/runtime/spu"
         COMPILE_DEFINITIONS SPU_USE_DISPATCH_MT)
-    if(NOT MSVC OR CMAKE_C_COMPILER_ID MATCHES "Clang")
+    if(NOT MSVC OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         set_source_files_properties(${SPU_SOURCES} PROPERTIES COMPILE_OPTIONS "-O2")
     endif()
 endif()
@@ -164,6 +166,7 @@ target_include_directories(main PRIVATE
     "${PS3RECOMP_DIR}/runtime/syscalls"
     "${PS3RECOMP_DIR}/runtime/platform"
     "${PS3RECOMP_DIR}/libs/video"
+    "${PS3RECOMP_DIR}/libs/input"              /* cellPad.h: the touch hook */
     "${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
@@ -172,25 +175,25 @@ target_link_libraries(main PRIVATE
 )
 
 if(ANDROID)
-    # android_main.cpp includes <SDL.h> directly; the runtime's SDL2 include
-    # directories are PRIVATE, so the shared lib needs its own wiring (the
-    # SDK compiles cellPad/cellAudio against the same prefix).  This also
-    # puts libSDL2.so in libmain.so's DT_NEEDED list for the APK packager.
-    find_package(SDL2 QUIET)
-    if(SDL2_FOUND)
-        if(TARGET SDL2::SDL2)
-            target_link_libraries(main PRIVATE SDL2::SDL2)
-        else()
-            target_include_directories(main PRIVATE ${SDL2_INCLUDE_DIRS})
-            target_link_libraries(main PRIVATE ${SDL2_LIBRARIES})
-        endif()
-    else()
-        message(FATAL_ERROR "SDL2 not found for the Android build (android_main.cpp "
-            "needs <SDL.h>): run android/build_deps.sh into the prefix and pass "
-            "-DCMAKE_PREFIX_PATH=<prefix> -DCMAKE_FIND_ROOT_PATH=<prefix>")
+    # android_main.cpp includes <SDL3/SDL.h> directly; the runtime's SDL3
+    # include directories are PRIVATE, so the shared lib needs its own wiring
+    # (the SDK compiles cellPad/cellAudio against the same prefix).  This also
+    # puts libSDL3.so in libmain.so's DT_NEEDED list for the APK packager.
+    find_package(SDL3 CONFIG REQUIRED)
+    # The renderer is the runtime's Vulkan draw engine (PS3RECOMP_VULKAN_ENGINE_SDL,
+    # a PUBLIC define of ps3recomp_runtime when its configure found glslang).
+    # Without it main.cpp falls back to the headless null backend: a black
+    # screen, so make a missing engine a configure error instead.
+    get_target_property(_ia3_rt_defs ps3recomp_runtime INTERFACE_COMPILE_DEFINITIONS)
+    if(NOT "PS3RECOMP_VULKAN_ENGINE_SDL=1" IN_LIST _ia3_rt_defs)
+        message(FATAL_ERROR "the runtime SDK built no Vulkan draw engine "
+            "(PS3RECOMP_VULKAN_ENGINE_SDL missing): glslang was not found -- run "
+            "android/build_deps.sh and pass its prefix in CMAKE_PREFIX_PATH and "
+            "CMAKE_FIND_ROOT_PATH")
     endif()
-    # __android_log_print (device logcat diagnostics) lives in liblog.so.
-    target_link_libraries(main PRIVATE log)
+    # libSDL3.so in DT_NEEDED, and __android_log_print (device logcat
+    # diagnostics) lives in liblog.so.
+    target_link_libraries(main PRIVATE SDL3::SDL3 log)
 endif()
 
 set_target_properties(main PROPERTIES LINKER_LANGUAGE CXX)

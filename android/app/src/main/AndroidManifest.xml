@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ice Age 3 (ps3recomp) for Android: SDL2's SDLActivity around libmain.so.
+<!-- Ice Age 3 (ps3recomp) for Android: SDL3's SDLActivity around libmain.so.
      The decrypted game goes in /sdcard/Android/data/kz.inurasi.iceage3/files
      (adb push or a file manager; no storage permission needed).
      hasFragileUserData: uninstalling asks whether to keep that folder. -->

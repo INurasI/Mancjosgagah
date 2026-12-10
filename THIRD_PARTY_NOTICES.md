@@ -38,18 +38,21 @@ Workflow временно checkout'ит закреплённые ревизии 
   Вынесенный фикс affinity (`sched_setaffinity(pthread_gettid_np(pt), ...)`)
   и no-fiber ветка — подход и комментарии перенесены из указанного патча.
 
-## SDL2 (Simple DirectMedia Layer)
+## SDL3 (Simple DirectMedia Layer)
 
-- Источник: <https://github.com/libsdl-org/SDL>, релиз `release-2.30.12`
+- Источник: <https://github.com/libsdl-org/SDL>, релиз `release-3.4.22`
   (собирается `android/build_deps.sh` из апстрим-исходников; в репозиторий не копируется).
 - Лицензия: zlib — текст LICENSE.txt поставляется вместе с исходниками SDL.
 - Java-сторона `org.libsdl.app` копируется из `android-project` SDL при сборке.
 
-## glslang
+## glslang + SPIRV-Tools
 
-- Источник: <https://github.com/KhronosGroup/glslang>, тег `15.4.0`
-  (собирается `android/build_deps.sh`; в репозиторий не копируется).
-- Лицензия: BSD 3-Clause / Apache-2.0 (см. LICENSE.glslang.txt исходников).
+- Источник: <https://github.com/KhronosGroup/glslang>, тег `vulkan-sdk-1.4.363.0`
+  (собирается `android/build_deps.sh` c ENABLE_OPT=ON — вместе с
+  SPIRV-Tools `vulkan-sdk-1.4.363.0` в `External/spirv-tools` и
+  SPIRV-Headers того же тега; в репозиторий не копируется).
+- Лицензия: BSD 3-Clause / Apache-2.0 (см. LICENSE.glslang.txt исходников;
+  SPIRV-Tools — Apache-2.0).
 
 ## Gradle wrapper
 

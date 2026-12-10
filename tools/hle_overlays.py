@@ -580,6 +580,9 @@ LIFTER_MCRFS_EMIT_NEW = """        if mn.rstrip(".") == "mcrfs" and raw is not N
 LIFTER_MCRFS_RAW = 0xFC000080          # canonical mcrfs bf=0, bfa=0
 LIFTER_MCRFS_RECORD_RAW = 0xFC000081   # its rc=1 record form
 
+LIFTER_MCRFS_RAW = 0xFC000080          # canonical mcrfs bf=0, bfa=0
+LIFTER_MCRFS_RECORD_RAW = 0xFC000081   # its rc=1 record form
+
 LIFTER_FALLTHROUGH_REGISTER_OLD = (
     "        if not _last_line_is_terminator(func.body_lines):\n"
     "            func.fallthrough_to = end\n"
@@ -671,279 +674,20 @@ LIFTER_FILE_OVERLAYS = (
 
 
 # ---------------------------------------------------------------------------
-# Android SDK overlay (Stage 3): Bionic is not glibc, and the pinned runtime
-# was written for Linux/macOS/Windows hosts.  Two gaps remain after a
-# bionic-export sweep over every undefined symbol of the host build (SDK +
-# lifted modules):
-# 1. libs/spurs/cellFiber.c switches host contexts through
-#    getcontext/makecontext/swapcontext/setcontext, which Bionic does not
-#    implement.  The overlay adds an __ANDROID__ branch that mirrors the
-#    reference port's approach (timboat/demons-souls-recomp
-#    ps3recomp-local.patch, MIT): host_create reports failure ("no fibers on
-#    Android") exactly like the no-host-stack path already does, resume/yield
-#    abort (an ended fiber is never resumed) and fiber_leave leaves the switch
-#    out.
-# 2. runtime/platform/win32_compat.c applies thread affinity with
-#    pthread_setaffinity_np (glibc; bionic only since API 36).  The overlay
-#    routes Android to sched_setaffinity(pthread_gettid_np(pt), ...) -- the
-#    thread's kernel tid takes the same mask -- mirroring the reference port.
-# The sweep is symbol-level, so these are the only libc entry points the
-# Android build is missing; every other undefined symbol is either internal to
-# the SDK or resolved by bionic headers (e.g. errno/tolower macros expand
-# differently on the host).  Host (Linux/macOS/Windows) compile output is
-# byte-identical: every new line sits inside an #if defined(__ANDROID__)
-# branch.  Verified by compiling each patched file in
-# _verify_sdk_android_overlays (host path) and by an __ANDROID__ syntax-only
-# pass with the full include graph.
+# Android SDK overlays (Stage 3): none for the current toolkit pin.  The
+# pinned toolkit is now the soyjxck fork of sp00nznet/ps3recomp
+# (7c346c0a92ba33eaed138d50af35bc02c787aa61, 438 commits past e85647a3), which
+# absorbed every fix these overlays carried: cellFiber builds for Android on
+# the aarch64 fiber backend by default (no bionic ucontext), win32_compat
+# applies affinity through the thread's kernel tid, cellAudio's stream model
+# keeps the queue capped (audio_backend_room), and pad input crosses through
+# the public cellPad_set_host_input hook (android_main.cpp registers the
+# TouchControls state there -- no cellPad patch needed).  The overlay
+# mechanism stays: a future bionic/toolkit gap re-introduces an entry here
+# with its verified base->patched sha pair.
 # ---------------------------------------------------------------------------
 
-CELLFIBER_FIBER_BACKEND_ELSE_OLD = (
-    "static void host_yield(Fiber* f)\n"
-    "{\n"
-    "    ps3_host_fiber_yield(&f->host);\n"
-    "}\n"
-    "#else\n"
-)
-CELLFIBER_FIBER_BACKEND_ELSE_NEW = (
-    "static void host_yield(Fiber* f)\n"
-    "{\n"
-    "    ps3_host_fiber_yield(&f->host);\n"
-    "}\n"
-    "#elif defined(__ANDROID__)\n"
-    "/* Bionic has no getcontext / makecontext / swapcontext. No fibers on Android\n"
-    " * for now: CreateFiber fails exactly as it does when the host stack cannot\n"
-    " * be had (the title does not import libfiber). */\n"
-    "static int host_create(Fiber* f)\n"
-    "{\n"
-    "    (void)f;\n"
-    '    fprintf(stderr, "[cellFiber] no fibers on Android (no ucontext in bionic): CreateFiber fails\\n");\n'
-    "    return 0;\n"
-    "}\n"
-    "static void host_destroy(Fiber* f) { (void)f; }\n"
-    "static void host_resume(Sched* s, Fiber* f) { (void)s; (void)f; abort(); }\n"
-    "static void host_yield(Fiber* f) { (void)f; abort(); }\n"
-    "#else\n"
-)
-
-CELLFIBER_FIBER_LEAVE_OLD = (
-    "#ifdef _WIN32\n"
-    "    SwitchToFiber(f->sched->back);\n"
-    "#elif PS3RECOMP_FIBER_HOST_AARCH64\n"
-    "    ps3_host_fiber_exit(&f->host);\n"
-    "#else\n"
-    "    setcontext(&f->sched->back);\n"
-    "#endif\n"
-)
-CELLFIBER_FIBER_LEAVE_NEW = (
-    "#ifdef _WIN32\n"
-    "    SwitchToFiber(f->sched->back);\n"
-    "#elif PS3RECOMP_FIBER_HOST_AARCH64\n"
-    "    ps3_host_fiber_exit(&f->host);\n"
-    "#elif defined(__ANDROID__)\n"
-    "    (void)f;\n"
-    "#else\n"
-    "    setcontext(&f->sched->back);\n"
-    "#endif\n"
-)
-
-WIN32COMPAT_AFFINITY_OLD = (
-    "    cpu_set_t set; CPU_ZERO(&set);\n"
-    "    for (unsigned i = 0; i < 8 * sizeof mask && i < CPU_SETSIZE; i++)\n"
-    "        if (mask & ((DWORD_PTR)1 << i)) CPU_SET(i, &set);\n"
-    "    pthread_setaffinity_np(pt, sizeof set, &set);\n"
-    "#else\n"
-)
-WIN32COMPAT_AFFINITY_NEW = (
-    "    cpu_set_t set; CPU_ZERO(&set);\n"
-    "    for (unsigned i = 0; i < 8 * sizeof mask && i < CPU_SETSIZE; i++)\n"
-    "        if (mask & ((DWORD_PTR)1 << i)) CPU_SET(i, &set);\n"
-    "#  if defined(__ANDROID__)\n"
-    "    /* Bionic has pthread_setaffinity_np only from API 36; the thread's kernel\n"
-    "     * tid takes the same mask. */\n"
-    "    sched_setaffinity(pthread_gettid_np(pt), sizeof set, &set);\n"
-    "#  else\n"
-    "    pthread_setaffinity_np(pt, sizeof set, &set);\n"
-    "#  endif\n"
-    "#else\n"
-)
-
-CELLPAD_TOUCH_OLD = "static void pad_poll_backend(void)\n{\n"
-CELLPAD_TOUCH_NEW = (
-    "#if defined(__ANDROID__)\n"
-    "/* Android: the on-screen controls (android/.../TouchControls.java, through\n"
-    " * android_main.cpp's JNI) as one more input source on port 0, merged after\n"
-    " * the real pads: buttons OR-ed, a stick the touch moves wins over the others'\n"
-    " * idle axes. buttons: CELL_PAD_CTRL_*; sticks: lx | ly << 8 | rx << 16 |\n"
-    " * ry << 24, 0 = left/up, 128 centre, 255 = right/down. Written by the UI\n"
-    " * thread, read here: one atomic word each. */\n"
-    "static uint32_t s_touch_btns;\n"
-    "static uint32_t s_touch_sticks = 0x80808080u;\n"
-    "void ps3_pad_touch_set(uint32_t buttons, uint32_t sticks)\n"
-    "{\n"
-    "    __atomic_store_n(&s_touch_btns, buttons & 0xFFFFu, __ATOMIC_RELEASE);\n"
-    "    __atomic_store_n(&s_touch_sticks, sticks, __ATOMIC_RELEASE);\n"
-    "}\n"
-    "\n"
-    "static void pad_merge_touch(void)\n"
-    "{\n"
-    "    const uint32_t tb = __atomic_load_n(&s_touch_btns, __ATOMIC_ACQUIRE);\n"
-    "    const uint32_t ts = __atomic_load_n(&s_touch_sticks, __ATOMIC_ACQUIRE);\n"
-    "    if (!tb && ts == 0x80808080u) return;   /* nothing touched */\n"
-    "    PadHostState* hs = &s_host_state[0];\n"
-    "    int lx = (int)(ts & 255), ly = (int)(ts >> 8 & 255);\n"
-    "    int rx = (int)(ts >> 16 & 255), ry = (int)(ts >> 24);\n"
-    "    if (!hs->connected) {\n"
-    "        hs->connected = 1;\n"
-    "        hs->buttons = 0;\n"
-    "        hs->analog_lx = hs->analog_ly = hs->analog_rx = hs->analog_ry = 128;\n"
-    "        hs->trigger_l2 = hs->trigger_r2 = 0;\n"
-    "    }\n"
-    "    if (lx == 128) lx = hs->analog_lx;      /* the touch left a stick: the others' axes stand */\n"
-    "    if (ly == 128) ly = hs->analog_ly;\n"
-    "    if (rx == 128) rx = hs->analog_rx;\n"
-    "    if (ry == 128) ry = hs->analog_ry;\n"
-    "    const u16 b = (u16)(hs->buttons | tb);\n"
-    "    hs->buttons = b;\n"
-    "    hs->analog_lx = (u8)lx; hs->analog_ly = (u8)ly;\n"
-    "    hs->analog_rx = (u8)rx; hs->analog_ry = (u8)ry;\n"
-    "    hs->press_up       = (b & CELL_PAD_CTRL_UP)       ? 255 : 0;\n"
-    "    hs->press_down     = (b & CELL_PAD_CTRL_DOWN)     ? 255 : 0;\n"
-    "    hs->press_left     = (b & CELL_PAD_CTRL_LEFT)     ? 255 : 0;\n"
-    "    hs->press_right    = (b & CELL_PAD_CTRL_RIGHT)    ? 255 : 0;\n"
-    "    hs->press_triangle = (b & CELL_PAD_CTRL_TRIANGLE) ? 255 : 0;\n"
-    "    hs->press_circle   = (b & CELL_PAD_CTRL_CIRCLE)   ? 255 : 0;\n"
-    "    hs->press_cross    = (b & CELL_PAD_CTRL_CROSS)    ? 255 : 0;\n"
-    "    hs->press_square   = (b & CELL_PAD_CTRL_SQUARE)   ? 255 : 0;\n"
-    "}\n"
-    "#endif\n"
-    "\n"
-    "static void pad_poll_backend(void)\n"
-    "{\n"
-)
-
-CELLPAD_MERGE_CALL_OLD = (
-    "    if (!s_host_state[0].connected) pad_poll_keyboard();\n"
-    "    pad_track_assign();\n"
-    "    pad_unlock();\n"
-)
-CELLPAD_MERGE_CALL_NEW = (
-    "    if (!s_host_state[0].connected) pad_poll_keyboard();\n"
-    "#if defined(__ANDROID__)\n"
-    "    pad_merge_touch();\n"
-    "#endif\n"
-    "    pad_track_assign();\n"
-    "    pad_unlock();\n"
-)
-
-CELLAUDIO_WATCH_OLD = (
-    "static SDL_AudioDeviceID s_sdl_audio_dev = 0;\n"
-    "\n"
-    "static int audio_backend_init(void)\n"
-    "{\n"
-)
-CELLAUDIO_WATCH_NEW = (
-    "static SDL_AudioDeviceID s_sdl_audio_dev = 0;\n"
-    "\n"
-    "#if defined(__ANDROID__)\n"
-    "/* Android: SDL pauses the audio device while the app is in the background, and\n"
-    " * the mixer kept queueing (14 s of sound queued after a minute away). The\n"
-    " * blocks made meanwhile are dropped, and what was queued goes when the app is\n"
-    " * back. The event watch runs on the thread that sends the events. */\n"
-    "static volatile int s_sdl_audio_bg = 0;\n"
-    "static int SDLCALL audio_android_event_watch(void* ud, SDL_Event* e)\n"
-    "{\n"
-    "    (void)ud;\n"
-    "    if (e->type == SDL_APP_WILLENTERBACKGROUND) {\n"
-    "        __atomic_store_n(&s_sdl_audio_bg, 1, __ATOMIC_RELEASE);\n"
-    "    } else if (e->type == SDL_APP_DIDENTERFOREGROUND) {\n"
-    "        if (s_sdl_audio_dev) SDL_ClearQueuedAudio(s_sdl_audio_dev);\n"
-    "        __atomic_store_n(&s_sdl_audio_bg, 0, __ATOMIC_RELEASE);\n"
-    "    }\n"
-    "    return 0;\n"
-    "}\n"
-    "#endif\n"
-    "\n"
-    "static int audio_backend_init(void)\n"
-    "{\n"
-)
-CELLAUDIO_ADD_OLD = "    SDL_PauseAudioDevice(s_sdl_audio_dev, 0); /* Start playback */\n    return 0;\n"
-CELLAUDIO_ADD_NEW = (
-    "#if defined(__ANDROID__)\n"
-    "    SDL_AddEventWatch(audio_android_event_watch, NULL);\n"
-    "#endif\n"
-    "    SDL_PauseAudioDevice(s_sdl_audio_dev, 0); /* Start playback */\n"
-    "    return 0;\n"
-)
-CELLAUDIO_DEL_OLD = (
-    "static void audio_backend_shutdown(void)\n"
-    "{\n"
-    "    if (s_sdl_audio_dev) {\n"
-    "        SDL_CloseAudioDevice(s_sdl_audio_dev);\n"
-)
-CELLAUDIO_DEL_NEW = (
-    "static void audio_backend_shutdown(void)\n"
-    "{\n"
-    "    if (s_sdl_audio_dev) {\n"
-    "#if defined(__ANDROID__)\n"
-    "        SDL_DelEventWatch(audio_android_event_watch, NULL);\n"
-    "#endif\n"
-    "        SDL_CloseAudioDevice(s_sdl_audio_dev);\n"
-)
-CELLAUDIO_DROP_OLD = (
-    "static void audio_backend_submit(const float* stereo_samples, u32 num_samples)\n"
-    "{\n"
-    "    if (s_sdl_audio_dev) {\n"
-)
-CELLAUDIO_DROP_NEW = (
-    "static void audio_backend_submit(const float* stereo_samples, u32 num_samples)\n"
-    "{\n"
-    "#if defined(__ANDROID__)\n"
-    "    if (__atomic_load_n(&s_sdl_audio_bg, __ATOMIC_ACQUIRE)) return;   /* in the background: dropped */\n"
-    "#endif\n"
-    "    if (s_sdl_audio_dev) {\n"
-)
-
-SDK_ANDROID_FILE_OVERLAYS = (
-    FileOverlay(
-        path="libs/audio/cellAudio.c",
-        base_sha256="0fb012570fd42f782e9f5954ffe6b5342268837e0485fdee8d31023e9af70895",
-        patched_sha256="c30a57ea7b242ccfc68dd1c74f49f9b06f304a1b598ed4825ba75ecf5042fc65",
-        replacements=(
-            (CELLAUDIO_WATCH_OLD, CELLAUDIO_WATCH_NEW),
-            (CELLAUDIO_ADD_OLD, CELLAUDIO_ADD_NEW),
-            (CELLAUDIO_DEL_OLD, CELLAUDIO_DEL_NEW),
-            (CELLAUDIO_DROP_OLD, CELLAUDIO_DROP_NEW),
-        ),
-        compile=False,   # needs SDL2 headers; compiled for real by the Android build
-    ),
-    FileOverlay(
-        path="libs/input/cellPad.c",
-        base_sha256="bbcdf5ab3adff71e74e23839ce3761a754061dea9aceff962e2671ecc6325b6c",
-        patched_sha256="b92a3cadedbdab99adc3e167315f4af3d8ba5aa56f6cd5dfc1f37d03076f348a",
-        replacements=(
-            (CELLPAD_TOUCH_OLD, CELLPAD_TOUCH_NEW),
-            (CELLPAD_MERGE_CALL_OLD, CELLPAD_MERGE_CALL_NEW),
-        ),
-        compile=False,   # needs SDL2 headers; compiled for real by the Android build
-    ),
-    FileOverlay(
-        path="runtime/platform/win32_compat.c",
-        base_sha256="d300c8ced0be52f030b3af7abd0b74504d692511da5fd36a589cbf5949c1ef7f",
-        patched_sha256="08102d634f7daadd675dcb34c6bfcf96ebc154254118bbd4d4e7ac043ad06fc4",
-        replacements=(
-            (WIN32COMPAT_AFFINITY_OLD, WIN32COMPAT_AFFINITY_NEW),
-        ),
-    ),
-    FileOverlay(
-        path="libs/spurs/cellFiber.c",
-        base_sha256="d9896247f4c875e662e7662174ce5289f17ce4e548319d049721a02296cf6763",
-        patched_sha256="efe6d3fa79d065f6b13f70d7c552337b1e98bc103db463aaa086ebe69be28f7e",
-        replacements=(
-            (CELLFIBER_FIBER_BACKEND_ELSE_OLD, CELLFIBER_FIBER_BACKEND_ELSE_NEW),
-            (CELLFIBER_FIBER_LEAVE_OLD, CELLFIBER_FIBER_LEAVE_NEW),
-        ),
-    ),
-)
+SDK_ANDROID_FILE_OVERLAYS = ()   # upstream (soyjxck fork) absorbed the fiber/affinity/pad-touch/audio fixes
 
 
 

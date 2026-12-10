@@ -27,9 +27,9 @@ Android — ранняя фаза.
 
 **Ключевые компоненты для нас:**
 - `android/build_so.sh` — кросс-сборка `libmain.so` (arm64-v8a, NDK, `-ffp-contract=off`,
-  `PS3RECOMP_RSX_VULKAN=ON`, без AVX2/LTO).
-- `android/build_deps.sh` — SDL2 + glslang для arm64-v8a.
-- `android/build_apk.sh`, `app/build.gradle` (compileSdk 35, minSdk 29, `arm64-v8a`,
+  Vulkan-движок форка (2026-12-10: Runtime SDK = soyjxck fork @7c346c0a), без AVX2/LTO).
+- `android/build_deps.sh` — SDL3 + glslang (с SPIRV-Tools) для arm64-v8a, API 31.
+- `android/build_apk.sh`, `app/build.gradle` (compileSdk 35, minSdk 31, `arm64-v8a`,
   uncompressed `libmain.so`, 16 KB alignment) — упаковка APK.
 - `android/android_main.cpp` — точка входа SDLActivity → boot harness, `des.ini`, RSS-мониторинг.
 - `android/app/.../TouchControls.java` — сенсорное управление → `ps3_pad_touch_set`.
@@ -58,7 +58,7 @@ FSR 3, launcher, HD UI pack.
 |---|---|---|---|
 | Роль | Тулчейн + Runtime | Android-пример | Графика + launcher |
 | Лицензия | MIT | MIT | MIT (+ GPL-2.0 патч) |
-| Android | Нет (только POSIX/Win/macOS) | Да (arm64, SDL2, Vulkan) | Нет |
+| Android | Нет (только POSIX/Win/macOS) | Да (arm64, SDL3, Vulkan) | Нет |
 | Vulkan | Да (бэкенд) | Да (через ps3recomp) | Да (через RPCS3-патч) |
 
 **Вывод:** `ps3recomp` (рекомпиляция+Runtime+Vulkan) + Android-инфраструктура из

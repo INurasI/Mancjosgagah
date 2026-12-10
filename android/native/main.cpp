@@ -140,6 +140,21 @@ extern "C" int  rsx_metal_backend_pump_messages(void);
 #  define rsx_backend_present rsx_metal_backend_present
 #  define rsx_backend_pump    rsx_metal_backend_pump_messages
 #  define RSX_BACKEND_NAME    "Metal"
+#elif defined(PS3RECOMP_VULKAN_ENGINE_SDL)
+/* The runtime SDK's draw engine over Vulkan 1.3, in SDL3's window (Android
+ * included: the surface is the activity's). A present shows the buffer
+ * cellGcmSys says the guest flipped to, as the other backends' present does. */
+#include "rsx_vulkan_engine.h"
+extern "C" void rsx_draw_engine_present_buffer(uint32_t buffer_id);
+extern "C" uint32_t cellGcmGetCurrentDisplayBufferId(void);
+static void rsx_vulkan_present(void)
+{
+    rsx_draw_engine_present_buffer(cellGcmGetCurrentDisplayBufferId());
+}
+#  define rsx_backend_init    rsx_vulkan_engine_init
+#  define rsx_backend_present rsx_vulkan_present
+#  define rsx_backend_pump    rsx_vulkan_engine_pump_messages
+#  define RSX_BACKEND_NAME    "Vulkan"
 #elif defined(PS3RECOMP_RSX_VULKAN)
 extern "C" int  rsx_vulkan_backend_init(uint32_t w, uint32_t h, const char* title);
 extern "C" void rsx_vulkan_backend_present(void);

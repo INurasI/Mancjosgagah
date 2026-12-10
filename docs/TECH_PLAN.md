@@ -29,6 +29,22 @@ NDK, `arm64-v8a`, C/C++: память (VM 256 MB), потоки PPU/SPU, syscall
 таймеры, аудио-интерфейс, ввод. Ориентир: `demons-souls-recomp/android/build_so.sh`
 (`libmain.so`, SDL2, `-ffp-contract=off`, Vulkan ON). Без ре-интерпретации CPU-кода.
 
+> **Обновление 2026-12-10 (Runtime SDK = путь C, гибрид).** Lift остаётся на
+> сертифицированном пине `sp00nznet/ps3recomp` @ `e85647a3` (оверлеи lifter'
+> 4-pair `471c73de→4b384758` и 36 HLE NID пинят его sha; Recom-workflow и
+> строгий гейт без изменений). Android-рантайм (C/C++) собирается из форка
+> `soyjxck/ps3recomp` @ `7c346c0a` — он поглотил все SDK-фиксы (fiber
+> aarch64 по умолчанию на ANDROID, affinity через tid, cellAudio
+> `audio_backend_room` ≤4 блоков) и несёт настоящий Vulkan-движок RSX
+> (`rsx_vulkan_engine`), fiber-бэкенд aarch64 и SDL3-пад/аудио. ABI генерата
+> идентичен (проверено диффом шаблона `ppu_lifter.py`: externs ppu_recomp.h,
+> layout function_table, формат ppu_hle_nids.cpp совпадают). Стек зависимостей:
+> SDL3 `release-3.4.22` + glslang `vulkan-sdk-1.4.363.0` (ENABLE_OPT=ON,
+> с SPIRV-Tools), API 31 (minSdk 31), `ANDROID_STL=c++_shared`
+> (+`libc++_shared.so` в APK). Ввод — публичный hook `cellPad_set_host_input`.
+> D3-совместимость: Vulkan 1.3-движок генеричен (Mali/Adreno); BC-текстуры на
+> Mali без BC — тот же генерический путь декодирования, что у референса.
+
 ## Этап 4. RSX → Vulkan
 cellGcm/RSX → Vulkan: команды, состояния, текстуры (tiling/swizzle), буферы, VP/FP-шейдеры
 (SPIR-V), синхронизация, кэш шейдеров. Проверка: текстуры, свет, тени, прозрачность,

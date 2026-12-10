@@ -3,7 +3,7 @@
 #
 #   ANDROID_HOME        the Android SDK (default ~/Android/sdk on Linux)
 #   ANDROID_NDK         the NDK (default: the newest under $ANDROID_HOME/ndk)
-#   IA3_ANDROID_PREFIX  SDL2 + glslang for arm64 (default: prefix-arm64 beside the SDK folder)
+#   IA3_ANDROID_PREFIX  SDL3 + glslang for arm64 (default: prefix-arm64 beside the SDK folder)
 #   IA3_ANDROID_SRC     their sources (default: src beside the SDK folder)
 #   JAVA_HOME           a JDK 17 for Gradle
 case "$(uname -s)" in

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Packs android/build_android/libmain.so (android/build_so.sh) and the arm64
-# SDL2 into a signed APK. Debug-signed by default; with --release-sign the APK
+# SDL3 (+ libc++_shared for the c++_shared STL) into a signed APK. Debug-signed
+# by default; with --release-sign the APK
 # is signed with the release keystore (IA3_KEYSTORE, or a fresh generated one).
 #
 #   android/build_apk.sh [--release-sign] [install]
@@ -17,7 +18,7 @@ ROOT=$(cd "$here/.." && pwd)
 fail() { echo "ERROR: $*" >&2; exit 1; }
 IA3_BUILD=${IA3_BUILD:-$ROOT/android/build_android}
 [ -f "$IA3_BUILD/libmain.so" ] || fail "no $IA3_BUILD/libmain.so: run android/build_so.sh first"
-[ -f "$PREFIX/lib/libSDL2.so" ] || fail "no SDL2 for arm64 in $PREFIX: run android/build_deps.sh"
+[ -f "$PREFIX/lib/libSDL3.so" ] || fail "no SDL3 for arm64 in $PREFIX: run android/build_deps.sh"
 SDL_JAVA=$here/app/src/main/java/org/libsdl/app
 [ -d "$SDL_JAVA" ] || fail "no SDL Java side in app/src/main/java: run android/build_deps.sh"
 [ -x "$JAVA_HOME/bin/java" ] || fail "no JDK at JAVA_HOME=$JAVA_HOME"
@@ -41,7 +42,15 @@ STRIP=$NDK_BIN/llvm-strip$IA3_EXE
 if [ ! -f "$J/libmain.so" ] || [ "$IA3_BUILD/libmain.so" -nt "$J/libmain.so" ]; then
   "$STRIP" --strip-debug -o "$J/libmain.so" "$IA3_BUILD/libmain.so"
 fi
-cp -f "$PREFIX/lib/libSDL2.so" "$J/"
+# SDL3 ships with its debug info too: strip it the same way (dod3's packaging
+# strips libSDL3.so as well; the symbol table stays for tombstones).
+"$STRIP" --strip-debug -o "$J/libSDL3.so" "$PREFIX/lib/libSDL3.so"
+rm -f "$J/libSDL2.so"   # a leftover from the pinned SDL2 stack would ride along
+# The runtime SDK builds with -DANDROID_STL=c++_shared: every .so in the APK
+# shares one libc++ (the reference port's Android packaging does the same).
+LIBCXX=$NDK/toolchains/llvm/prebuilt/$IA3_NDK_HOST/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so
+[ -f "$LIBCXX" ] || fail "no libc++_shared.so in the NDK sysroot ($LIBCXX)"
+cp -f "$LIBCXX" "$J/"
 
 cd "$here"
 echo "sdk.dir=$ANDROID_HOME" > local.properties

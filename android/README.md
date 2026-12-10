@@ -15,8 +15,14 @@
   под Android: на Android таргет — SHARED-библиотека `main` (libmain.so),
   вход через SDL_main (`android_main.cpp`), `main.cpp` компилируется с
   `-Dmain=game_main`; на остальных хостах — обычный исполняемый файл шаблона.
-  Проверено host-smoke сборкой: полный граф (runtime + SDL2 + HLE-таблица
-  1280 handlers + synthetic lift) линкуется gcc 12/cmake 4.5/ninja 1.13.
+  С Runtime SDK = форк soyjxck `7c346c0a` (см. ниже) `main.cpp` также несёт
+  ветку present-бэенда движка (`PS3RECOMP_VULKAN_ENGINE_SDL`):
+  `rsx_vulkan_engine_init` + `rsx_draw_engine_present_buffer` — реальный
+  рендер; конфигурация падает, если движок не собрался (чёрный экран
+  недопустим молча). Проверено host-smoke сборкой: полный граф
+  (runtime + SDL2 + HLE-таблица 1280 handlers + synthetic lift) линкуется
+  gcc 12/cmake 4.5/ninja 1.13 (на pinned SDL2-стеке; под форк-рантайм —
+  та же структура графа с SDL3/glslang из prefix).
 - `android_main.cpp` — Android-хост: каталоги приложения
   (`Android/data/kz.inurasi.iceage3/files`), drives (`hdd0/hdd1/gamedata/no_flash`),
   env рантайма (`PS3_TITLE`, `PS3_NO_SAIL=1`, Vulkan/SPU-SPIRV-кэш), опциональный
@@ -24,7 +30,7 @@
   в logcat (tag `IceAge3`).
 - `env.sh`, `build_deps.sh`, `build_so.sh`, `build_apk.sh` — NDK-сборка.
   Ориентир: `demons-souls-recomp/android/` @ `50e2e9af` (MIT).
-- `app/` — Gradle-проект APK (SDL2's `SDLActivity` + `IceAge3Activity`).
+- `app/` — Gradle-проект APK (SDL3's `SDLActivity` + `IceAge3Activity`).
   Java-сторона SDL (`org.libsdl.app`) копируется из исходников SDL
   `build_deps.sh`'ом — не хранится в репозитории (D4: сторонние исходники
   остаются внешними).
@@ -33,7 +39,12 @@
 
 ```sh
 # 1. lift игры (Stage 2) — tools/recompile_game.py, результат: <out>/recompiled
-# 2. зависимости для arm64 (SDL2 2.30.12 + glslang 15.4.0):
+# 2. зависимости для arm64 (SDL3 3.4.22 + glslang vulkan-sdk-1.4.363.0,
+#    API 31): Android-рантайм собирается из форка soyjxck/ps3recomp
+#    @ 7c346c0a (поглотил все SDK-фиксы; Vulkan-движок RSX, fiber aarch64,
+#    SDL3-пад/аудио) — чекаут в deps/ps3recomp-runtime или IA3_RUNTIME_SDK;
+#    lift остаётся на сертифицированном sp00nznet-пине e85647a3
+#    (ABI генерата идентичен, проверено диффом шаблонов ppu_lifter).
 android/build_deps.sh
 # 3. libmain.so (нужен NDK; JAVA_HOME для gradle):
 android/build_so.sh --recomp <out>/recompiled --spu "<elf;elf;...>"

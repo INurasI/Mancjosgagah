@@ -38,6 +38,13 @@ permissions:
 
 env:
   PS3RECOMP_REF: e85647a33ce5f9391788f0e3f52ab395a7fe6a89
+  # The NDK build compiles the runtime against the soyjxck fork of
+  # sp00nznet/ps3recomp (438 commits past the lift pin): the real Vulkan RSX
+  # engine, the aarch64 fiber backend (no bionic ucontext) and SDL3
+  # input/audio. The lift stays on the certified sp00nznet pin; the generated
+  # code ABI (ppu_recomp.h externs, function_table layout, ppu_hle_nids
+  # registrations) is identical between the two.
+  RUNTIME_SDK_REF: 7c346c0a92ba33eaed138d50af35bc02c787aa61
   DECRYPT_TOOLS_REF: 50e2e9afcb0e0219146a7e19fd2d0c149b75bd45
 
 jobs:
@@ -192,6 +199,13 @@ jobs:
           ref: ${{ env.PS3RECOMP_REF }}
           path: deps/ps3recomp
 
+      - name: Checkout runtime SDK (soyjxck fork, для NDK-сборки)
+        uses: actions/checkout@v7
+        with:
+          repository: soyjxck/ps3recomp
+          ref: ${{ env.RUNTIME_SDK_REF }}
+          path: deps/ps3recomp-runtime
+
       - name: Checkout MIT SELF-инструментов (зафиксированный commit)
         uses: actions/checkout@v7
         with:
@@ -297,7 +311,7 @@ jobs:
             printf '::error title=Лифтинг Этап 2: последние строки консоли::%s\n' "$msg"
           fi
 
-      - name: SDL2 + glslang для arm64-v8a
+      - name: SDL3 + glslang для arm64-v8a
         run: |
           set -o pipefail
           # deps land in ~/ia3-android/prefix-arm64 (writable on the runner);
@@ -313,7 +327,8 @@ jobs:
             SPU_INPUTS="$SPU_INPUTS$elf;"
           done
           echo "SPU inputs: ${SPU_INPUTS:-none}"
-          JOBS=4 android/build_so.sh --recomp "$RUN_DIR/recompiled" --spu "$SPU_INPUTS" 2>&1 | tee "$RUN_DIR/so-console.log"
+          IA3_RUNTIME_SDK="$GITHUB_WORKSPACE/deps/ps3recomp-runtime" \
+            JOBS=4 android/build_so.sh --recomp "$RUN_DIR/recompiled" --spu "$SPU_INPUTS" 2>&1 | tee "$RUN_DIR/so-console.log"
 
       - name: Подписанный APK (beta)
         env:

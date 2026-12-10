@@ -1,4 +1,4 @@
-// The APK around libmain.so (android/build_so.sh) and SDL2's own Java side
+// The APK around libmain.so (android/build_so.sh), SDL3's own Java side
 // (org.libsdl.app, from SDL 2.30's android-project, copied in by
 // android/build_deps.sh). android/build_apk.sh builds it.
 plugins {
@@ -10,7 +10,7 @@ android {
     compileSdk 35
     defaultConfig {
         applicationId 'kz.inurasi.iceage3'
-        minSdk 29
+        minSdk 31
         targetSdk 35
         versionCode 1
         versionName '0.1.0-beta1'
@@ -41,7 +41,7 @@ android {
             }
         }
     }
-    // libmain.so (the game) and libSDL2.so come prebuilt from
+    // libmain.so (the game), libSDL3.so and libc++_shared.so come prebuilt from
     // android/build_so.sh, copied here by android/build_apk.sh. Stored
     // uncompressed and 16 KB aligned in the APK, loaded in place.
     sourceSets.main.jniLibs.srcDirs = ['jniLibs']
