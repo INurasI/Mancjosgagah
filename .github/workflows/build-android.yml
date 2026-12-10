@@ -37,6 +37,21 @@ permissions:
   contents: write
 
 env:
+  # The paths whose change invalidates a Stage 2 strict-gate certificate (the
+  # сверка step diffs them between the Recomp run's commit and this build).
+  LIFTING_PATHS: |
+    .github/workflows/recomp.yml
+    tools/mega_download.py
+    tools/iso_analyzer.py
+    tools/recompile_game.py
+    tools/recomp_diagnostics.py
+    tools/hle_nid_symbols.py
+    tools/hle_nid_symbols.json
+    tools/hle_runtime_inventory.py
+    tools/hle_overlays.py
+    tools/fixtures/test_cell_pamf_type_index.c
+    tools/recomp_stats.py
+    config/game.json
   PS3RECOMP_REF: e85647a33ce5f9391788f0e3f52ab395a7fe6a89
   # The NDK build compiles the runtime against the soyjxck fork of
   # sp00nznet/ps3recomp (438 commits past the lift pin): the real Vulkan RSX
@@ -91,7 +106,26 @@ jobs:
                   exit 2
                   ;;
               esac
-              echo "Auto-discovered Stage 2 run: $RECOMP_RUN_ID"
+              echo "Auto-discovered Stage 2 run: $RECOMP_RUN_ID (commit $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RECOMP_RUN_ID" --jq '.head_sha[0:8]' || echo '?'))"
+              # The push that changes lifting code re-runs Stage 2 for THIS
+              # commit; the two workflows race on the runners, and the newest
+              # COMPLETED Recomp run can still be the previous commit's (the
+              # one this tree's lifting code no longer matches -- exactly what
+              # the сверка step rejects). When the lifting paths really did
+              # change since the candidate's commit, wait for a successful
+              # Recomp run OF THIS COMMIT before binding to the old one.
+              _CAND=$RECOMP_RUN_ID
+              _CAND_SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$_CAND" --jq '.head_sha' || true)
+              if [ "$_CAND_SHA" != "$GITHUB_SHA" ] && [ -n "$(git diff --name-only "$_CAND_SHA" "$GITHUB_SHA" -- $LIFTING_PATHS)" ]; then
+                echo "Lifting code changed since run $_CAND (${_CAND_SHA:0:8}); waiting for the Recomp run of $GITHUB_SHA..."
+                for _attempt in $(seq 1 50); do
+                  _RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&status=completed&conclusion=success&per_page=100" --jq "[.workflow_runs[] | select(.name == 'Recompilation (PPU/SPU)' and .head_sha == '$GITHUB_SHA')][0].id" || true)
+                  case "$_RUN" in
+                    ''|*[!0-9]*) sleep 30; continue ;;
+                    *) RECOMP_RUN_ID=$_RUN; echo "Auto-discovered Stage 2 run for this commit: $_RUN"; break ;;
+                  esac
+                done
+              fi
               ;;
           esac
           echo "RECOMP_RUN_ID=$RECOMP_RUN_ID" >> "$GITHUB_ENV"
@@ -145,13 +179,7 @@ jobs:
         run: |
           RECOMP_SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RECOMP_RUN_ID" --jq '.head_sha')
           echo "Stage 2 run commit: $RECOMP_SHA; сборка: $GITHUB_SHA"
-          CHANGED=$(git diff --name-only "$RECOMP_SHA" "$GITHUB_SHA" -- \
-            .github/workflows/recomp.yml \
-            tools/mega_download.py tools/iso_analyzer.py tools/recompile_game.py \
-            tools/recomp_diagnostics.py tools/hle_nid_symbols.py tools/hle_nid_symbols.json \
-            tools/hle_runtime_inventory.py tools/hle_overlays.py \
-            tools/fixtures/test_cell_pamf_type_index.c tools/recomp_stats.py \
-            config/game.json)
+          CHANGED=$(git diff --name-only "$RECOMP_SHA" "$GITHUB_SHA" -- $LIFTING_PATHS)
           if [ -n "$CHANGED" ]; then
             printf '::error::Код лифтинга изменился после Stage 2 run (%s): %s. Запустите новый Recomp run и повторите сборку.\n' "$RECOMP_SHA" "$(echo "$CHANGED" | tr '\n' ' ')"
             exit 2
