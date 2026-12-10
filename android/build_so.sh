@@ -59,6 +59,13 @@ done
 # (RECOMP_DIR/ppu_hle_nids.cpp); the pipeline writes it at the output root.
 [ -f "$PPU_DIR/ppu_hle_nids.cpp" ] || cp -f "$RECOMP/ppu_hle_nids.cpp" "$PPU_DIR/ppu_hle_nids.cpp"
 
+# The runtime SDK's HLE sources must carry the title's overlay handlers
+# (cellSail, cellPamf, cellL10n, cellResc, ...): the generated ppu_hle_nids.cpp
+# registers them, and the fork runtime does not have them upstream. Applied
+# fail-closed on the fork's own content hashes (see tools/hle_overlays.py,
+# --target android-runtime).
+python3 "$ROOT/tools/hle_overlays.py" --target android-runtime "$RUNTIME_SDK"
+
 # No -march, no LTO. -ffp-contract=off: arm64 would fuse a multiply and an add
 # the game does separately (the lifted PPU code has it already; this covers
 # the SPU code and the runtime too).

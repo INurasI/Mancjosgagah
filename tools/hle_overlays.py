@@ -1730,6 +1730,66 @@ HLE_OVERLAY_NIDS = frozenset(
     nid for spec in OVERLAY_SPECS for nid, _symbol in spec.registrations
 )
 
+# ---------------------------------------------------------------------------
+# The Android runtime SDK's overlay set (the soyjxck fork @7c346c0a, checked
+# out beside the lift pin and compiled by android/build_so.sh).  The same
+# title-required handler code the NID overlays add to the lift pin's sources
+# must also be in the runtime the NDK build compiles: the generated
+# ppu_hle_nids.cpp (from the Stage 2 artifact) registers those handlers.
+# The fork's copies differ from the pin's (438 commits), so this set carries
+# the fork's own content hashes -- same replacement pairs, re-hashed
+# fail-closed.  Entries the fork absorbed outright are NOT re-patched:
+# sceNpTrophy.c already carries the whole AbortHandle firmware surface
+# (TrophyHandle.aborted, sceNpTrophyAbortHandle, the aborted-context
+# refusal), and gen_hle_nids.py/ppu_lifter.py are lift-side tools the NDK
+# build never compiles.
+# ---------------------------------------------------------------------------
+RUNTIME_SDK_SHA256 = {
+    "libs/codec/cellPamf.h":
+        ("afb0ef97e1af921dcd3a5e6978ef32b56f8c665bd613783c8441f4a23ae9e51c",
+         "11c9d634b9cd989984d872448d8757a7c29d7b294cff8bb3aa908da318c20e84"),
+    "libs/codec/cellPamf.c":
+        ("f06b2b7c27324be6b8513bd90fb5cebc328079f626a58058857d106bc0c17261",
+         "2d4f19fbc581b995fb9e0950ed3ca820de02a255d29698070672cd8952bf93f4"),
+    "libs/font/cellL10n.h":
+        ("cb1c0a26c10f4cdb1375ea467d22023716760b0f2a4926332923fa07b40be65e",
+         "e18145b4b97a8771d7eab1c22ebc8ceaaa87ac87097ede60fd5aaca8149b06f3"),
+    "libs/font/cellL10n.c":
+        ("d24948d079a7bef73acd467ec28f285a639588da9c755219e7d728bd6fb11edc",
+         "686266223a09c9d78ee2dd5ce51ae6b402dec5f755f38581eea697417f5d11e6"),
+    "libs/codec/cellSail.c":
+        ("d2c091d2169895defcfe92e087ac0c3c4cb4ec8bde8d1aea26d5199edff870b1",
+         "8e20312fa035c7c76348b84af75fb831f1f8cb156807ad95071951a5bd867029"),
+    "libs/video/cellResc.c":
+        ("0d35bc91090d6b8dd5765c9fced4e5a2252f92e4d081a36aa99c065ac1096c93",
+         "5426ea2a9dd8b2d9ba06c0a8d91541d4c482ff7845e5985246294c7930daa91c"),
+    "libs/video/cellGcmSys.c":
+        ("4db4797c050142452dad43bcf27dc951ed1d79288c3f6eccc99e5e5b3b88da89",
+         "eaae89f074160fbbd8d0e78b76499ef877454364ff7008f5e36e15df1ad560a4"),
+    "libs/system/cellSaveData.c":
+        ("47156d0cdf95b027116480f73632219cf3045908a69b2fc2e91f549698303b31",
+         "14eab65ab35532f6349bfaa89c5bf83c739953103a491f5a51f8cd78457fd315"),
+    "libs/system/sysPrxForUser.c":
+        ("463546f9b063be0e7cf59d3987d984f6fa25fc75c6c2c403839d4e03cae30ae7",
+         "fd8c1ed1acdbebd7b1ee02ccf9e7ed4a8ce873474cb5fd8d57ae57121036aa6b"),
+    "runtime/ppu/ppu_sysprx.cpp":
+        ("1fc6b94928e73f9af6ac2d648b256eb28f2ee6133573373e36d3079a047df5c2",
+         "6684290d106ae33200f7b9766a3797be1cdb9b593fe6f6ec726f87eb6aacbfe6"),
+    "libs/system/cellMsgDialog.c":
+        ("da3b51c997b619bfeee5d63b742a3f2a401e55842c42d4399bbc169d49298fe6",
+         "91981766f3ce5307e3d33c786894e2e60edf41bc2c8259a51cf21ed745ef8d4c"),
+}
+
+RUNTIME_FILE_OVERLAYS = tuple(
+    FileOverlay(path=overlay.path,
+                base_sha256=RUNTIME_SDK_SHA256[overlay.path][0],
+                patched_sha256=RUNTIME_SDK_SHA256[overlay.path][1],
+                replacements=overlay.replacements)
+    for _spec in OVERLAY_SPECS
+    for overlay in _spec.overlays
+    if overlay.path in RUNTIME_SDK_SHA256
+)
+
 
 
 def _sha256(data: bytes) -> str:
@@ -2132,13 +2192,46 @@ def _verify_overlay_guest_behavior(root: Path, spec: OverlaySpec,
             print(run.stdout.rstrip())
 
 
+def apply_runtime_sdk_overlays(ps3recomp_root: Path) -> None:
+    """Apply the Android runtime SDK's overlays (fail-closed, fork hashes).
+
+    The NDK build compiles this checkout's HLE sources beside the generated
+    ppu_hle_nids.cpp; only the fork-sha overlay set applies here -- the lifter
+    and the NID-table generator are lift-side tools, and the handler surface
+    the fork absorbed is not patched twice.
+    """
+    root = Path(ps3recomp_root).resolve()
+    _apply_file_overlays(root, SDK_ANDROID_FILE_OVERLAYS)
+    _apply_file_overlays(root, RUNTIME_FILE_OVERLAYS)
+
+
 def main() -> int:
     import argparse
 
     parser = argparse.ArgumentParser(description="Apply/test the pinned verified HLE overlays")
     parser.add_argument("ps3recomp", type=Path)
+    parser.add_argument("--target", choices=("lift", "android-runtime"), default="lift",
+                        help="lift: the pinned toolkit checkout (lifter + NID overlays); "
+                             "android-runtime: the fork runtime the NDK build compiles")
     args = parser.parse_args()
     try:
+        if args.target == "android-runtime":
+            # No fixture suite here: the fork's gen_hle_nids.py has not taken
+            # the lift-side NID-mapping patch the suite replays, and the same
+            # handler code has already passed its guest-behavior fixtures at
+            # Recomp time on the pin. The application itself is the gate --
+            # fail-closed on the fork's content hashes -- plus this explicit
+            # re-check of every post-patch state.
+            apply_runtime_sdk_overlays(args.ps3recomp)
+            root = Path(args.ps3recomp).resolve()
+            for overlay in RUNTIME_FILE_OVERLAYS:
+                if _sha256((root / overlay.path).read_bytes()) != overlay.patched_sha256:
+                    raise HleOverlayError(
+                        "the runtime SDK overlay is not at its verified "
+                        f"post-patch state ({overlay.path})")
+            print("Verified runtime SDK overlays: "
+                  + ", ".join(o.path for o in RUNTIME_FILE_OVERLAYS))
+            return 0
         nids = apply_verified_hle_overlays(args.ps3recomp)
         verify_hle_overlay_runtime(args.ps3recomp)
     except HleOverlayError as exc:
