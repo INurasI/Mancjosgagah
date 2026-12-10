@@ -189,6 +189,8 @@ if(ANDROID)
             "needs <SDL.h>): run android/build_deps.sh into the prefix and pass "
             "-DCMAKE_PREFIX_PATH=<prefix> -DCMAKE_FIND_ROOT_PATH=<prefix>")
     endif()
+    # __android_log_print (device logcat diagnostics) lives in liblog.so.
+    target_link_libraries(main PRIVATE log)
 endif()
 
 set_target_properties(main PROPERTIES LINKER_LANGUAGE CXX)
