@@ -61,6 +61,8 @@ cmake_args=(-S "$here/native" -B "$IA3_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=RelWit
       -DCMAKE_PREFIX_PATH="$PREFIX" -DCMAKE_FIND_ROOT_PATH="$PREFIX" \
       -DCMAKE_C_FLAGS="$flags" -DCMAKE_CXX_FLAGS="$flags" \
       -DPS3RECOMP_BUILD_TESTS=OFF \
+      -DPS3RECOMP_RSX_VULKAN=ON \
+      -DPS3RECOMP_FFMPEG_RUNTIME=OFF \
       -DPS3RECOMP_DIR="$ROOT/deps/ps3recomp" -DRECOMP_DIR="$PPU_DIR")
 if [ -n "$SPU_INPUTS" ]; then
     cmake_args+=(-DPORT_ENABLE_SPU=ON -DPORT_SPU_INPUTS="$SPU_INPUTS")
