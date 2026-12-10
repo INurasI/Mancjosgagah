@@ -553,6 +553,34 @@ class OverlaySpec:
     registrations: tuple[tuple[str, str], ...]  # audited (NID, symbol) pairs
 
 
+# ---------------------------------------------------------------------------
+# Pinned-lifter overlay: mcrfs record form.
+#
+# The pinned ppu_lifter.py matched the mcrfs mnemonic with an exact string
+# comparison, so the record form "mcrfs." (rc=1) fell through to the TODO
+# path -- the EBOOT contains two such words and the strict gate failed with
+# TODO=2.  Matching on mn.rstrip(".") lifts both forms; the generic record
+# append in _translate already copies FPSCR[FX FEX VX OX] into CR1 for
+# op63/rc words, which is exactly the Book I mcrfs. semantics.
+# ---------------------------------------------------------------------------
+
+LIFTER_MCRFS_EMIT_OLD = """        if mn == "mcrfs" and raw is not None:"""
+LIFTER_MCRFS_EMIT_NEW = """        if mn.rstrip(".") == "mcrfs" and raw is not None:"""
+
+LIFTER_MCRFS_RAW = 0xFC000080          # canonical mcrfs bf=0, bfa=0
+LIFTER_MCRFS_RECORD_RAW = 0xFC000081   # its rc=1 record form
+
+LIFTER_FILE_OVERLAYS = (
+    FileOverlay(
+        path="tools/ppu_lifter.py",
+        base_sha256="471c73de98e35df4255cdab7bd6a4bb7cab59c70164565d0453a6281f384947d",
+        patched_sha256="b7f16fc0b597b54908233e14f6a715c4bcd2d83f3b774231b0215726a29e69ce",
+        replacements=((LIFTER_MCRFS_EMIT_OLD, LIFTER_MCRFS_EMIT_NEW),),
+    ),
+)
+
+
+
 OVERLAY_SPECS = (
     OverlaySpec(
         name="cellPamf",
@@ -667,6 +695,7 @@ def apply_verified_hle_overlays(ps3recomp_root: Path) -> frozenset[str]:
     root = Path(ps3recomp_root).resolve()
     for spec in OVERLAY_SPECS:
         _apply_file_overlays(root, spec.overlays)
+    _apply_file_overlays(root, LIFTER_FILE_OVERLAYS)
     return HLE_OVERLAY_NIDS
 
 
@@ -740,6 +769,38 @@ def verify_hle_overlay_runtime(ps3recomp_root: Path) -> None:
 
     for spec in OVERLAY_SPECS:
         _verify_overlay_guest_behavior(root, spec, compiler, cxx, generator)
+
+    _verify_lifter_record_probe(root)
+
+
+def _verify_lifter_record_probe(root: Path) -> None:
+    """Probe the patched lifter in the pipeline interpreter: both mcrfs forms
+    emit ppu_mcrfs, and the record form additionally copies FPSCR[0:3] into
+    CR1 via the generic record append."""
+    sys.path.insert(0, str(root / "tools"))
+    try:
+        import ppu_disasm
+        import ppu_lifter
+    except Exception as exc:  # capstone missing or lifter broken
+        raise HleOverlayError(f"lifter overlay probe could not import ppu_lifter: {exc}") from exc
+    finally:
+        sys.path.pop(0)
+    try:
+        lifter = ppu_lifter.PPULifter()
+        for raw in (LIFTER_MCRFS_RAW, LIFTER_MCRFS_RECORD_RAW):
+            insn = ppu_disasm.decode(raw, 0x1000)
+            code = lifter._translate(insn, None)
+            if "ppu_mcrfs" not in code:
+                raise HleOverlayError(
+                    f"lifter overlay probe: raw 0x{raw:08X} did not emit ppu_mcrfs: {code[:200]}")
+            if raw & 1 and "0x0F000000u" not in code:
+                raise HleOverlayError(
+                    f"lifter overlay probe: record form 0x{raw:08X} misses the "
+                    f"CR1=FPSCR append: {code[:200]}")
+    except HleOverlayError:
+        raise
+    except Exception as exc:
+        raise HleOverlayError(f"lifter overlay probe failed: {exc}") from exc
 
 
 def _verify_overlay_guest_behavior(root: Path, spec: OverlaySpec,
