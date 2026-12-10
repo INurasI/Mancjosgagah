@@ -26,6 +26,16 @@ Workflow временно checkout'ит закреплённые ревизии 
   `android/` этого репозитория (MIT, rev `50e2e9af`); `android_main.cpp` — адаптация
   с сохранением подхода и комментариев; gradle wrapper (Apache-2.0, Gradle Ltd.)
   скопирован из этого репозитория.
+- `android/app/src/main/java/kz/inurasi/iceage3/TouchControls.java` — адаптация
+  `TouchControls.java` того же репозитория (MIT, rev `50e2e9af`): сохранены подход
+  и структура (плавающие стики, CELL_PAD_CTRL-маски, мерж в порт 0, скрытие при
+  подключённом геймпаде); расширения (persisted layout, режим редактирования,
+  прозрачность) — этого репозитория. SDK-оверлеи `cellFiber`/`win32_compat`/
+  `cellPad` в `tools/hle_overlays.py` повторяют зафиксированные подходы
+  `patches/ps3recomp-local.patch` этого репозитория (Android fiber no-op,
+  affinity через tid, touch-мерж в порт 0) поверх pinned `ps3recomp`.
+  Вынесенный фикс affinity (`sched_setaffinity(pthread_gettid_np(pt), ...)`)
+  и no-fiber ветка — подход и комментарии перенесены из указанного патча.
 
 ## SDL2 (Simple DirectMedia Layer)
 

@@ -17,7 +17,9 @@
 > (2026-12-10, релизы `beta-534c690eaf` / `beta-b243342738`): сенсорное управление
 > (TouchControls → cellPad порт 0, редактор раскладки, opacity), бэкап/восстановление
 > сохранений (Saves), launcher со статусом файлов, настройками iceage3.ini и
-> диагностикой лога. Всё собрано в подписанных APK; проверка на устройстве впереди.
+> диагностикой лога. Этап 4 (RSX→Vulkan) интегрирован в сборку
+> (`PS3RECOMP_RSX_VULKAN=ON`, релиз `beta-fe7cd58113`). Всё собрано в подписанных
+> APK; проверка на устройстве впереди.
 >
 > Путь от baseline `48350480632` (TODO=15556, 35 unresolved): verified HLE overlays
 > (cellPamf, cellL10n, mcrfs, cellSail 24 NID, cellResc/cellGcmSys/cellSaveData,
