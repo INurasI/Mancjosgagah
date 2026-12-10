@@ -171,6 +171,26 @@ target_link_libraries(main PRIVATE
     ps3recomp_runtime
 )
 
+if(ANDROID)
+    # android_main.cpp includes <SDL.h> directly; the runtime's SDL2 include
+    # directories are PRIVATE, so the shared lib needs its own wiring (the
+    # SDK compiles cellPad/cellAudio against the same prefix).  This also
+    # puts libSDL2.so in libmain.so's DT_NEEDED list for the APK packager.
+    find_package(SDL2 QUIET)
+    if(SDL2_FOUND)
+        if(TARGET SDL2::SDL2)
+            target_link_libraries(main PRIVATE SDL2::SDL2)
+        else()
+            target_include_directories(main PRIVATE ${SDL2_INCLUDE_DIRS})
+            target_link_libraries(main PRIVATE ${SDL2_LIBRARIES})
+        endif()
+    else()
+        message(FATAL_ERROR "SDL2 not found for the Android build (android_main.cpp "
+            "needs <SDL.h>): run android/build_deps.sh into the prefix and pass "
+            "-DCMAKE_PREFIX_PATH=<prefix> -DCMAKE_FIND_ROOT_PATH=<prefix>")
+    endif()
+endif()
+
 set_target_properties(main PROPERTIES LINKER_LANGUAGE CXX)
 
 if(WIN32)
