@@ -38,6 +38,10 @@ class FileOverlay:
     patched_sha256: str = ""
     replacements: tuple[tuple[str, str], ...] = ()
     content: str | None = None
+    # False for overlays whose host build needs headers no toolchain-free
+    # runner has (e.g. cellPad.c includes SDL2): the patched-sha check still
+    # guards them, and the real compile gate is the Android build itself.
+    compile: bool = True
 
 
 PAMF_NID = "28B4E2C1"
@@ -840,6 +844,7 @@ SDK_ANDROID_FILE_OVERLAYS = (
             (CELLPAD_TOUCH_OLD, CELLPAD_TOUCH_NEW),
             (CELLPAD_MERGE_CALL_OLD, CELLPAD_MERGE_CALL_NEW),
         ),
+        compile=False,   # needs SDL2 headers; compiled for real by the Android build
     ),
     FileOverlay(
         path="runtime/platform/win32_compat.c",
@@ -2107,6 +2112,8 @@ def _verify_sdk_android_overlays(root: Path, compiler: list[str]) -> None:
     that the host path is unchanged and that the patched file is valid C."""
     with tempfile.TemporaryDirectory(prefix="sdk-android-overlay-") as temporary_dir:
         for overlay in SDK_ANDROID_FILE_OVERLAYS:
+            if not overlay.compile:
+                continue
             output = Path(temporary_dir) / (Path(overlay.path).stem + ".o")
             command = compiler + [
                 "-std=gnu17", "-I", str(root / "include"),
