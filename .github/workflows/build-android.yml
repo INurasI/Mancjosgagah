@@ -59,7 +59,16 @@ jobs:
           RECOMP_RUN_ID="$RECOMP_RUN_ID_INPUT"
           case "$RECOMP_RUN_ID" in
             ''|*[!0-9]*)
-              RECOMP_RUN_ID=$(gh api                 "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&status=completed&conclusion=success&per_page=100"                 --paginate                 --jq '[.workflow_runs[] | select(.name == "Recompilation (PPU/SPU)")][0].id')
+              # The runs-list index lags the run's completion by up to a minute;
+              # retry so a push that fires minutes after the gate is not lost.
+              RECOMP_RUN_ID=''
+              for _attempt in 1 2 3 4 5 6; do
+                RECOMP_RUN_ID=$(gh api                 "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&status=completed&conclusion=success&per_page=100"                 --paginate                 --jq '[.workflow_runs[] | select(.name == "Recompilation (PPU/SPU)")][0].id' || true)
+                case "$RECOMP_RUN_ID" in
+                  ''|*[!0-9]*) RECOMP_RUN_ID=''; sleep 10; continue ;;
+                  *) break ;;
+                esac
+              done
               case "$RECOMP_RUN_ID" in
                 ''|*[!0-9]*)
                   echo "::error::Не найден успешный Recompilation (PPU/SPU) run для этой ветки. Сначала запустите Stage 2 (push с изменением tools/recomp_stats.py), затем повторите push этого workflow."
