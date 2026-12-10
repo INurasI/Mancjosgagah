@@ -15,6 +15,7 @@ import android.widget.TextView;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
@@ -168,7 +169,7 @@ public class LauncherActivity extends Activity {
         }
 
         for (int i = 0; i < opts.length; i++) opts[i].setChecked("1".equals(readIni(OPT_KEYS[i], OPT_DEFAULTS[i])));
-        String op = readIni("IA3_TOUCH_OPACITY");
+        String op = readIni("IA3_TOUCH_OPACITY", "");
         if (!opacity.getText().toString().equals(op)) opacity.setText(op);
 
         String last = Saves.last(ext);
