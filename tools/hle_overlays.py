@@ -835,7 +835,87 @@ CELLPAD_MERGE_CALL_NEW = (
     "    pad_unlock();\n"
 )
 
+CELLAUDIO_WATCH_OLD = (
+    "static SDL_AudioDeviceID s_sdl_audio_dev = 0;\n"
+    "\n"
+    "static int audio_backend_init(void)\n"
+    "{\n"
+)
+CELLAUDIO_WATCH_NEW = (
+    "static SDL_AudioDeviceID s_sdl_audio_dev = 0;\n"
+    "\n"
+    "#if defined(__ANDROID__)\n"
+    "/* Android: SDL pauses the audio device while the app is in the background, and\n"
+    " * the mixer kept queueing (14 s of sound queued after a minute away). The\n"
+    " * blocks made meanwhile are dropped, and what was queued goes when the app is\n"
+    " * back. The event watch runs on the thread that sends the events. */\n"
+    "static volatile int s_sdl_audio_bg = 0;\n"
+    "static int SDLCALL audio_android_event_watch(void* ud, SDL_Event* e)\n"
+    "{\n"
+    "    (void)ud;\n"
+    "    if (e->type == SDL_APP_WILLENTERBACKGROUND) {\n"
+    "        __atomic_store_n(&s_sdl_audio_bg, 1, __ATOMIC_RELEASE);\n"
+    "    } else if (e->type == SDL_APP_DIDENTERFOREGROUND) {\n"
+    "        if (s_sdl_audio_dev) SDL_ClearQueuedAudio(s_sdl_audio_dev);\n"
+    "        __atomic_store_n(&s_sdl_audio_bg, 0, __ATOMIC_RELEASE);\n"
+    "    }\n"
+    "    return 0;\n"
+    "}\n"
+    "#endif\n"
+    "\n"
+    "static int audio_backend_init(void)\n"
+    "{\n"
+)
+CELLAUDIO_ADD_OLD = "    SDL_PauseAudioDevice(s_sdl_audio_dev, 0); /* Start playback */\n    return 0;\n"
+CELLAUDIO_ADD_NEW = (
+    "#if defined(__ANDROID__)\n"
+    "    SDL_AddEventWatch(audio_android_event_watch, NULL);\n"
+    "#endif\n"
+    "    SDL_PauseAudioDevice(s_sdl_audio_dev, 0); /* Start playback */\n"
+    "    return 0;\n"
+)
+CELLAUDIO_DEL_OLD = (
+    "static void audio_backend_shutdown(void)\n"
+    "{\n"
+    "    if (s_sdl_audio_dev) {\n"
+    "        SDL_CloseAudioDevice(s_sdl_audio_dev);\n"
+)
+CELLAUDIO_DEL_NEW = (
+    "static void audio_backend_shutdown(void)\n"
+    "{\n"
+    "    if (s_sdl_audio_dev) {\n"
+    "#if defined(__ANDROID__)\n"
+    "        SDL_DelEventWatch(audio_android_event_watch, NULL);\n"
+    "#endif\n"
+    "        SDL_CloseAudioDevice(s_sdl_audio_dev);\n"
+)
+CELLAUDIO_DROP_OLD = (
+    "static void audio_backend_submit(const float* stereo_samples, u32 num_samples)\n"
+    "{\n"
+    "    if (s_sdl_audio_dev) {\n"
+)
+CELLAUDIO_DROP_NEW = (
+    "static void audio_backend_submit(const float* stereo_samples, u32 num_samples)\n"
+    "{\n"
+    "#if defined(__ANDROID__)\n"
+    "    if (__atomic_load_n(&s_sdl_audio_bg, __ATOMIC_ACQUIRE)) return;   /* in the background: dropped */\n"
+    "#endif\n"
+    "    if (s_sdl_audio_dev) {\n"
+)
+
 SDK_ANDROID_FILE_OVERLAYS = (
+    FileOverlay(
+        path="libs/audio/cellAudio.c",
+        base_sha256="0fb012570fd42f782e9f5954ffe6b5342268837e0485fdee8d31023e9af70895",
+        patched_sha256="c30a57ea7b242ccfc68dd1c74f49f9b06f304a1b598ed4825ba75ecf5042fc65",
+        replacements=(
+            (CELLAUDIO_WATCH_OLD, CELLAUDIO_WATCH_NEW),
+            (CELLAUDIO_ADD_OLD, CELLAUDIO_ADD_NEW),
+            (CELLAUDIO_DEL_OLD, CELLAUDIO_DEL_NEW),
+            (CELLAUDIO_DROP_OLD, CELLAUDIO_DROP_NEW),
+        ),
+        compile=False,   # needs SDL2 headers; compiled for real by the Android build
+    ),
     FileOverlay(
         path="libs/input/cellPad.c",
         base_sha256="bbcdf5ab3adff71e74e23839ce3761a754061dea9aceff962e2671ecc6325b6c",
