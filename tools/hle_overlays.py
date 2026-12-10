@@ -993,6 +993,173 @@ s32 cellSailPlayerFinalize(u32 pSelf)
 )
 
 
+# ---------------------------------------------------------------------------
+# cellResc verified overlay (RPCS3 Modules/cellResc.cpp @6868dfc2).
+#
+# The title imports cellRescSetWaitFlip (NID 0x0D3C22CE); the pinned cellResc.c
+# does not implement it.  RPCS3 implements it as an unconditional no-op that
+# returns CELL_OK, so the overlay appends exactly that handler and the
+# generated table registers it under its firmware NID.
+# ---------------------------------------------------------------------------
+
+CELLRESC_FILE_OVERLAYS = (
+    FileOverlay(
+        path="libs/video/cellResc.c",
+        base_sha256="0d35bc91090d6b8dd5765c9fced4e5a2252f92e4d081a36aa99c065ac1096c93",
+        patched_sha256="5426ea2a9dd8b2d9ba06c0a8d91541d4c482ff7845e5985246294c7930daa91c",
+        replacements=(
+            (
+            r"""    s_aspect_v = vertical;
+    return CELL_OK;
+}
+""",
+            r"""    s_aspect_v = vertical;
+    return CELL_OK;
+}
+
+/* cellRescSetWaitFlip(con) -- NID 0x0D3C22CE. RPCS3 Modules/cellResc.cpp
+ * @6868dfc2 implements this as an unconditional no-op returning CELL_OK (the
+ * real firmware synchronizes with RSX here; the emulator never waits). */
+s32 cellRescSetWaitFlip(void* con)
+{
+    (void)con;
+    return CELL_OK;
+}
+""",
+            ),
+        ),
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# cellGcmSys verified overlay (RPCS3 Modules/cellGcmSys.cpp @6868dfc2).
+#
+# The title imports _cellGcmFunc15 (NID 0x3A33C1FD); the pinned cellGcmSys.c
+# does not implement it.  RPCS3 implements it as an empty void function
+# (firmware-internal helper), so the overlay appends exactly that handler.
+# ---------------------------------------------------------------------------
+
+CELLGCM_FILE_OVERLAYS = (
+    FileOverlay(
+        path="libs/video/cellGcmSys.c",
+        base_sha256="310a367559fa53d35068b0a035e4c2b068971c303da3f5c372484b5c612e7211",
+        patched_sha256="23199489b7bd99c7525fa60e375c8d4a29519a1caa5c7311b77eb9f6eb0c7d81",
+        replacements=(
+            (
+            r"""    s_fifo_calloff = 0;
+}
+""",
+            r"""    s_fifo_calloff = 0;
+}
+
+/* _cellGcmFunc15(context) -- NID 0x3A33C1FD. RPCS3 Modules/cellGcmSys.cpp
+ * @6868dfc2 implements this as an empty void function (firmware-internal
+ * helper; the emulator performs no work). */
+void _cellGcmFunc15(void* context)
+{
+    (void)context;
+}
+""",
+            ),
+        ),
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# cellSaveData verified overlay (RPCS3 Modules/cellSaveData.cpp @6868dfc2).
+#
+# The title imports cellSaveDataListAutoSave (NID 0x4DD03A4E); the pinned
+# cellSaveData.c implements ListAutoLoad but not ListAutoSave.  RPCS3 routes
+# ListAutoSave through the same savedata_op as ListAutoLoad with only the
+# direction flag flipped (SAVEDATA_OP_LIST_AUTO_SAVE), so the overlay appends
+# a handler delegating to the pinned savedata_list_auto(1, ...) and shadows it
+# with a ctx handler that supplies the ninth argument (userdata) from the
+# caller's parameter save area, mirroring the pinned ListAutoLoad/User* ctx
+# wrappers.  cellSaveData.c carries CRLF lines: the anchors below are
+# byte-exact (no newline normalization).
+# ---------------------------------------------------------------------------
+
+SAVEDATA_FILE_OVERLAYS = (
+    FileOverlay(
+        path="libs/system/cellSaveData.c",
+        base_sha256="0da583998f4f9d8136a538be4808307b9eca9eba080f1994d51e81319e5bf436",
+        patched_sha256="08906d24bc6ba92b8782a566664c9698e680bc25a8f6b9332e7cef024bb75966",
+        replacements=(
+            (
+            r"""
+extern void ps3_hle_register_ctx(uint32_t nid, const char* name, void (*fn)(ppu_context*));
+
+/* PPC64 ELFv1: back chain, CR, LR, 2 reserved, TOC = 48 bytes, then the
+""",
+            r"""
+extern void ps3_hle_register_ctx(uint32_t nid, const char* name, void (*fn)(ppu_context*));
+void ps3_savedata_list_auto_save(ppu_context* ctx); /* appended below */
+
+/* PPC64 ELFv1: back chain, CR, LR, 2 reserved, TOC = 48 bytes, then the
+""",
+            ),
+            (
+            r"""    ps3_hle_register_ctx(0x0E091C36u, "cellSaveDataUserListAutoSave",
+                         hle_cellSaveDataUserListAutoSave);
+}
+
+""",
+            r"""    ps3_hle_register_ctx(0x0E091C36u, "cellSaveDataUserListAutoSave",
+                         hle_cellSaveDataUserListAutoSave);
+    /* ListAutoSave takes nine arguments like ListAutoLoad; the ctx handler
+     * reads the ninth from the caller's parameter save area (the generated
+     * 8-arg registration cannot). */
+    ps3_hle_register_ctx(0x4DD03A4Eu, "cellSaveDataListAutoSave",
+                         ps3_savedata_list_auto_save);
+}
+
+""",
+            ),
+            (
+            r"""    return cellSaveDataAutoLoad(version, dirName, errDialog, setBuf,
+                                funcStat, funcFile, container, NULL);
+}
+""",
+            r"""    return cellSaveDataAutoLoad(version, dirName, errDialog, setBuf,
+                                funcStat, funcFile, container, NULL);
+}
+
+/* cellSaveDataListAutoSave -- NID 0x4DD03A4E. RPCS3 Modules/cellSaveData.cpp
+ * @6868dfc2: identical to cellSaveDataListAutoLoad except the direction flag
+ * (SAVEDATA_OP_LIST_AUTO_SAVE), i.e. the pinned savedata_list_auto(1, ...).
+ * funcFixed picks the directory, then the stat/file callbacks run on it. */
+s32 cellSaveDataListAutoSave(u32 version, u32 errDialog,
+                             CellSaveDataSetList* setList, CellSaveDataSetBuf* setBuf,
+                             CellSaveDataFixedCallback funcFixed,
+                             CellSaveDataStatCallback funcStat,
+                             CellSaveDataFileCallback funcFile,
+                             u32 container, void* userdata)
+{
+    return savedata_list_auto(1, version, errDialog, setList, setBuf, funcFixed,
+                              funcStat, funcFile, container, userdata);
+}
+
+/* ListAutoSave's ninth argument is in the guest parameter save area, exactly
+ * like ListAutoLoad's (ps3_savedata_list_auto_load above). */
+void ps3_savedata_list_auto_save(ppu_context* ctx)
+{
+    ctx->gpr[3] = (uint64_t)(int64_t)cellSaveDataListAutoSave(
+        (u32)ctx->gpr[3], (u32)ctx->gpr[4],
+        (CellSaveDataSetList*)(uintptr_t)(u32)ctx->gpr[5],
+        (CellSaveDataSetBuf*)(uintptr_t)(u32)ctx->gpr[6],
+        (CellSaveDataFixedCallback)(uintptr_t)(u32)ctx->gpr[7],
+        (CellSaveDataStatCallback)(uintptr_t)(u32)ctx->gpr[8],
+        (CellSaveDataFileCallback)(uintptr_t)(u32)ctx->gpr[9],
+        (u32)ctx->gpr[10], (void*)(uintptr_t)savedata_arg9(ctx));
+}
+""",
+            ),
+        ),
+    ),
+)
+
+
+
 OVERLAY_SPECS = (
     OverlaySpec(
         name="cellPamf",
@@ -1049,6 +1216,33 @@ OVERLAY_SPECS = (
             ("F25F197D", "cellSailSoundAdapterGetFormat"),
             ("FFD58AA4", "cellSailGraphicsAdapterGetFormat"),
         ),
+    ),
+    OverlaySpec(
+        name="cellResc",
+        overlays=CELLRESC_FILE_OVERLAYS,
+        fixture="tools/fixtures/test_cell_resc_setwaitflip.c",
+        source_define="CELL_RESC_SOURCE",
+        source_path="libs/video/cellResc.c",
+        module="cellResc",
+        registrations=(("0D3C22CE", "cellRescSetWaitFlip"),),
+    ),
+    OverlaySpec(
+        name="cellGcmSys",
+        overlays=CELLGCM_FILE_OVERLAYS,
+        fixture="tools/fixtures/test_cell_gcm_func15.c",
+        source_define="CELL_GCMSYS_SOURCE",
+        source_path="libs/video/cellGcmSys.c",
+        module="cellGcmSys",
+        registrations=(("3A33C1FD", "_cellGcmFunc15"),),
+    ),
+    OverlaySpec(
+        name="cellSaveData",
+        overlays=SAVEDATA_FILE_OVERLAYS,
+        fixture="tools/fixtures/test_cell_savedata_list_auto.c",
+        source_define="CELL_SAVEDATA_SOURCE",
+        source_path="libs/system/cellSaveData.c",
+        module="cellSaveData",
+        registrations=(("4DD03A4E", "cellSaveDataListAutoSave"),),
     ),
 )
 
