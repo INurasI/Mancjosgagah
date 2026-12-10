@@ -16,7 +16,9 @@ export ANDROID_HOME=${ANDROID_HOME:-$_sdk}
 # The newest NDK by version number (names like 28.2.13676358).
 ia3_newest() { ls "$1" 2>/dev/null | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1; }
 NDK=${ANDROID_NDK:-$ANDROID_HOME/ndk/$(ia3_newest "$ANDROID_HOME/ndk")}
-_base=$(dirname "$ANDROID_HOME")
+# PREFIX/SRC must be writable: on CI runners ANDROID_HOME (/usr/local/lib/android/sdk)
+# is root-owned, so the defaults live under $HOME instead of beside the SDK folder.
+_base=${IA3_ANDROID_BASE:-$HOME/ia3-android}
 PREFIX=${IA3_ANDROID_PREFIX:-$_base/prefix-arm64}
 SRC_DIR=${IA3_ANDROID_SRC:-$_base/src}
 NDK_BIN=$NDK/toolchains/llvm/prebuilt/$IA3_NDK_HOST/bin
