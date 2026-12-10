@@ -105,7 +105,485 @@ HLE_FILE_OVERLAYS = (
     ),
 )
 
-HLE_OVERLAY_NIDS = frozenset({PAMF_NID})
+# ---------------------------------------------------------------------------
+# cellL10n verified overlay (firmware ABI; RPCS3 Modules/cellL10n @6868dfc2).
+#
+# The pinned ps3recomp cellL10n.c was never guest-callable: its handlers took
+# host pointers, used invented L10N_* codepage numbering, wrong error codes
+# (0x8061xxxx instead of the L10nResult enum), and gen_hle_nids.py's
+# registration scan only matches cell/sys/sce-prefixed names, so none of the
+# firmware cellL10n symbols were ever registered.  The game imports exactly
+# three cellL10n symbols (all three are unresolved in Recomp runs):
+#   UCS2stoUTF8s (2AD091C6), l10n_convert_str (A298CAD2),
+#   l10n_get_converter (CC1633CC).
+# The overlay re-implements them with the firmware contract (packed converter
+# id, L10nResult codes, in/out length pointers) against guest EAs through the
+# eight-GPR adapter, and widens the registration scan to exactly these three
+# names - other pinned cellL10n handlers keep host-pointer ABIs and must not
+# be registered until they are verified the same way.
+# ---------------------------------------------------------------------------
+
+L10N_UCS2STOUTF8S_NID = "2AD091C6"
+L10N_CONVERT_STR_NID = "A298CAD2"
+L10N_GET_CONVERTER_NID = "CC1633CC"
+L10N_UCS2STOUTF8S = "UCS2stoUTF8s"
+L10N_CONVERT_STR = "l10n_convert_str"
+L10N_GET_CONVERTER = "l10n_get_converter"
+
+_L10N_HEADER_PROTOTYPE_STR_OLD = """s32 l10n_convert_str(s32 src_code, const void* src, u32* src_len,
+                     s32 dst_code, void* dst, u32* dst_len);"""
+_L10N_HEADER_PROTOTYPE_STR_NEW = """s32 l10n_convert_str(s32 cd, const void* src, u32* src_len,
+                     void* dst, u32* dst_len);"""
+_L10N_HEADER_PROTOTYPE_UCS2_OLD = """s32 UCS2toUTF8(const u16* ucs2, u32 ucs2_len,
+               u8* utf8, u32* utf8_len);"""
+_L10N_HEADER_PROTOTYPE_UCS2_NEW = _L10N_HEADER_PROTOTYPE_UCS2_OLD + """
+s32 UCS2stoUTF8s(const u16* src, u32* src_len,
+                 u8* dst, u32* dst_len);"""
+
+_L10N_GET_CONVERTER_OLD = """s32 l10n_get_converter(u32 src_encoding, u32 dst_encoding)
+{
+    /* We support UTF-family conversions natively */
+    if (src_encoding <= L10N_UCS2 && dst_encoding <= L10N_UCS2)
+        return CELL_OK;
+
+    /* ASCII <-> UTF-8 is trivial */
+    if ((src_encoding == L10N_ASCII && dst_encoding == L10N_UTF8) ||
+        (src_encoding == L10N_UTF8 && dst_encoding == L10N_ASCII))
+        return CELL_OK;
+
+    /* ISO-8859-1 <-> UTF conversions */
+    if (src_encoding == L10N_ISO_8859_1 && dst_encoding <= L10N_UCS2)
+        return CELL_OK;
+    if (src_encoding <= L10N_UCS2 && dst_encoding == L10N_ISO_8859_1)
+        return CELL_OK;
+
+    printf("[cellL10n] get_converter: unsupported %u -> %u\\n",
+           src_encoding, dst_encoding);
+    return (s32)CELL_L10N_ERROR_NOT_SUPPORTED;
+}"""
+
+_L10N_FW_BLOCK_NEW = """/* ---------------------------------------------------------------------------
+ * Firmware-ABI converter interface (verified overlay; DECISIONS.md D9).
+ *
+ * Firmware cellL10n (RPCS3 Modules/cellL10n @6868dfc2):
+ *  - l10n_get_converter(src, dst) returns the packed converter id
+ *    (src << 16) | dst with no validation;
+ *  - l10n_convert_str(cd, src, src_len, dst, dst_len) unpacks cd the same
+ *    way, converts between firmware CodePages, reports bytes written (or
+ *    required when dst is NULL) through *dst_len, leaves *src_len untouched,
+ *    and returns the L10nResult enum (ConversionOK=0, SRCIllegal=1,
+ *    DSTExhausted=2, ConverterUnknown=3);
+ *  - UCS2stoUTF8s(src, src_len, dst, dst_len) converts *src_len UCS-2 units
+ *    into UTF-8; on success *dst_len = bytes written, on SRCIllegal or
+ *    DSTExhausted *src_len holds the remaining unit count.
+ *
+ * Handlers receive guest EAs through the generic eight-GPR adapter and the
+ * guest is big-endian, so every multi-byte access goes through the byte
+ * helpers below instead of host pointer casts.
+ */
+#define L10N_RESULT_CONVERSION_OK     0
+#define L10N_RESULT_SRC_ILLEGAL       1
+#define L10N_RESULT_DST_EXHAUSTED     2
+#define L10N_RESULT_CONVERTER_UNKNOWN 3
+
+#define L10N_FW_UTF8            0u
+#define L10N_FW_UTF16           1u
+#define L10N_FW_UTF32           2u
+#define L10N_FW_UCS2            3u
+#define L10N_FW_UCS4            4u
+#define L10N_FW_ISO_8859_1      5u
+
+extern uint8_t* vm_base;
+
+static u16 l10n_rd16(const u8* p) { return (u16)((p[0] << 8) | p[1]); }
+static void l10n_wr16(u8* p, u16 v) { p[0] = (u8)(v >> 8); p[1] = (u8)v; }
+static u32 l10n_rd32(const u8* p)
+{
+    return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | (u32)p[3];
+}
+static void l10n_wr32(u8* p, u32 v)
+{
+    p[0] = (u8)(v >> 24); p[1] = (u8)(v >> 16); p[2] = (u8)(v >> 8); p[3] = (u8)v;
+}
+
+/* One UCS-2 unit to UTF-8, faithful to firmware UCS2toUTF8: surrogate halves
+ * are illegal in UCS-2 and produce zero. */
+static s32 l10n_ucs2_to_utf8(u16 ucs2, u8* out)
+{
+    if ((ucs2 & 0xF800u) == 0xD800u) return 0;
+    if (ucs2 < 0x80u) { out[0] = (u8)ucs2; return 1; }
+    if (ucs2 < 0x800u) {
+        out[0] = (u8)(0xC0u | (ucs2 >> 6));
+        out[1] = (u8)(0x80u | (ucs2 & 0x3Fu));
+        return 2;
+    }
+    out[0] = (u8)(0xE0u | (ucs2 >> 12));
+    out[1] = (u8)(0x80u | ((ucs2 >> 6) & 0x3Fu));
+    out[2] = (u8)(0x80u | (ucs2 & 0x3Fu));
+    return 3;
+}
+
+/* Decode one codepoint of a firmware codepage from a big-endian guest buffer.
+ * Returns bytes consumed (0 = illegal sequence). */
+static u32 l10n_fw_decode(u32 code, const u8* p, u32 avail, u32* cp)
+{
+    switch (code) {
+    case L10N_FW_UTF8: {
+        u8 b;
+        if (avail == 0) return 0;
+        b = p[0];
+        if (b < 0x80u) { *cp = b; return 1; }
+        if ((b & 0xE0u) == 0xC0u) {
+            if (avail < 2 || (p[1] & 0xC0u) != 0x80u) return 0;
+            *cp = ((u32)(b & 0x1Fu) << 6) | (p[1] & 0x3Fu);
+            return 2;
+        }
+        if ((b & 0xF0u) == 0xE0u) {
+            if (avail < 3 || (p[1] & 0xC0u) != 0x80u ||
+                (p[2] & 0xC0u) != 0x80u) return 0;
+            *cp = ((u32)(b & 0x0Fu) << 12) | ((u32)(p[1] & 0x3Fu) << 6) |
+                  (p[2] & 0x3Fu);
+            return 3;
+        }
+        if ((b & 0xF8u) == 0xF0u) {
+            if (avail < 4 || (p[1] & 0xC0u) != 0x80u ||
+                (p[2] & 0xC0u) != 0x80u || (p[3] & 0xC0u) != 0x80u) return 0;
+            *cp = ((u32)(b & 0x07u) << 18) | ((u32)(p[1] & 0x3Fu) << 12) |
+                  ((u32)(p[2] & 0x3Fu) << 6) | (p[3] & 0x3Fu);
+            return 4;
+        }
+        return 0;
+    }
+    case L10N_FW_UTF16: {
+        u16 w;
+        if (avail < 2) return 0;
+        w = l10n_rd16(p);
+        if ((w & 0xFC00u) == 0xDC00u) return 0;             /* lone low surrogate */
+        if ((w & 0xFC00u) != 0xD800u) { *cp = w; return 2; }
+        if (avail < 4) return 0;
+        {
+            u16 lo = l10n_rd16(p + 2);
+            if ((lo & 0xFC00u) != 0xDC00u) return 0;
+            *cp = 0x10000u + (((u32)(w - 0xD800u) << 10) | (u32)(lo - 0xDC00u));
+            return 4;
+        }
+    }
+    case L10N_FW_UCS2: {
+        u16 w;
+        if (avail < 2) return 0;
+        w = l10n_rd16(p);
+        if ((w & 0xF800u) == 0xD800u) return 0;             /* UCS-2 has no surrogates */
+        *cp = w;
+        return 2;
+    }
+    case L10N_FW_UTF32:
+    case L10N_FW_UCS4: {
+        u32 v;
+        if (avail < 4) return 0;
+        v = l10n_rd32(p);
+        if (v > 0x10FFFFu || (v >= 0xD800u && v <= 0xDFFFu)) return 0;
+        *cp = v;
+        return 4;
+    }
+    case L10N_FW_ISO_8859_1:
+        if (avail < 1) return 0;
+        *cp = p[0];
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+/* Encode one codepoint into a firmware codepage (big-endian units).
+ * Returns bytes produced (0 = codepoint not representable). */
+static u32 l10n_fw_encode(u32 code, u32 cp, u8* out)
+{
+    switch (code) {
+    case L10N_FW_UTF8:
+        if (cp < 0x80u) { out[0] = (u8)cp; return 1; }
+        if (cp < 0x800u) {
+            out[0] = (u8)(0xC0u | (cp >> 6));
+            out[1] = (u8)(0x80u | (cp & 0x3Fu));
+            return 2;
+        }
+        if (cp < 0x10000u) {
+            if ((cp & 0xF800u) == 0xD800u) return 0;
+            out[0] = (u8)(0xE0u | (cp >> 12));
+            out[1] = (u8)(0x80u | ((cp >> 6) & 0x3Fu));
+            out[2] = (u8)(0x80u | (cp & 0x3Fu));
+            return 3;
+        }
+        if (cp <= 0x10FFFFu) {
+            out[0] = (u8)(0xF0u | (cp >> 18));
+            out[1] = (u8)(0x80u | ((cp >> 12) & 0x3Fu));
+            out[2] = (u8)(0x80u | ((cp >> 6) & 0x3Fu));
+            out[3] = (u8)(0x80u | (cp & 0x3Fu));
+            return 4;
+        }
+        return 0;
+    case L10N_FW_UTF16:
+        if (cp < 0x10000u) {
+            if ((cp & 0xF800u) == 0xD800u) return 0;
+            l10n_wr16(out, (u16)cp);
+            return 2;
+        }
+        if (cp <= 0x10FFFFu) {
+            u32 v = cp - 0x10000u;
+            l10n_wr16(out, (u16)(0xD800u | (v >> 10)));
+            l10n_wr16(out + 2, (u16)(0xDC00u | (v & 0x3FFu)));
+            return 4;
+        }
+        return 0;
+    case L10N_FW_UCS2:
+        if (cp < 0x10000u && (cp & 0xF800u) != 0xD800u) {
+            l10n_wr16(out, (u16)cp);
+            return 2;
+        }
+        return 0;
+    case L10N_FW_UTF32:
+    case L10N_FW_UCS4:
+        if (cp <= 0x10FFFFu) { l10n_wr32(out, cp); return 4; }
+        return 0;
+    case L10N_FW_ISO_8859_1:
+        if (cp <= 0xFFu) { out[0] = (u8)cp; return 1; }
+        return 0;
+    default:
+        return 0;
+    }
+}
+
+/* iconv-style conversion between firmware codepages: converts the whole
+ * source, reports bytes written (or required when dst is NULL), never
+ * advances the source, and is unit-atomic on the destination. */
+static s32 l10n_fw_convert(u32 src_code, const u8* src, u32 src_bytes,
+                           u32 dst_code, u8* dst, u32 dst_cap, u32* out_written)
+{
+    u32 written = 0;
+    u32 pos = 0;
+
+    switch (src_code) {
+    case L10N_FW_UTF8:
+    case L10N_FW_UTF16:
+    case L10N_FW_UTF32:
+    case L10N_FW_UCS2:
+    case L10N_FW_UCS4:
+    case L10N_FW_ISO_8859_1:
+        break;
+    default:
+        return L10N_RESULT_CONVERTER_UNKNOWN;
+    }
+    switch (dst_code) {
+    case L10N_FW_UTF8:
+    case L10N_FW_UTF16:
+    case L10N_FW_UTF32:
+    case L10N_FW_UCS2:
+    case L10N_FW_UCS4:
+    case L10N_FW_ISO_8859_1:
+        break;
+    default:
+        return L10N_RESULT_CONVERTER_UNKNOWN;
+    }
+    if (!src && src_bytes)
+        return L10N_RESULT_SRC_ILLEGAL;
+
+    while (pos < src_bytes) {
+        u32 cp = 0;
+        u32 consumed = l10n_fw_decode(src_code, src + pos, src_bytes - pos, &cp);
+        u8 enc[8];
+        u32 produced;
+        if (consumed == 0) {
+            *out_written = written;
+            return L10N_RESULT_SRC_ILLEGAL;
+        }
+        produced = l10n_fw_encode(dst_code, cp, enc);
+        if (produced == 0) {
+            *out_written = written;
+            return L10N_RESULT_SRC_ILLEGAL;
+        }
+        if (dst) {
+            if (dst_cap - written < produced) {
+                *out_written = written;
+                return L10N_RESULT_DST_EXHAUSTED;
+            }
+            memcpy(dst + written, enc, produced);
+        }
+        written += produced;
+        pos += consumed;
+    }
+    *out_written = written;
+    return L10N_RESULT_CONVERSION_OK;
+}
+
+s32 l10n_get_converter(u32 src_encoding, u32 dst_encoding)
+{
+    /* Firmware packs the two codepages into the converter id with no
+     * validation (RPCS3 Modules/cellL10n @6868dfc2). */
+    return (s32)((src_encoding << 16) | dst_encoding);
+}
+
+s32 UCS2stoUTF8s(const u16* src, u32* src_len, u8* dst, u32* dst_len)
+{
+    u32 src_len_ea = (u32)(uintptr_t)src_len;
+    u32 dst_len_ea = (u32)(uintptr_t)dst_len;
+    u32 src_ea = (u32)(uintptr_t)src;
+    u32 dst_ea = (u32)(uintptr_t)dst;
+    const u8* sb;
+    u8* db;
+    u32 len = 0, dst_pos = 0, src_pos;
+    u32 src_units, dst_cap;
+    u8 tmp[4];
+
+    if (!vm_base || !src_len_ea || !dst_len_ea)
+        return L10N_RESULT_CONVERTER_UNKNOWN;
+    src_units = l10n_rd32(vm_base + src_len_ea);
+    dst_cap = l10n_rd32(vm_base + dst_len_ea);
+    if (src_units == 0u) {
+        l10n_wr32(vm_base + dst_len_ea, 0);
+        return L10N_RESULT_CONVERSION_OK;
+    }
+    if (!src_ea)
+        return L10N_RESULT_SRC_ILLEGAL;
+    sb = vm_base + src_ea;
+    db = dst_ea ? vm_base + dst_ea : NULL;
+    for (src_pos = 0; src_pos < src_units; src_pos++) {
+        s32 utf8_size = l10n_ucs2_to_utf8(l10n_rd16(sb + 2u * src_pos), tmp);
+        if (utf8_size == 0) {
+            l10n_wr32(vm_base + src_len_ea, src_units - src_pos);
+            l10n_wr32(vm_base + dst_len_ea, len);
+            return L10N_RESULT_SRC_ILLEGAL;
+        }
+        len += (u32)utf8_size;
+        if (db) {
+            if (dst_cap < len) {
+                l10n_wr32(vm_base + src_len_ea, src_units - src_pos);
+                l10n_wr32(vm_base + dst_len_ea, len - (u32)utf8_size);
+                return L10N_RESULT_DST_EXHAUSTED;
+            }
+            for (s32 i = 0; i < utf8_size; i++)
+                db[dst_pos++] = tmp[i];
+        }
+    }
+    l10n_wr32(vm_base + dst_len_ea, len);
+    return L10N_RESULT_CONVERSION_OK;
+}"""
+
+_L10N_CONVERT_STR_OLD = """s32 l10n_convert_str(s32 src_code, const void* src, u32* src_len,
+                     s32 dst_code, void* dst, u32* dst_len)
+{
+    if (!src || !src_len || !dst || !dst_len)
+        return (s32)CELL_L10N_ERROR_INVALID_PARAM;
+
+    u32 out_len = *dst_len;
+    s32 rc = l10n_convert((u32)src_code, src, *src_len,
+                          (u32)dst_code, dst, out_len, dst_len);
+    return rc;
+}"""
+
+_L10N_CONVERT_STR_NEW = """s32 l10n_convert_str(s32 cd, const void* src, u32* src_len,
+                     void* dst, u32* dst_len)
+{
+    u32 src_len_ea = (u32)(uintptr_t)src_len;
+    u32 dst_len_ea = (u32)(uintptr_t)dst_len;
+    u32 src_ea = (u32)(uintptr_t)src;
+    u32 dst_ea = (u32)(uintptr_t)dst;
+    u32 src_bytes, dst_cap, written = 0;
+    s32 result;
+
+    if (!vm_base || !src_len_ea || !dst_len_ea)
+        return L10N_RESULT_CONVERTER_UNKNOWN;
+    src_bytes = l10n_rd32(vm_base + src_len_ea);
+    dst_cap = l10n_rd32(vm_base + dst_len_ea);
+    if (!src_ea && src_bytes) {
+        l10n_wr32(vm_base + dst_len_ea, 0);
+        return L10N_RESULT_SRC_ILLEGAL;
+    }
+    result = l10n_fw_convert((u32)(cd >> 16), src_ea ? vm_base + src_ea : NULL,
+                             src_bytes, cd & 0xFFFFu,
+                             dst_ea ? vm_base + dst_ea : NULL,
+                             dst_ea ? dst_cap : 0, &written);
+    /* ConverterUnknown leaves *dst_len untouched, exactly like RPCS3's
+     * _ConvertStr early return; the other results report bytes written. */
+    if (result != L10N_RESULT_CONVERTER_UNKNOWN)
+        l10n_wr32(vm_base + dst_len_ea, written);
+    return result;
+}"""
+
+_L10N_NIDS_REGEXP_OLD = """    r"^(?!static)[A-Za-z_][\\w \\t\\*]*?\\b(_?(?:cell|sys|sce|_sys)\\w+)\\s*\\([^;]*?\\)\\s*\\{","""
+_L10N_NIDS_REGEXP_NEW = """    r"^(?!static)[A-Za-z_][\\w \\t\\*]*?\\b(_?(?:cell|sys|sce|_sys)\\w+|l10n_convert_str|l10n_get_converter|UCS2stoUTF8s)\\s*\\([^;]*?\\)\\s*\\{","""
+
+L10N_FILE_OVERLAYS = (
+    FileOverlay(
+        path="libs/font/cellL10n.h",
+        base_sha256="cb1c0a26c10f4cdb1375ea467d22023716760b0f2a4926332923fa07b40be65e",
+        patched_sha256="e18145b4b97a8771d7eab1c22ebc8ceaaa87ac87097ede60fd5aaca8149b06f3",
+        replacements=(
+            (_L10N_HEADER_PROTOTYPE_STR_OLD, _L10N_HEADER_PROTOTYPE_STR_NEW),
+            (_L10N_HEADER_PROTOTYPE_UCS2_OLD, _L10N_HEADER_PROTOTYPE_UCS2_NEW),
+        ),
+    ),
+    FileOverlay(
+        path="libs/font/cellL10n.c",
+        base_sha256="d24948d079a7bef73acd467ec28f285a639588da9c755219e7d728bd6fb11edc",
+        patched_sha256="686266223a09c9d78ee2dd5ce51ae6b402dec5f755f38581eea697417f5d11e6",
+        replacements=(
+            (_L10N_GET_CONVERTER_OLD, _L10N_FW_BLOCK_NEW),
+            (_L10N_CONVERT_STR_OLD, _L10N_CONVERT_STR_NEW),
+        ),
+    ),
+    FileOverlay(
+        path="tools/gen_hle_nids.py",
+        base_sha256="13bd9d45bc43de32205da72f87ae25748705983a6b5c89e2a0cd94414ddfa76a",
+        patched_sha256="fdbfe541a58047830f6cc501cd815c4aff47df4df9b567ea14860af002cc6a36",
+        replacements=((_L10N_NIDS_REGEXP_OLD, _L10N_NIDS_REGEXP_NEW),),
+    ),
+)
+
+
+@dataclass(frozen=True)
+class OverlaySpec:
+    """One audited overlay: its guarded edits plus everything the runtime
+    verifier needs to prove guest behavior and generated registration."""
+
+    name: str
+    overlays: tuple[FileOverlay, ...]
+    fixture: str                    # workspace-relative guest-behavior fixture
+    source_define: str              # -D name that hands the fixture its source
+    source_path: str                # patched source the fixture #includes
+    module: str                     # gen_hle_nids.py module (PRX library name)
+    registrations: tuple[tuple[str, str], ...]  # audited (NID, symbol) pairs
+
+
+OVERLAY_SPECS = (
+    OverlaySpec(
+        name="cellPamf",
+        overlays=HLE_FILE_OVERLAYS,
+        fixture="tools/fixtures/test_cell_pamf_type_index.c",
+        source_define="CELL_PAMF_SOURCE",
+        source_path="libs/codec/cellPamf.c",
+        module="cellPamf",
+        registrations=((PAMF_NID, PAMF_SYMBOL),),
+    ),
+    OverlaySpec(
+        name="cellL10n",
+        overlays=L10N_FILE_OVERLAYS,
+        fixture="tools/fixtures/test_cell_l10n_trio.c",
+        source_define="CELL_L10N_SOURCE",
+        source_path="libs/font/cellL10n.c",
+        module="cellL10n",
+        registrations=(
+            (L10N_UCS2STOUTF8S_NID, L10N_UCS2STOUTF8S),
+            (L10N_CONVERT_STR_NID, L10N_CONVERT_STR),
+            (L10N_GET_CONVERTER_NID, L10N_GET_CONVERTER),
+        ),
+    ),
+)
+
+# Every NID whose guest behavior and generated registration the verifier has
+# proven.  The recompile inventory counts exactly these as resolved handlers.
+HLE_OVERLAY_NIDS = frozenset(
+    nid for spec in OVERLAY_SPECS for nid, _symbol in spec.registrations
+)
+
 
 
 def _sha256(data: bytes) -> str:
@@ -185,9 +663,10 @@ def _apply_file_overlays(root: Path, overlays: Iterable[FileOverlay]) -> tuple[s
 
 
 def apply_verified_hle_overlays(ps3recomp_root: Path) -> frozenset[str]:
-    """Apply the pinned cellPamf implementation and return its audited NID set."""
+    """Apply every audited overlay and return its verified NID set."""
     root = Path(ps3recomp_root).resolve()
-    _apply_file_overlays(root, HLE_FILE_OVERLAYS)
+    for spec in OVERLAY_SPECS:
+        _apply_file_overlays(root, spec.overlays)
     return HLE_OVERLAY_NIDS
 
 
@@ -216,14 +695,20 @@ def _cxx_command() -> list[str]:
 def verify_hle_overlay_runtime(ps3recomp_root: Path) -> None:
     """Test guest behavior, generated NID registration, and the runtime source path."""
     root = Path(ps3recomp_root).resolve()
-    try:
-        source = (root / "libs/codec/cellPamf.c").read_bytes()
-        header = (root / "libs/codec/cellPamf.h").read_bytes()
-    except OSError as exc:
-        raise HleOverlayError(f"cellPamf overlay files are unavailable: {exc}") from exc
-    if (_sha256(source) != HLE_FILE_OVERLAYS[1].patched_sha256 or
-            _sha256(header) != HLE_FILE_OVERLAYS[0].patched_sha256):
-        raise HleOverlayError("cellPamf overlay is not at its verified post-patch state")
+
+    # Every audited source must sit at its verified post-patch state before any
+    # behavior test runs.
+    for spec in OVERLAY_SPECS:
+        for overlay in spec.overlays:
+            try:
+                patched = (root / overlay.path).read_bytes()
+            except OSError as exc:
+                raise HleOverlayError(
+                    f"{spec.name} overlay files are unavailable: {exc}") from exc
+            if _sha256(patched) != overlay.patched_sha256:
+                raise HleOverlayError(
+                    f"{spec.name} overlay is not at its verified post-patch state "
+                    f"({overlay.path})")
 
     try:
         root_cmake = (root / "CMakeLists.txt").read_text(encoding="utf-8")
@@ -235,6 +720,7 @@ def verify_hle_overlay_runtime(ps3recomp_root: Path) -> None:
 
     wiring_checks = (
         ('"libs/codec/*.c"' in root_cmake, "codec HLE C sources are in the runtime source glob"),
+        ('"libs/font/*.c"' in root_cmake, "font HLE C sources are in the runtime source glob"),
         ('${HLE_NID_TABLE}' in project_cmake, "generated HLE table is a project source"),
         ('"${PS3RECOMP_DIR}" "${CMAKE_BINARY_DIR}/ps3recomp_sdk"' in project_cmake,
          "project links the pinned ps3recomp runtime"),
@@ -248,19 +734,32 @@ def verify_hle_overlay_runtime(ps3recomp_root: Path) -> None:
     if missing:
         raise HleOverlayError("runtime wiring audit failed: " + "; ".join(missing))
 
-    fixture = Path(__file__).resolve().parent / "fixtures/test_cell_pamf_type_index.c"
     compiler = _compiler_command()
     cxx = _cxx_command()
     generator = root / "tools/gen_hle_nids.py"
-    expected = (
-        f'ps3_hle_register(0x{PAMF_NID}u, "{PAMF_SYMBOL}", '
-        f'(void*){PAMF_SYMBOL});'
-    )
-    with tempfile.TemporaryDirectory(prefix="pamf-hle-test-") as temporary_dir:
+
+    for spec in OVERLAY_SPECS:
+        _verify_overlay_guest_behavior(root, spec, compiler, cxx, generator)
+
+
+def _verify_overlay_guest_behavior(root: Path, spec: OverlaySpec,
+                                   compiler: list[str], cxx: list[str],
+                                   generator: Path) -> None:
+    """Prove one overlay end to end: the generated registration tables contain
+    exactly one entry per audited (NID, symbol), compile as the same TUs the
+    recompile inventory consumes, and the registered handler passes the
+    guest-behavior fixture through ppu_hle.cpp's eight-GPR adapter."""
+    expected_lines = [
+        f'    ps3_hle_register(0x{nid}u, "{symbol}", (void*){symbol});'
+        for nid, symbol in spec.registrations
+    ]
+    fixture = Path(__file__).resolve().parent / spec.fixture.removeprefix("tools/")
+
+    with tempfile.TemporaryDirectory(prefix=f"{spec.name.lower()}-hle-test-") as temporary_dir:
         temporary = Path(temporary_dir)
         all_table = temporary / "ppu_hle_nids_all.cpp"
-        module_table = temporary / "ppu_hle_nids_cellPamf.cpp"
-        for table, modules in ((all_table, ("--all",)), (module_table, ("cellPamf",))):
+        module_table = temporary / f"ppu_hle_nids_{spec.module}.cpp"
+        for table, modules in ((all_table, ("--all",)), (module_table, (spec.module,))):
             command = [sys.executable, str(generator), "--out", str(table), *modules]
             try:
                 generated = subprocess.run(command, capture_output=True, text=True, check=False)
@@ -272,12 +771,14 @@ def verify_hle_overlay_runtime(ps3recomp_root: Path) -> None:
                     (generated.stdout + generated.stderr)[-5000:]
                 )
             registrations = table.read_text(encoding="utf-8").splitlines()
-            if registrations.count(f"    {expected}") != 1:
-                scope = "all-module" if modules == ("--all",) else "cellPamf"
-                raise HleOverlayError(
-                    f"{scope} HLE table does not contain exactly one 0x{PAMF_NID} "
-                    f"registration for {PAMF_SYMBOL}"
-                )
+            for expected in expected_lines:
+                if registrations.count(expected) != 1:
+                    scope = "all-module" if "--all" in modules else spec.module
+                    raise HleOverlayError(
+                        f"{scope} HLE table does not contain exactly one "
+                        f"registration for the audited {spec.name} handler "
+                        f"({expected.strip()})"
+                    )
 
         # Compile the same all-module TU that the recompile inventory consumes.
         all_table_object = temporary / "ppu_hle_nids_all.o"
@@ -295,10 +796,10 @@ def verify_hle_overlay_runtime(ps3recomp_root: Path) -> None:
                 (compiled_all.stdout + compiled_all.stderr)[-5000:]
             )
 
-        # Link the real generated cellPamf registration TU against the patched
+        # Link the real generated module registration TU against the patched
         # C implementation and a tiny registration sink. The fixture then calls
         # the registered handler using ppu_hle.cpp's eight-uint64 adapter shape.
-        module_table_object = temporary / "ppu_hle_nids_cellPamf.o"
+        module_table_object = temporary / f"ppu_hle_nids_{spec.module}.o"
         compile_module_table = cxx + [
             "-std=c++20", "-c", str(module_table), "-o", str(module_table_object),
         ]
@@ -306,52 +807,54 @@ def verify_hle_overlay_runtime(ps3recomp_root: Path) -> None:
             compiled_module = subprocess.run(
                 compile_module_table, capture_output=True, text=True, check=False)
         except OSError as exc:
-            raise HleOverlayError(f"could not compile cellPamf HLE registration table: {exc}") from exc
+            raise HleOverlayError(
+                f"could not compile {spec.name} HLE registration table: {exc}") from exc
         if compiled_module.returncode or not module_table_object.is_file():
             raise HleOverlayError(
-                "cellPamf HLE registration table did not compile: " +
+                f"{spec.name} HLE registration table did not compile: " +
                 (compiled_module.stdout + compiled_module.stderr)[-5000:]
             )
 
-        fixture_object = temporary / "test_cell_pamf_type_index.o"
-        source_path = (root / "libs/codec/cellPamf.c").as_posix()
+        fixture_object = temporary / f"{fixture.stem}.o"
+        source_path = (root / spec.source_path).as_posix()
         compile_fixture = compiler + [
             "-std=gnu17", "-w", "-I", str(root / "include"),
-            f'-DCELL_PAMF_SOURCE="{source_path}"',
+            f'-D{spec.source_define}="{source_path}"',
             "-c", str(fixture), "-o", str(fixture_object),
         ]
         try:
             compiled_fixture = subprocess.run(
                 compile_fixture, capture_output=True, text=True, check=False)
         except OSError as exc:
-            raise HleOverlayError(f"could not compile cellPamf guest-ABI fixture: {exc}") from exc
+            raise HleOverlayError(
+                f"could not compile {spec.name} guest-ABI fixture: {exc}") from exc
         if compiled_fixture.returncode or not fixture_object.is_file():
             raise HleOverlayError(
-                "cellPamf guest-ABI fixture did not compile: " +
+                f"{spec.name} guest-ABI fixture did not compile: " +
                 (compiled_fixture.stdout + compiled_fixture.stderr)[-5000:]
             )
 
-        executable = temporary / ("test_cell_pamf_type_index.exe" if os.name == "nt"
-                                  else "test_cell_pamf_type_index")
+        executable = temporary / (f"{fixture.stem}.exe" if os.name == "nt"
+                                  else fixture.stem)
         link = cxx + [
             str(fixture_object), str(module_table_object), "-o", str(executable),
         ]
         try:
             linked = subprocess.run(link, capture_output=True, text=True, check=False)
         except OSError as exc:
-            raise HleOverlayError(f"could not link cellPamf HLE fixture: {exc}") from exc
+            raise HleOverlayError(f"could not link {spec.name} HLE fixture: {exc}") from exc
         if linked.returncode or not executable.is_file():
             raise HleOverlayError(
-                "cellPamf implementation and generated HLE table did not link: " +
+                f"{spec.name} implementation and generated HLE table did not link: " +
                 (linked.stdout + linked.stderr)[-5000:]
             )
         try:
             run = subprocess.run([str(executable)], capture_output=True, text=True, check=False)
         except OSError as exc:
-            raise HleOverlayError(f"could not run cellPamf HLE fixture: {exc}") from exc
+            raise HleOverlayError(f"could not run {spec.name} HLE fixture: {exc}") from exc
         if run.returncode:
             raise HleOverlayError(
-                "cellPamf guest-behavior fixture failed: " +
+                f"{spec.name} guest-behavior fixture failed: " +
                 (run.stdout + run.stderr)[-5000:]
             )
         if run.stdout:

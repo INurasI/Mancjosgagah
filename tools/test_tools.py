@@ -1173,10 +1173,28 @@ def test_verified_hle_overlay_refuses_unrecognized_source_without_writing(tmp_pa
 
 
 def test_verified_pamf_overlay_nid_matches_symbol_hash():
-    from hle_overlays import PAMF_NID, PAMF_SYMBOL
+    from hle_overlays import OVERLAY_SPECS, PAMF_NID
 
-    assert HLE_OVERLAY_NIDS == frozenset({PAMF_NID})
-    assert compute_ps3_nid(PAMF_SYMBOL) == PAMF_NID
+    assert HLE_OVERLAY_NIDS == frozenset({PAMF_NID, "2AD091C6", "A298CAD2", "CC1633CC"})
+    assert [spec.name for spec in OVERLAY_SPECS] == ["cellPamf", "cellL10n"]
+    for spec in OVERLAY_SPECS:
+        nids = {nid for nid, _symbol in spec.registrations}
+        assert len(nids) == len(spec.registrations), spec.name
+        for nid, symbol in spec.registrations:
+            assert compute_ps3_nid(symbol) == nid
+
+
+def test_hle_overlay_specs_reference_existing_guest_fixtures():
+    from hle_overlays import OVERLAY_SPECS
+
+    for spec in OVERLAY_SPECS:
+        fixture = Path(__file__).parent / spec.fixture.removeprefix("tools/")
+        assert fixture.is_file(), spec.fixture
+        text = fixture.read_text(encoding="utf-8")
+        assert f"#include {spec.source_define}" in text
+        for nid, symbol in spec.registrations:
+            assert f'0x{nid}u' in text, symbol
+            assert symbol in text
 
 
 def test_hle_symbol_candidate_database_rejects_a_hash_mismatch(tmp_path):
