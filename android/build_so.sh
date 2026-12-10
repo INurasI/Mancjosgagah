@@ -63,12 +63,20 @@ done
 # the game does separately (the lifted PPU code has it already; this covers
 # the SPU code and the runtime too).
 flags="-ffp-contract=off"
+# PS3RECOMP_RSX_VULKAN is the fork's switch that assembles the Vulkan draw
+# engine (rsx_vulkan_engine + the glslang shader translation) into the
+# runtime and publishes PS3RECOMP_VULKAN_ENGINE_SDL -- main.cpp's present
+# backend and the vendored CMakeLists' configure guard both require it
+# (dod3's top CMakeLists FORCE-sets it ON for Linux/Android for the same
+# reason). MSL (the Metal translator) has no consumer here and would want
+# spirv-cross: off.
 cmake_args=(-S "$here/native" -B "$IA3_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
       -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
       -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=31 \
       -DCMAKE_PREFIX_PATH="$PREFIX" -DCMAKE_FIND_ROOT_PATH="$PREFIX" \
       -DCMAKE_C_FLAGS="$flags" -DCMAKE_CXX_FLAGS="$flags" \
       -DPS3RECOMP_BUILD_TESTS=OFF \
+      -DPS3RECOMP_RSX_VULKAN=ON \
       -DPS3RECOMP_FFMPEG_RUNTIME=OFF \
       -DPS3RECOMP_MSL=OFF \
       -DANDROID_STL=c++_shared \
