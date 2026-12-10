@@ -283,7 +283,7 @@ jobs:
         run: |
           set -o pipefail
           # deps land in ~/ia3-android/prefix-arm64 (writable on the runner);
-          # gradle later picks the SDL Java side from the same prefix
+          # gradle later picks the SDL Java side from the app project
           android/build_deps.sh 2>&1 | tee "$RUN_DIR/deps-console.log"
 
       - name: libmain.so (NDK arm64-v8a)
