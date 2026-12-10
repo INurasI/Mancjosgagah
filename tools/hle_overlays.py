@@ -666,6 +666,82 @@ LIFTER_FILE_OVERLAYS = (
 )
 
 
+# ---------------------------------------------------------------------------
+# Android SDK overlay (Stage 3): the pinned cellFiber.c switches host contexts
+# through getcontext/makecontext/swapcontext/setcontext, which Bionic does not
+# implement.  The overlay adds an __ANDROID__ branch that mirrors the reference
+# port's approach (timboat/demons-souls-recomp ps3recomp-local.patch, MIT):
+# host_create reports failure ("no fibers on Android") exactly like the
+# no-host-stack path already does, resume/yield abort (an ended fiber is never
+# resumed) and fiber_leave leaves the switch out.  Host (Linux/macOS/Windows)
+# compile output is byte-identical: every new line sits in an
+# #elif defined(__ANDROID__) branch.  Verified by compiling the patched file
+# in _verify_sdk_android_overlays (host path) and by an __ANDROID__ syntax-only
+# pass with the full include graph.
+# ---------------------------------------------------------------------------
+
+CELLFIBER_FIBER_BACKEND_ELSE_OLD = (
+    "static void host_yield(Fiber* f)\n"
+    "{\n"
+    "    ps3_host_fiber_yield(&f->host);\n"
+    "}\n"
+    "#else\n"
+)
+CELLFIBER_FIBER_BACKEND_ELSE_NEW = (
+    "static void host_yield(Fiber* f)\n"
+    "{\n"
+    "    ps3_host_fiber_yield(&f->host);\n"
+    "}\n"
+    "#elif defined(__ANDROID__)\n"
+    "/* Bionic has no getcontext / makecontext / swapcontext. No fibers on Android\n"
+    " * for now: CreateFiber fails exactly as it does when the host stack cannot\n"
+    " * be had (the title does not import libfiber). */\n"
+    "static int host_create(Fiber* f)\n"
+    "{\n"
+    "    (void)f;\n"
+    '    fprintf(stderr, "[cellFiber] no fibers on Android (no ucontext in bionic): CreateFiber fails\\n");\n'
+    "    return 0;\n"
+    "}\n"
+    "static void host_destroy(Fiber* f) { (void)f; }\n"
+    "static void host_resume(Sched* s, Fiber* f) { (void)s; (void)f; abort(); }\n"
+    "static void host_yield(Fiber* f) { (void)f; abort(); }\n"
+    "#else\n"
+)
+
+CELLFIBER_FIBER_LEAVE_OLD = (
+    "#ifdef _WIN32\n"
+    "    SwitchToFiber(f->sched->back);\n"
+    "#elif PS3RECOMP_FIBER_HOST_AARCH64\n"
+    "    ps3_host_fiber_exit(&f->host);\n"
+    "#else\n"
+    "    setcontext(&f->sched->back);\n"
+    "#endif\n"
+)
+CELLFIBER_FIBER_LEAVE_NEW = (
+    "#ifdef _WIN32\n"
+    "    SwitchToFiber(f->sched->back);\n"
+    "#elif PS3RECOMP_FIBER_HOST_AARCH64\n"
+    "    ps3_host_fiber_exit(&f->host);\n"
+    "#elif defined(__ANDROID__)\n"
+    "    (void)f;\n"
+    "#else\n"
+    "    setcontext(&f->sched->back);\n"
+    "#endif\n"
+)
+
+SDK_ANDROID_FILE_OVERLAYS = (
+    FileOverlay(
+        path="libs/spurs/cellFiber.c",
+        base_sha256="d9896247f4c875e662e7662174ce5289f17ce4e548319d049721a02296cf6763",
+        patched_sha256="efe6d3fa79d065f6b13f70d7c552337b1e98bc103db463aaa086ebe69be28f7e",
+        replacements=(
+            (CELLFIBER_FIBER_BACKEND_ELSE_OLD, CELLFIBER_FIBER_BACKEND_ELSE_NEW),
+            (CELLFIBER_FIBER_LEAVE_OLD, CELLFIBER_FIBER_LEAVE_NEW),
+        ),
+    ),
+)
+
+
 
 # ---------------------------------------------------------------------------
 # cellSail verified overlay (RPCS3 Modules/cellSail.cpp @6868dfc2).
@@ -1814,6 +1890,7 @@ def apply_verified_hle_overlays(ps3recomp_root: Path) -> frozenset[str]:
     for spec in OVERLAY_SPECS:
         _apply_file_overlays(root, spec.overlays)
     _apply_file_overlays(root, LIFTER_FILE_OVERLAYS)
+    _apply_file_overlays(root, SDK_ANDROID_FILE_OVERLAYS)
     return HLE_OVERLAY_NIDS
 
 
@@ -1856,6 +1933,16 @@ def verify_hle_overlay_runtime(ps3recomp_root: Path) -> None:
                 raise HleOverlayError(
                     f"{spec.name} overlay is not at its verified post-patch state "
                     f"({overlay.path})")
+    for overlay in SDK_ANDROID_FILE_OVERLAYS:
+        try:
+            patched = (root / overlay.path).read_bytes()
+        except OSError as exc:
+            raise HleOverlayError(
+                f"the Android SDK overlay file is unavailable: {exc}") from exc
+        if _sha256(patched) != overlay.patched_sha256:
+            raise HleOverlayError(
+                "the Android SDK overlay is not at its verified post-patch state "
+                f"({overlay.path})")
 
     try:
         root_cmake = (root / "CMakeLists.txt").read_text(encoding="utf-8")
@@ -1892,6 +1979,34 @@ def verify_hle_overlay_runtime(ps3recomp_root: Path) -> None:
 
     print("[overlay-verify] lifter record probe", file=sys.stderr, flush=True)
     _verify_lifter_record_probe(root)
+    _verify_sdk_android_overlays(root, compiler)
+
+
+def _verify_sdk_android_overlays(root: Path, compiler: list[str]) -> None:
+    """Compile every Android SDK overlay source on the host: the __ANDROID__
+    branches are inert for non-Android builds, so the host compile proves both
+    that the host path is unchanged and that the patched file is valid C."""
+    with tempfile.TemporaryDirectory(prefix="sdk-android-overlay-") as temporary_dir:
+        for overlay in SDK_ANDROID_FILE_OVERLAYS:
+            output = Path(temporary_dir) / (Path(overlay.path).stem + ".o")
+            command = compiler + [
+                "-std=gnu17", "-I", str(root / "include"),
+                "-I", str(root / "runtime/platform"),
+                "-I", str(root / Path(overlay.path).parent),
+                "-c", str(root / overlay.path), "-o", str(output),
+            ]
+            try:
+                compiled = subprocess.run(command, capture_output=True, text=True,
+                                          check=False, timeout=600)
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                raise HleOverlayError(
+                    f"could not compile the Android SDK overlay source "
+                    f"({overlay.path}): {exc}") from exc
+            if compiled.returncode or not output.is_file():
+                raise HleOverlayError(
+                    f"the Android SDK overlay source did not compile ({overlay.path}): " +
+                    (compiled.stdout + compiled.stderr)[-5000:]
+                )
 
 
 def _verify_lifter_record_probe(root: Path) -> None:

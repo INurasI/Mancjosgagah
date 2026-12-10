@@ -30,6 +30,7 @@ on:
     paths:
       - ".github/workflows/build-android.yml"
       - "android/**"
+      - "tools/hle_overlays.py"
 
 permissions:
   actions: read
