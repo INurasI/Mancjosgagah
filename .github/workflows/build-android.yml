@@ -264,6 +264,11 @@ jobs:
             --out "$RUN_DIR/recompiled" \
             --jobs 2 2>&1 | tee "$RUN_DIR/recomp-console.log"
 
+      - name: Освобождение диска (ISO и extracted больше не нужны)
+        run: |
+          rm -rf "$RUN_DIR/game" "$RUN_DIR/extracted"
+          df -h / "$RUNNER_TEMP" | tail -2
+
       - name: Хвост консоли лифтинга в аннотации (диагностика сбоя)
         if: failure()
         run: |
@@ -273,7 +278,9 @@ jobs:
           fi
 
       - name: SDL2 + glslang для arm64-v8a
-        run: android/build_deps.sh   # exec-bit: see 100755 in git (CI exit 126 without it)
+        run: |
+          set -o pipefail
+          android/build_deps.sh 2>&1 | tee "$RUN_DIR/deps-console.log"
 
       - name: libmain.so (NDK arm64-v8a)
         run: |
@@ -284,7 +291,7 @@ jobs:
             SPU_INPUTS="$SPU_INPUTS$elf;"
           done
           echo "SPU inputs: ${SPU_INPUTS:-none}"
-          JOBS=4 android/build_so.sh --recomp "$RUN_DIR/recompiled" --spu "$SPU_INPUTS"
+          JOBS=4 android/build_so.sh --recomp "$RUN_DIR/recompiled" --spu "$SPU_INPUTS" 2>&1 | tee "$RUN_DIR/so-console.log"
 
       - name: Подписанный APK (beta)
         env:
@@ -305,7 +312,7 @@ jobs:
             export IA3_KEYSTORE_PASS="${IA3_KEYSTORE_PASS:-$(python -c 'import secrets; print(secrets.token_urlsafe(24))')}"
             export IA3_KEY_ALIAS="${IA3_KEY_ALIAS:-iceage3}"
           fi
-          JOBS=4 android/build_apk.sh "${RELEASE_ARGS[@]}"
+          JOBS=4 android/build_apk.sh "${RELEASE_ARGS[@]}" 2>&1 | tee "$RUN_DIR/apk-console.log"
 
       - name: Загрузка APK как артефакта
         uses: actions/upload-artifact@v7
@@ -327,6 +334,17 @@ jobs:
               --title "Ice Age 3 recomp beta ($TAG)" \
               --notes "Beta-сборка Android-порта (Stage 3). Строгий Stage 2 гейт пройден; APK содержит только рекомпилированный код и рантайм — ISO/SELF/PRX не входят. Файлы игры кладутся в Android/data/kz.inurasi.iceage3/files/game (см. android/README.md). Подпись: ephemeral release-keystore этой сборки."
           gh release upload "$TAG" android/app/build/outputs/apk/release/app-release.apk --clobber
+
+      - name: Хвост логов сборки в аннотации (диагностика)
+        if: failure()
+        run: |
+          for f in "$RUN_DIR/deps-console.log" "$RUN_DIR/so-console.log" "$RUN_DIR/apk-console.log"; do
+            [ -f "$f" ] || continue
+            m=$(tail -n 40 "$f" | cut -c1-100 | tr '\n' '|' | cut -c1-3800)
+            if [ -n "$m" ]; then
+              printf '::error title=%s::%s\n' "$(basename "$f")" "$m"
+            fi
+          done
 
       - name: Удаление игровых бинарников и ключей с runner'а
         if: always()
