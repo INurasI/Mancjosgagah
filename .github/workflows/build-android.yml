@@ -29,6 +29,7 @@ on:
       - arena/4393ab81-mancjosgagah
     paths:
       - ".github/workflows/build-android.yml"
+      - "android/**"
 
 permissions:
   actions: read
