@@ -51,10 +51,13 @@ CLASS_ANCHOR = "\nclass PPULifter:"
 TODO_ANCHOR_LINE = "        " + TODO_LINE_INSTRUMENTED
 
 # sha256 of tools/ppu_lifter.py from the pinned ps3recomp checkout
-# e85647a33ce5f9391788f0e3f52ab395a7fe6a89 right after
-# recompile_game.instrument_lifter_todo_encodings() applied its comment-only
-# diagnostic patch. Refuses any other revision, mirroring tools/hle_overlays.py.
-EXPECTED_INSTRUMENTED_SHA256 = "8342b7c7f2e385f9ad5273c9a9010fbf3845f2cecf5f866ab05cde0d7c520fa4"
+# e85647a33ce5f9391788f0e3f52ab395a7fe6a89 in the state this pipeline presents
+# it: pinned revision + verified mcrfs. lifter overlay (LIFTER_FILE_OVERLAYS,
+# 471c73de.. -> b7f16fc0.., applied first by apply_verified_hle_overlays) + the
+# comment-only TODO diagnostic patch from
+# recompile_game.instrument_lifter_todo_encodings(). Refuses any other
+# revision, mirroring tools/hle_overlays.py.
+EXPECTED_INSTRUMENTED_SHA256 = "8e351c2c11e615cb6e28c403d779377be9048694b3196225c031da7b1f3f0d09"
 
 _HELPER_TEMPLATE = '''# --- ppu-data-word classification (tools/ppu_data_words.py; RPCS3 {commit}) ---
 {marker} = True
