@@ -1,0 +1,197 @@
+/*
+ * Ice Age 3 (ps3recomp) -- Android entry point, adapted from the reference
+ * port's android_main.cpp (timboat/demons-souls-recomp @50e2e9a, MIT) to the
+ * upstream pinned runtime's environment names.
+ *
+ * SDLActivity loads libSDL2.so and libmain.so and calls SDL_main on its
+ * "SDLThread". This does the device setup and then runs the game's runner
+ * (android/native/main.cpp, compiled with main=game_main for this build).
+ *
+ * Everything lives in the app's external files folder,
+ * /sdcard/Android/data/<package>/files (no storage permission needed):
+ *
+ *   files/game/PS3_GAME/USRDIR/EBOOT.elf   the game, decrypted from your own
+ *                                          disc (see android/README.md)
+ *   files/hdd0 hdd1 gamedata no_flash      the console's drives and the saves
+ *   files/logs/last_run_out.txt, last_run_err.txt   stdout / stderr
+ *
+ * An optional files/iceage3.ini (KEY=VALUE lines) overrides any setting below.
+ * A thread logs VmHWM / VmRSS every 10 s to logcat (tag "IceAge3").
+ */
+#include <android/log.h>
+#include <jni.h>
+#include <SDL.h>
+
+#include <dirent.h>
+#include <errno.h>
+#include <ftw.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+
+#include <string>
+
+int game_main(int argc, char** argv);
+
+#define TAG "IceAge3"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
+
+namespace {
+
+int rm_entry(const char* path, const struct stat*, int, struct FTW*) { return remove(path); }
+
+int open_entry(const char* path, const struct stat* st, int type, struct FTW*) {
+    chmod(path, type == FTW_D || type == FTW_DP ? 0777 : (st->st_mode & 0777) | 0666);
+    return 0;
+}
+void open_up(const std::string& dir) { nftw(dir.c_str(), open_entry, 16, FTW_PHYS); }
+
+void rm_rf(const std::string& dir) { nftw(dir.c_str(), rm_entry, 16, FTW_DEPTH | FTW_PHYS); }
+
+void mkdirs(const std::string& dir) {
+    for (size_t i = 1; i <= dir.size(); i++)
+        if (i == dir.size() || dir[i] == '/') mkdir(dir.substr(0, i).c_str(), 0775);
+}
+
+bool exists(const std::string& p) { struct stat st; return stat(p.c_str(), &st) == 0; }
+
+// iceage3.ini: KEY=VALUE per line, applied before the defaults (which never
+// overwrite what it set). '#' / ';' start a comment; "KEY=" with nothing
+// unsets.
+void apply_ini(const std::string& path) {
+    FILE* f = fopen(path, "r");
+    if (!f) return;
+    char line[1024];
+    while (fgets(line, sizeof line, f)) {
+        char* s = line;
+        while (*s == ' ' || *s == '\t') s++;
+        if (*s == '#' || *s == ';' || *s == '\n' || *s == '\r' || !*s) continue;
+        s[strcspn(s, "\r\n")] = 0;
+        char* eq = strchr(s, '=');
+        if (!eq) continue;
+        *eq = 0;
+        setenv(s, eq[1] ? eq + 1 : "", 1);
+    }
+    fclose(f);
+}
+
+// Unset variables are set to "\x01" markers and cleared before the run: a
+// pre-existing env from an earlier .ini must not leak into the game.
+void def(const char* k, const char* v) { setenv(k, v, 0); }
+void clear_unset_markers(void) {
+    extern char** environ;
+    for (char** e = environ; *e; e++) {
+        char* eq = strchr(*e, '=');
+        if (eq && eq[1] == '\x01') **e = '_';
+    }
+}
+
+void rss_kb(long* hwm, long* rss) {
+    *hwm = *rss = -1;
+    FILE* f = fopen("/proc/self/status", "r");
+    if (!f) return;
+    char line[256];
+    while (fgets(line, sizeof line, f)) {
+        if (!strncmp(line, "VmHWM:", 6)) *hwm = atol(line + 6);
+        else if (!strncmp(line, "VmRSS:", 6)) *rss = atol(line + 6);
+    }
+    fclose(f);
+}
+
+void* rss_thread(void*) {
+    for (;;) {
+        sleep(10);
+        long hwm, rss;
+        rss_kb(&hwm, &rss);
+        if (hwm >= 0)
+            fprintf(stderr, "[mem] VmHWM %ld MB, VmRSS %ld MB\n", hwm / 1024, rss / 1024);
+    }
+    return nullptr;
+}
+
+}  // namespace
+
+extern "C" int SDL_main(int argc, char** argv)
+{
+    (void)argc; (void)argv;
+    const char* ext = SDL_AndroidGetExternalStoragePath();
+    if (!ext || !*ext) {
+        LOGE("no external storage path; cannot run");
+        return 1;
+    }
+    const std::string F = ext;
+
+    const std::string logs = F + "/logs";
+    mkdirs(F); mkdirs(logs);
+    // Previous run's logs survive as *_prev.txt.
+    rm_rf(logs + "/last_run_out_prev.txt");
+    rm_rf(logs + "/last_run_err_prev.txt");
+    rename((logs + "/last_run_out.txt").c_str(), (logs + "/last_run_out_prev.txt").c_str());
+    rename((logs + "/last_run_err.txt").c_str(), (logs + "/last_run_err_prev.txt").c_str());
+    fflush(stdout); fflush(stderr);
+    freopen((logs + "/last_run_out.txt").c_str(), "w", stdout);
+    freopen((logs + "/last_run_err.txt").c_str(), "w", stderr);
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    setvbuf(stderr, nullptr, _IONBF, 0);
+    chmod((logs + "/last_run_out.txt").c_str(), 0666);
+    chmod((logs + "/last_run_err.txt").c_str(), 0666);
+    LOGI("files: %s; game log: %s/last_run_err.txt", F.c_str(), logs.c_str());
+
+    apply_ini(F + "/iceage3.ini");
+
+    const std::string eboot = F + "/game/PS3_GAME/USRDIR/EBOOT.elf";
+    if (!exists(eboot)) {
+        fprintf(stderr, "no %s: put your decrypted game/ folder there first "
+                        "(see android/README.md)\n", eboot.c_str());
+        LOGE("no %s", eboot.c_str());
+        return 1;
+    }
+
+    // The console's drives and the saves (upstream runtime env names).
+    def("PS3_HDD0_ROOT", (F + "/hdd0").c_str());
+    def("PS3_HDD1_ROOT", (F + "/hdd1").c_str());
+    def("PS3_DEV_FLASH", (F + "/no_flash").c_str());
+    def("PS3_GAMEDATA_ROOT", (F + "/gamedata").c_str());
+    // The HDD1 cache goes before every run (a killed run leaves truncated files).
+    for (const char* k : {"PS3_HDD0_ROOT", "PS3_HDD1_ROOT", "PS3_DEV_FLASH", "PS3_GAMEDATA_ROOT"}) {
+        const char* d = getenv(k);
+        if (!d || *d == '\x01') continue;
+        if (!strcmp(k, "PS3_HDD1_ROOT")) rm_rf(std::string(d) + "/cache");
+        mkdirs(d);
+        open_up(d);
+    }
+
+    def("PS3_TITLE", "Ice Age 3: Dawn of the Dinosaurs (ps3recomp)");
+    def("PS3_NO_SAIL", "1");          // cellSail movies: no FFmpeg in this build yet
+    def("PS3_VERBOSE", "0");
+    def("PS3_NET_ONLINE", "0");       // offline beta
+    def("SPU_INTERP_UNLIFTED", "1");
+    // The Vulkan renderer: guest programs, a full-screen window, shader cache.
+    def("PS3RECOMP_VK_GUEST_PROGRAMS", "1");
+    def("PS3RECOMP_VK_WINDOW", "1");
+    def("PS3RECOMP_VK_FULLSCREEN", "1");
+    def("PS3RECOMP_SPIRV_CACHE", (F + "/cache/spirv").c_str());
+    if (getenv("PS3RECOMP_SPIRV_CACHE")) mkdirs(getenv("PS3RECOMP_SPIRV_CACHE"));
+    // Landscape only.
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+
+    fprintf(stderr, "[android] files %s\n", F.c_str());
+    pthread_t th;
+    if (pthread_create(&th, nullptr, rss_thread, nullptr) == 0) pthread_detach(th);
+
+    char arg0[] = "IceAge3Recomp";
+    std::string a1 = eboot;
+    char* argv2[] = {arg0, a1.data(), nullptr};
+    const int rc = game_main(2, argv2);
+
+    long hwm, rss;
+    rss_kb(&hwm, &rss);
+    fprintf(stderr, "[mem] at exit: VmHWM %ld MB, VmRSS %ld MB\n", hwm / 1024, rss / 1024);
+    LOGI("game exited with %d (VmHWM %ld MB)", rc, hwm / 1024);
+    return rc;
+}

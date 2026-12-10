@@ -4,25 +4,23 @@
 через статическую рекомпиляцию PPU/SPU в C/C++ и собственный Runtime с Vulkan.
 Это **не** эмулятор PS3, не Winlator/Wine и не запуск оригинального ELF в эмуляторе.
 
-> Статус: **Этап 0 выполнен; Stage 1 прошёл в последнем real Actions run
-> `48350480632` (commit `d329172`); строгий Stage 2 завершился FAIL**. EBOOT: 15 556 PPU
-> TODO, один failed PPU-модуль, 35 unresolved dependencies и 35 unresolved HLE handlers.
-> SPU inventory: 2/2 registered, `complete=True`. Инструментальный CI run `48350480522` успешен.
+> Статус: **Этап 2 завершён — строгий Stage 2 гейт PASSED** (Recomp run `48472986586`
+> на commit `c6bd6e0`, 2026-12-10): PPU `functions=34537/26860, missing=0,
+> failed_modules=0, TODO=0`, все PPU-импорты сопоставлены зарегистрированным HLE
+> handlers (unresolved=0), SPU inventory `2/2 registered, complete=True`. CI run
+> `48472986571` успешен. **Этап 3 (Android Runtime) реализован**: workflow
+> `Android beta build (Stage 3)` — свежий lift + NDK arm64-v8a `libmain.so` +
+> подписанный APK; host-smoke сборка полного графа проверена локально.
 >
-> Прогресс HLE: six source-audited context handlers сократили 42 до 36, а verified
-> content-hash-guarded `cellPamf` overlay (`cellPamfReaderSetStreamWithTypeAndIndex`,
-> `28B4E2C1`) — с 36 до 35: run `48350480632` больше не содержит `cellPamf` в списке
-> unresolved. Overlay проверен native ABI/behavior fixture, ровно одной generated
-> registration, компиляцией/линковкой generated table и runtime wiring; локальный
-> suite 64/64. Strict gate не менялся; remaining 35 и PPU TODO всё ещё блокируют
-> Stage 2. Check-run `148469319629` вновь подтвердил полные 584/584 opcode-family
-> buckets и `15556/15556` TODO. Raw instruction words и адреса в диагностике не
-> публикуются. PPU semantics, игровой PASS, Android APK, 60 FPS и полная
-> совместимость не заявляются.
+> Путь от baseline `48350480632` (TODO=15556, 35 unresolved): verified HLE overlays
+> (cellPamf, cellL10n, mcrfs, cellSail 24 NID, cellResc/cellGcmSys/cellSaveData,
+> sysPrxForUser + 6 audited ctx handlers, cellMsgDialog, sceNpTrophy) — 36 overlay
+> NID, 1280 generated handlers + 6 audited runtime context handlers, 93 модуля;
+> лифтер-фикс «потерянных продолжений»; gcc-14 fixture-фикс. Детали — `PROGRESS.md`
+> (2026-12-10). Статический лифтинг и компиляция не доказывают запуск, проходимость
+> или корректность графики/звука; beta APK — для реального тестирования на
+> TECNO Spark Go 1.
 >
-> Metadata-only artifact создан и в этот раз; скачать ZIP/log снова не удалось
-> (`EOF` на signed storage host), поэтому manifest source counters непосредственно
-> из него не прочитаны — published evidence остаётся в check-run annotations.
 > ISO, SELF, PRX и generated C/C++ не хранятся в Git. MEGA link/key остаются только
 > в GitHub Secret `MEGA_LINK`.
 

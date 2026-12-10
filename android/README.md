@@ -1,16 +1,73 @@
 # Android-часть (Этапы 3, 6, 7, 8)
 
-> Статус: **за гейтом рекомпиляции** (D3). Полноценная Android-интеграция начинается
-> только после подтверждения полноты PPU/SPU в `tools/recomp_stats.py` (Этап 2).
+> Статус: **Stage 3 реализован** (Строгий Stage 2 гейт PASSED 2026-12-10, run
+> `48472986586`; D3-гейт открыт). Сборка — workflow `Android beta build (Stage 3)`:
+> он принимает ID успешного Recomp run с тем же commit, повторно проверяет
+> strict gate, делает свежий lift и собирает `libmain.so` (NDK arm64-v8a) и
+> подписанный APK. Игровые бинарники (ISO/SELF/PRX/generated C/C++) остаются
+> на runner'е и удаляются в конце; наружу идёт только APK/метаданные.
 
-## Что будет здесь
-- `app/` — Launcher (Kotlin/Java): обложка, выбор ISO через SAF (Direct ISO Access,
-  64-bit offsets, ≥7 GB), проверка файлов, настройки (Performance/Balanced/Quality,
-  Render Scale 100/85/75/50%, FPS 30/45/60/∞, VSync, Dynamic Resolution),
-  сенсорный оверлей (кнопки + стик, настраиваемая раскладка), сохранения, FPS-монитор,
-  диагностика, проверка обновлений GitHub Releases (с подтверждением).
-- `build_so.sh` / `build_apk.sh` — NDK-сборка `libmain.so` (arm64-v8a) и APK.
-  Ориентир: `demons-souls-recomp/android/` (SDL2, Vulkan, `-ffp-contract=off`).
+## Что здесь
+
+- `native/` — native-проект, vendored из pinned `ps3recomp/templates/project`
+  @ `e85647a3` (main.cpp `b103a91c…`, stubs.cpp `9dc48126…`, port_extension
+  `a6e82601…/a503919a…`, guest_arena.h, cmake/PortExtensions.cmake) + адаптация
+  под Android: на Android таргет — SHARED-библиотека `main` (libmain.so),
+  вход через SDL_main (`android_main.cpp`), `main.cpp` компилируется с
+  `-Dmain=game_main`; на остальных хостах — обычный исполняемый файл шаблона.
+  Проверено host-smoke сборкой: полный граф (runtime + SDL2 + HLE-таблица
+  1280 handlers + synthetic lift) линкуется gcc 12/cmake 4.5/ninja 1.13.
+- `android_main.cpp` — Android-хост: каталоги приложения
+  (`Android/data/kz.inurasi.iceage3/files`), drives (`hdd0/hdd1/gamedata/no_flash`),
+  env рантайма (`PS3_TITLE`, `PS3_NO_SAIL=1`, Vulkan/SPU-SPIRV-кэш), опциональный
+  `files/iceage3.ini` (KEY=VALUE), логи запуска в `files/logs/`, thread VmHWM/VmRSS
+  в logcat (tag `IceAge3`).
+- `env.sh`, `build_deps.sh`, `build_so.sh`, `build_apk.sh` — NDK-сборка.
+  Ориентир: `demons-souls-recomp/android/` @ `50e2e9af` (MIT).
+- `app/` — Gradle-проект APK (SDL2's `SDLActivity` + `IceAge3Activity`).
+  Java-сторона SDL (`org.libsdl.app`) копируется из исходников SDL
+  `build_deps.sh`'ом — не хранится в репозитории (D4: сторонние исходники
+  остаются внешними).
+
+## Сборка (локально, Linux/macOS/Windows-GitBash)
+
+```sh
+# 1. lift игры (Stage 2) — tools/recompile_game.py, результат: <out>/recompiled
+# 2. зависимости для arm64 (SDL2 2.30.12 + glslang 15.4.0):
+android/build_deps.sh
+# 3. libmain.so (нужен NDK; JAVA_HOME для gradle):
+android/build_so.sh --recomp <out>/recompiled --spu "<elf;elf;...>"
+# 4. APK:
+android/build_apk.sh                # debug-подпись
+android/build_apk.sh --release-sign # release-подпись (IA3_KEYSTORE/PASS/ALIAS или свежий keystore)
+```
+
+## Сборка в CI
+
+`Actions → Android beta build (Stage 3) → Run workflow`:
+`recomp_run_id` — ID успешного Recompilation (PPU/SPU) run **этого же commit**;
+`release=true` дополнительно создаёт GitHub Release `beta-<sha>` с APK.
+Подпись: секреты `IA3_KEYSTORE` (base64 PKCS12/JKS), `IA3_KEYSTORE_PASS`,
+`IA3_KEY_ALIAS` — или ephemeral keystore, сгенерированный в runner'е (ключ
+меняется от сборки к сборке, если секреты не заданы).
+
+## Файлы игры на устройстве
+
+APK не содержит игру. Распаковать ISO своего диска и положить расшифрованный
+`EBOOT.elf` так (adb push или файловый менеджер, разрешение не нужно):
+
+```
+Android/data/kz.inurasi.iceage3/files/game/PS3_GAME/USRDIR/EBOOT.elf
+```
+
+Логи запуска: `Android/data/kz.inurasi.iceage3/files/logs/last_run_err.txt`.
 
 ## Целевое устройство
+
 TECNO Spark Go 1: ARM64, Android 14 Go Edition, 3 GB RAM. См. `docs/TECH_PLAN.md`.
+Vulkan — рендер (feature не помечен required, чтобы beta ставилась везде;
+инициализация бэкенда видна в логе). Известное ограничение beta: `PS3_NO_SAIL=1`
+(видеоролики cellSail без FFmpeg), PRX-загрузка через `ps3_load_prx_modules`
+оставлена пустой (stubs.cpp) — все PPU-импорты отвечают HLE (strict gate:
+unresolved=0); реальная загрузка/проходимость — предмет beta-тестирования
+и не доказывается статикой.

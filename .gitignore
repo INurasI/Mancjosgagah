@@ -28,3 +28,11 @@ __pycache__/
 iso-report.json
 recomp-stats.json
 manifest.json
+# Android-сборка (продолжение): сгенерированные/локальные артефакты Stage 3
+android/build_android/
+android/app/jniLibs/
+android/app/src/main/java/org/
+android/local.properties
+android/release.keystore
+android/.gradle/
+*.keystore

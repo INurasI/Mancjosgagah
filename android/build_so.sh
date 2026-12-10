@@ -1,0 +1,68 @@
+#!/bin/bash
+# Cross-builds the game as an arm64-v8a Android shared library (libmain.so)
+# with the NDK: the same project graph as the host build (android/native),
+# plus the NDK toolchain. Needs the game lifted first (tools/recompile_game.py
+# in CI, or a local Stage 2 run) and SDL2 + glslang built for arm64-v8a into
+# one prefix (android/build_deps.sh).
+#
+#   android/build_so.sh --recomp <dir> [--spu "<elf;elf;...>"]
+#
+#     --recomp  the lifter's output root: the PPU lift lives in
+#               modules/EBOOT/ppu (ppu_recomp.h + the lifted sources) and the
+#               generated HLE table ppu_hle_nids.cpp sits at the root; both
+#               are wired into the project directory automatically.
+#     --spu     decrypted ELF/PRX paths (semicolon-separated) to scan for
+#               embedded SPU programs at build time (PORT_SPU_INPUTS).
+#
+# Environment: android/env.sh (ANDROID_HOME, NDK, IA3_ANDROID_PREFIX).
+#   IA3_BUILD     the build folder (default android/build_android)
+#   JOBS          parallel compile jobs (ninja's -j)
+set -eo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$here/.." && pwd)
+. "$here/env.sh"
+fail() { echo "ERROR: $*" >&2; exit 1; }
+IA3_BUILD=${IA3_BUILD:-$ROOT/android/build_android}
+RECOMP=""
+SPU_INPUTS=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --recomp) RECOMP=$2; shift 2 ;;
+    --spu)    SPU_INPUTS=$2; shift 2 ;;
+    *) fail "unknown argument: $1" ;;
+  esac
+done
+[ -n "$RECOMP" ] || fail "no --recomp <dir>: where is the lift?"
+RECOMP=$(cd "$RECOMP" && pwd)
+PPU_DIR=$RECOMP/modules/EBOOT/ppu
+[ -f "$PPU_DIR/ppu_recomp.h" ] || fail "no ppu_recomp.h in $PPU_DIR: run the Stage 2 lift first"
+[ -f "$RECOMP/ppu_hle_nids.cpp" ] || fail "no ppu_hle_nids.cpp in $RECOMP: the generator did not run"
+[ -f "$NDK/build/cmake/android.toolchain.cmake" ] || fail "no NDK at '$NDK' (ANDROID_NDK)"
+[ -f "$PREFIX/lib/libSDL2.so" ] || fail "no SDL2 for arm64 in $PREFIX: run android/build_deps.sh"
+
+# The project CMake expects the HLE table beside the lifted sources
+# (RECOMP_DIR/ppu_hle_nids.cpp); the pipeline writes it at the output root.
+[ -f "$PPU_DIR/ppu_hle_nids.cpp" ] || cp -f "$RECOMP/ppu_hle_nids.cpp" "$PPU_DIR/ppu_hle_nids.cpp"
+
+# No -march, no LTO. -ffp-contract=off: arm64 would fuse a multiply and an add
+# the game does separately (the lifted PPU code has it already; this covers
+# the SPU code and the runtime too).
+flags="-ffp-contract=off"
+cmake_args=(-S "$here/native" -B "$IA3_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+      -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+      -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=29 \
+      -DCMAKE_PREFIX_PATH="$PREFIX" -DCMAKE_FIND_ROOT_PATH="$PREFIX" \
+      -DCMAKE_C_FLAGS="$flags" -DCMAKE_CXX_FLAGS="$flags" \
+      -DPS3RECOMP_BUILD_TESTS=OFF \
+      -DPS3RECOMP_DIR="$ROOT/deps/ps3recomp" -DRECOMP_DIR="$PPU_DIR")
+if [ -n "$SPU_INPUTS" ]; then
+    cmake_args+=(-DPORT_ENABLE_SPU=ON -DPORT_SPU_INPUTS="$SPU_INPUTS")
+else
+    cmake_args+=(-DPORT_ENABLE_SPU=OFF)
+fi
+cmake "${cmake_args[@]}" || fail "cmake could not configure the Android build (see the lines above)"
+jobs=; [ -n "${JOBS:-}" ] && jobs="-j $JOBS"
+# shellcheck disable=SC2086
+ninja -C "$IA3_BUILD" $jobs main || fail "the build failed (see the lines above)"
+[ -f "$IA3_BUILD/libmain.so" ] || fail "the build ended without $IA3_BUILD/libmain.so"
+echo "built: $IA3_BUILD/libmain.so ($(du -h "$IA3_BUILD/libmain.so" | cut -f1))"

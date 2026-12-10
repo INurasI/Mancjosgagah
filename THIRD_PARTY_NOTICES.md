@@ -12,7 +12,7 @@ Workflow временно checkout'ит закреплённые ревизии 
 - Copyright: Ned Heller / sp00nznet (согласно LICENSE закреплённой ревизии).
 - Применение: PPU/SPU tooling; Android-интеграция не начата.
 
-## demons-souls-recomp (только SELF-tools)
+## demons-souls-recomp (SELF-tools и Android-референс)
 
 - Репозиторий: <https://github.com/timboat/demons-souls-recomp>
 - Используемая ревизия workflow: `50e2e9afcb0e0219146a7e19fd2d0c149b75bd45`
@@ -22,6 +22,28 @@ Workflow временно checkout'ит закреплённые ревизии 
 - В `decrypt_self.py` сохранено указание источника/авторства реализации из
   `sp00nznet/twistedmetal` (MIT; Ned Heller / sp00nznet); при дальнейшем копировании
   файлов соответствующее уведомление и текст лицензии должны быть сохранены.
+- Android-часть: `android/env.sh` и структура `android/build_*.sh` адаптированы из
+  `android/` этого репозитория (MIT, rev `50e2e9af`); `android_main.cpp` — адаптация
+  с сохранением подхода и комментариев; gradle wrapper (Apache-2.0, Gradle Ltd.)
+  скопирован из этого репозитория.
+
+## SDL2 (Simple DirectMedia Layer)
+
+- Источник: <https://github.com/libsdl-org/SDL>, релиз `release-2.30.12`
+  (собирается `android/build_deps.sh` из апстрим-исходников; в репозиторий не копируется).
+- Лицензия: zlib — текст LICENSE.txt поставляется вместе с исходниками SDL.
+- Java-сторона `org.libsdl.app` копируется из `android-project` SDL при сборке.
+
+## glslang
+
+- Источник: <https://github.com/KhronosGroup/glslang>, тег `15.4.0`
+  (собирается `android/build_deps.sh`; в репозиторий не копируется).
+- Лицензия: BSD 3-Clause / Apache-2.0 (см. LICENSE.glslang.txt исходников).
+
+## Gradle wrapper
+
+- `android/gradlew`, `gradle-wrapper.jar/properties`: Gradle 8.9 wrapper
+  (Apache-2.0, Copyright Gradle GmbH/с contributors).
 
 ## Resistance2Port
 

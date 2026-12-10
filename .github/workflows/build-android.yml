@@ -1,4 +1,10 @@
-name: Android build gate (blocked until Stage 3/8)
+name: Android beta build (Stage 3)
+
+# Stage 3 gate (D3): the build accepts only a successful, same-commit
+# Recompilation run, revalidates its saved strict-gate report, then actually
+# builds libmain.so (NDK arm64-v8a) and a signed APK from a fresh lift of the
+# same ISO. Game binaries (ISO/SELF/PRX/generated C/C++) never leave the
+# runner; only the APK and build metadata are uploaded.
 
 on:
   workflow_dispatch:
@@ -7,16 +13,25 @@ on:
         description: "ID успешного Recompilation (PPU/SPU) run для этого же commit"
         required: true
         type: string
+      release:
+        description: "Создать beta GitHub Release с подписанным APK"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   actions: read
-  contents: read
+  contents: write
+
+env:
+  PS3RECOMP_REF: e85647a33ce5f9391788f0e3f52ab395a7fe6a89
+  DECRYPT_TOOLS_REF: 50e2e9afcb0e0219146a7e19fd2d0c149b75bd45
 
 jobs:
   build:
-    name: Проверка Stage 2 и блокировка незавершённой Android-сборки
+    name: Stage 2 гейт → lift → NDK → подписанный APK
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 180
     steps:
       - name: Checkout проекта
         uses: actions/checkout@v7
@@ -72,7 +87,7 @@ jobs:
           print(f"Источник Stage 2 проверен: run {run['id']}, commit {run['head_sha']}.")
           PY
 
-      - name: Скачать только отчёт Stage 2
+      - name: Скачать отчёт Stage 2 и повторно проверить строгий гейт
         uses: actions/download-artifact@v8
         with:
           name: ice-age3-analysis-${{ inputs.recomp_run_id }}
@@ -106,7 +121,174 @@ jobs:
             --dir stage2-report \
             --out stage2-report/revalidated-recomp-stats.json
 
-      - name: Stage 3/8 ещё не реализованы — APK не создаётся
+      - name: Checkout ps3recomp (зафиксированный commit)
+        uses: actions/checkout@v7
+        with:
+          repository: sp00nznet/ps3recomp
+          ref: ${{ env.PS3RECOMP_REF }}
+          path: deps/ps3recomp
+
+      - name: Checkout MIT SELF-инструментов (зафиксированный commit)
+        uses: actions/checkout@v7
+        with:
+          repository: timboat/demons-souls-recomp
+          ref: ${{ env.DECRYPT_TOOLS_REF }}
+          path: deps/demons-souls-recomp
+
+      - name: Python и зависимости
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: deps/ps3recomp/requirements.txt
+
+      - name: Установка Python-пакетов
         run: |
-          echo "::error::В репозитории пока нет Android Runtime, рабочего Gradle-проекта и сборочных скриптов. Stage 2 report проверен, но сборка/APK не выполнялись."
-          exit 1
+          python -m pip install --upgrade pip
+          python -m pip install -r deps/ps3recomp/requirements.txt
+          python -m pip install cmake ninja
+          # Изолируем старый mega.py от зависимостей ps3recomp.
+          python -m venv "$RUNNER_TEMP/mega-venv"
+          "$RUNNER_TEMP/mega-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/mega-venv/bin/python" -m pip install "mega.py==1.0.8"
+          "$RUNNER_TEMP/mega-venv/bin/python" -m pip install --no-deps "tenacity==9.2.1"
+
+      - name: JDK 17 для Gradle и keytool
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Проверка Android SDK/NDK runner'а
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/ndk" 2>/dev/null || true
+          ls "$ANDROID_HOME/build-tools" 2>/dev/null | tail -3
+          [ -d "$ANDROID_HOME/ndk" ] && [ -n "$(ls "$ANDROID_HOME/ndk" 2>/dev/null)" ] || {
+            echo "::error::На runner'е нет NDK ($ANDROID_HOME/ndk пуст)."; exit 2; }
+
+      - name: Подготовка временного каталога
+        run: |
+          umask 077
+          echo "RUN_DIR=$RUNNER_TEMP/ice-age3-recomp-$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/ice-age3-recomp-$GITHUB_RUN_ID"
+
+      - name: Загрузка ISO с MEGA
+        env:
+          MEGA_LINK: ${{ secrets.MEGA_LINK }}
+        run: |
+          if [ -z "$MEGA_LINK" ]; then
+            echo "::error::Добавьте GitHub Actions secret MEGA_LINK."
+            exit 2
+          fi
+          FILENAME=$(python -c 'import json; print(json.load(open("config/game.json", encoding="utf-8"))["mega_file_name"])')
+          mkdir -p "$RUN_DIR/game" "$RUN_DIR/tmp"
+          TMPDIR="$RUN_DIR/tmp" "$RUNNER_TEMP/mega-venv/bin/python" tools/mega_download.py \
+            --url "$MEGA_LINK" --out "$RUN_DIR/game" --filename "$FILENAME"
+
+      - name: Анализ ISO (Этап 1)
+        run: |
+          shopt -s nullglob
+          ISO_FILES=("$RUN_DIR"/game/*.iso "$RUN_DIR"/game/*.ISO)
+          if [ "${#ISO_FILES[@]}" -ne 1 ]; then
+            echo "Ожидался ровно один ISO; найдено: ${#ISO_FILES[@]}"
+            exit 2
+          fi
+          python tools/iso_analyzer.py "${ISO_FILES[0]}" \
+            --out docs/ISO_ANALYSIS.md \
+            --json-out iso-report.json \
+            --extract-dir "$RUN_DIR/extracted"
+
+      - name: Проверка SELF-дешифратора и ключей
+        run: |
+          python deps/demons-souls-recomp/tools/decrypt_self.py --selftest
+          umask 077
+          python deps/demons-souls-recomp/tools/fetch_keys.py \
+            --out "$RUNNER_TEMP/ice-age3-self-keys.txt"
+          chmod 600 "$RUNNER_TEMP/ice-age3-self-keys.txt"
+
+      - name: Лифтинг PPU/SPU (Этап 2)
+        run: |
+          set -o pipefail
+          PYTHONUNBUFFERED=1 python tools/recompile_game.py \
+            --iso-report iso-report.json \
+            --extract-dir "$RUN_DIR/extracted" \
+            --ps3recomp deps/ps3recomp \
+            --unfself-tool deps/ps3recomp/tools/unfself.py \
+            --decrypt-tool deps/demons-souls-recomp/tools/decrypt_self.py \
+            --keys "$RUNNER_TEMP/ice-age3-self-keys.txt" \
+            --out "$RUN_DIR/recompiled" \
+            --jobs 2 2>&1 | tee "$RUN_DIR/recomp-console.log"
+
+      - name: Хвост консоли лифтинга в аннотации (диагностика сбоя)
+        if: failure()
+        run: |
+          msg=$(tail -n 60 "$RUN_DIR/recomp-console.log" 2>/dev/null | cut -c1-100 | tr '\n' '|' | cut -c1-3800)
+          if [ -n "$msg" ]; then
+            printf '::error title=Лифтинг Этап 2: последние строки консоли::%s\n' "$msg"
+          fi
+
+      - name: SDL2 + glslang для arm64-v8a
+        run: android/build_deps.sh
+
+      - name: libmain.so (NDK arm64-v8a)
+        run: |
+          set -o pipefail
+          SPU_INPUTS=""
+          shopt -s nullglob
+          for elf in "$RUN_DIR"/recompiled/modules/*/source/*.elf; do
+            SPU_INPUTS="$SPU_INPUTS$elf;"
+          done
+          echo "SPU inputs: ${SPU_INPUTS:-none}"
+          JOBS=4 android/build_so.sh --recomp "$RUN_DIR/recompiled" --spu "$SPU_INPUTS"
+
+      - name: Подписанный APK (beta)
+        env:
+          IA3_KEYSTORE_B64: ${{ secrets.IA3_KEYSTORE }}
+          IA3_KEYSTORE_PASS: ${{ secrets.IA3_KEYSTORE_PASS }}
+          IA3_KEY_ALIAS: ${{ secrets.IA3_KEY_ALIAS }}
+        run: |
+          set -o pipefail
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+          RELEASE_ARGS=(--release-sign)
+          if [ -n "$IA3_KEYSTORE_B64" ]; then
+            KS="$RUN_DIR/release.keystore"
+            printf '%s' "$IA3_KEYSTORE_B64" | base64 -d > "$KS"
+            export IA3_KEYSTORE="$KS"
+          else
+            # Свежий ephemeral-keystore в runner'е (репортится в логе).
+            export IA3_KEYSTORE="$RUN_DIR/release.keystore"
+            export IA3_KEYSTORE_PASS="${IA3_KEYSTORE_PASS:-$(python -c 'import secrets; print(secrets.token_urlsafe(24))')}"
+            export IA3_KEY_ALIAS="${IA3_KEY_ALIAS:-iceage3}"
+          fi
+          JOBS=4 android/build_apk.sh "${RELEASE_ARGS[@]}"
+
+      - name: Загрузка APK как артефакта
+        uses: actions/upload-artifact@v7
+        with:
+          name: ice-age3-apk-${{ github.run_id }}
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Beta GitHub Release с подписанным APK
+        if: ${{ inputs.release == true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="beta-${GITHUB_SHA::10}"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" \
+              --target "$GITHUB_SHA" \
+              --title "Ice Age 3 recomp beta ($TAG)" \
+              --notes "Beta-сборка Android-порта (Stage 3). Строгий Stage 2 гейт пройден; APK содержит только рекомпилированный код и рантайм — ISO/SELF/PRX не входят. Файлы игры кладутся в Android/data/kz.inurasi.iceage3/files/game (см. android/README.md). Подпись: ephemeral release-keystore этой сборки."
+          gh release upload "$TAG" android/app/build/outputs/apk/release/app-release.apk --clobber
+
+      - name: Удаление игровых бинарников и ключей с runner'а
+        if: always()
+        run: |
+          rm -rf "$RUN_DIR" "$RUNNER_TEMP/ice-age3-self-keys.txt" \
+                 stage2-report android/app/jniLibs android/release.keystore \
+                 /tmp/sdl2-host-prefix 2>/dev/null || true
+          rm -f iso-report.json docs/ISO_ANALYSIS.md 2>/dev/null || true
+          git checkout -- . 2>/dev/null || true
