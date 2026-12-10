@@ -52,12 +52,13 @@ TODO_ANCHOR_LINE = "        " + TODO_LINE_INSTRUMENTED
 
 # sha256 of tools/ppu_lifter.py from the pinned ps3recomp checkout
 # e85647a33ce5f9391788f0e3f52ab395a7fe6a89 in the state this pipeline presents
-# it: pinned revision + verified mcrfs. lifter overlay (LIFTER_FILE_OVERLAYS,
-# 471c73de.. -> b7f16fc0.., applied first by apply_verified_hle_overlays) + the
+# it: pinned revision + verified lifter overlays (LIFTER_FILE_OVERLAYS,
+# 471c73de.. -> 4b384758.., applied first by apply_verified_hle_overlays: mcrfs
+# CR1 + main-function fallthrough registration/repair/emit-guard) + the
 # comment-only TODO diagnostic patch from
 # recompile_game.instrument_lifter_todo_encodings(). Refuses any other
 # revision, mirroring tools/hle_overlays.py.
-EXPECTED_INSTRUMENTED_SHA256 = "8e351c2c11e615cb6e28c403d779377be9048694b3196225c031da7b1f3f0d09"
+EXPECTED_INSTRUMENTED_SHA256 = "448db9021004e62a99d9b5b70e81b92301900435a5d62f0f9721fe7fee4632f4"
 
 _HELPER_TEMPLATE = '''# --- ppu-data-word classification (tools/ppu_data_words.py; RPCS3 {commit}) ---
 {marker} = True

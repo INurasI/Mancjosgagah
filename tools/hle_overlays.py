@@ -576,12 +576,92 @@ LIFTER_MCRFS_EMIT_NEW = """        if mn.rstrip(".") == "mcrfs" and raw is not N
 LIFTER_MCRFS_RAW = 0xFC000080          # canonical mcrfs bf=0, bfa=0
 LIFTER_MCRFS_RECORD_RAW = 0xFC000081   # its rc=1 record form
 
+LIFTER_FALLTHROUGH_REGISTER_OLD = (
+    "        if not _last_line_is_terminator(func.body_lines):\n"
+    "            func.fallthrough_to = end\n"
+)
+LIFTER_FALLTHROUGH_REGISTER_NEW = (
+    "        if not _last_line_is_terminator(func.body_lines):\n"
+    "            func.fallthrough_to = end\n"
+    "            # A main-function fallthrough whose continuation is not an emitted\n"
+    "            # function start (an alignment/data gap after this function) used\n"
+    "            # to reach emit time unresolved and halt the thread with a\n"
+    '            # "missing continuation" marker.  Register it exactly like the\n'
+    "            # capped-tail continuations do: generate_mid_function_entries then\n"
+    "            # lifts a window-guarded, span-capped gap-resident func_<cont> for\n"
+    "            # the fallthrough trampoline to land on.  Defined continuations are\n"
+    "            # filtered from the pass (all_refs subtracts `defined`), so this\n"
+    "            # only ever lifts a genuinely uncovered address.\n"
+    "            self._register_continuation(func)\n"
+)
+
+LIFTER_FALLTHROUGH_REPAIR_OLD = (
+    "        if _by_addr.get(_e) is None:\n"
+    "            continue                      # gap holds no decodable code\n"
+    "        _k = _bis.bisect_right(_starts, _e)\n"
+    "        _nxt = _starts[_k] if _k < len(_starts) else None\n"
+    "        if _nxt is None or _nxt <= _e:\n"
+    "            continue\n"
+    "        _fbmap[_e] = _nxt\n"
+)
+LIFTER_FALLTHROUGH_REPAIR_NEW = (
+    "        _k = _bis.bisect_right(_starts, _e)\n"
+    "        _nxt = _starts[_k] if _k < len(_starts) else None\n"
+    "        if _nxt is not None and _nxt <= _e:\n"
+    "            continue\n"
+    "        if _nxt is None:\n"
+    "            # Trailing bound: no function starts after the continuation. Cap\n"
+    "            # the synthesized tail at the code window instead of skipping it:\n"
+    "            # the emit fallback would otherwise halt the thread with a\n"
+    '            # "missing continuation" marker on a function that really does\n'
+    "            # fall off its bound (this title's mcrfs-pair helper). Guarded and\n"
+    "            # span-capped like every other repair; a tail past the last\n"
+    "            # function start runs to the code window edge, where the data-word\n"
+    "            # classifier keeps rodata from becoming bogus instructions.\n"
+    "            if args.code_end is None or _e >= args.code_end:\n"
+    "                continue\n"
+    "            _nxt = min(_e + _MAX_MID_TAIL, args.code_end)\n"
+    "        _fbmap[_e] = _nxt\n"
+)
+
+LIFTER_FALLTHROUGH_EMIT_OLD = (
+    '            if target:\n'
+    '                lines.append(f"        {{ g_trampoline_fn = (void(*)(void*)){target}; return; }}")\n'
+    "            else:\n"
+    '                print(f"  WARNING: {func.name} has no continuation at "\n'
+    '                      f"0x{func.fallthrough_to:08X}; emitting halt", flush=True)\n'
+    '                lines.append(f"        /* missing continuation 0x{func.fallthrough_to:08X}: halt */ return;")\n'
+)
+LIFTER_FALLTHROUGH_EMIT_NEW = (
+    '            if target:\n'
+    '                lines.append(f"        {{ g_trampoline_fn = (void(*)(void*)){target}; return; }}")\n'
+    "            elif getattr(self, \"code_hi\", None) is not None \\\n"
+    "                    and func.fallthrough_to >= self.code_hi:\n"
+    "                # Continuation at/after the code-window edge: nothing valid\n"
+    "                # executes there, so halting is correct behavior -- not a\n"
+    '                # "missing continuation" (reserved for an in-window address no\n'
+    "                # function covers). Keeps repair-synthesized tails that run to\n"
+    "                # the window edge from tripping the strict emit-time gate.\n"
+    "                lines.append(\n"
+    '                    f"        /* fallthrough past code window "\n'
+    '                    f"0x{func.fallthrough_to:08X}: halt */ return;")\n'
+    "            else:\n"
+    '                print(f"  WARNING: {func.name} has no continuation at "\n'
+    '                      f"0x{func.fallthrough_to:08X}; emitting halt", flush=True)\n'
+    '                lines.append(f"        /* missing continuation 0x{func.fallthrough_to:08X}: halt */ return;")\n'
+)
+
 LIFTER_FILE_OVERLAYS = (
     FileOverlay(
         path="tools/ppu_lifter.py",
         base_sha256="471c73de98e35df4255cdab7bd6a4bb7cab59c70164565d0453a6281f384947d",
-        patched_sha256="b7f16fc0b597b54908233e14f6a715c4bcd2d83f3b774231b0215726a29e69ce",
-        replacements=((LIFTER_MCRFS_EMIT_OLD, LIFTER_MCRFS_EMIT_NEW),),
+        patched_sha256="4b3847580572a4a8b575249fd56e2876de0144c2566000784541e69d0a4efc79",
+        replacements=(
+            (LIFTER_MCRFS_EMIT_OLD, LIFTER_MCRFS_EMIT_NEW),
+            (LIFTER_FALLTHROUGH_REGISTER_OLD, LIFTER_FALLTHROUGH_REGISTER_NEW),
+            (LIFTER_FALLTHROUGH_REPAIR_OLD, LIFTER_FALLTHROUGH_REPAIR_NEW),
+            (LIFTER_FALLTHROUGH_EMIT_OLD, LIFTER_FALLTHROUGH_EMIT_NEW),
+        ),
     ),
 )
 
