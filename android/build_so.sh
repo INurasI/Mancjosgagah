@@ -34,8 +34,15 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$RECOMP" ] || fail "no --recomp <dir>: where is the lift?"
 RECOMP=$(cd "$RECOMP" && pwd)
-PPU_DIR=$RECOMP/modules/EBOOT/ppu
-[ -f "$PPU_DIR/ppu_recomp.h" ] || fail "no ppu_recomp.h in $PPU_DIR: run the Stage 2 lift first"
+# The EBOOT module's directory name is slug_for("PS3_GAME/USRDIR/EBOOT.BIN")
+# (hash-suffixed), so discover it through its decrypted EBOOT.elf instead of
+# hard-coding a slug.
+PPU_DIR=""
+for d in "$RECOMP"/modules/*/source/EBOOT.elf; do
+  PPU_DIR="${d%/source/EBOOT.elf}/ppu"
+  break
+done
+[ -n "$PPU_DIR" ] && [ -f "$PPU_DIR/ppu_recomp.h" ] || fail "no ppu_recomp.h under $RECOMP/modules/*/ppu: run the Stage 2 lift first"
 [ -f "$RECOMP/ppu_hle_nids.cpp" ] || fail "no ppu_hle_nids.cpp in $RECOMP: the generator did not run"
 [ -f "$NDK/build/cmake/android.toolchain.cmake" ] || fail "no NDK at '$NDK' (ANDROID_NDK)"
 [ -f "$PREFIX/lib/libSDL2.so" ] || fail "no SDL2 for arm64 in $PREFIX: run android/build_deps.sh"
