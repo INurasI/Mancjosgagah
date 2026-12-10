@@ -667,16 +667,29 @@ LIFTER_FILE_OVERLAYS = (
 
 
 # ---------------------------------------------------------------------------
-# Android SDK overlay (Stage 3): the pinned cellFiber.c switches host contexts
-# through getcontext/makecontext/swapcontext/setcontext, which Bionic does not
-# implement.  The overlay adds an __ANDROID__ branch that mirrors the reference
-# port's approach (timboat/demons-souls-recomp ps3recomp-local.patch, MIT):
-# host_create reports failure ("no fibers on Android") exactly like the
-# no-host-stack path already does, resume/yield abort (an ended fiber is never
-# resumed) and fiber_leave leaves the switch out.  Host (Linux/macOS/Windows)
-# compile output is byte-identical: every new line sits in an
-# #elif defined(__ANDROID__) branch.  Verified by compiling the patched file
-# in _verify_sdk_android_overlays (host path) and by an __ANDROID__ syntax-only
+# Android SDK overlay (Stage 3): Bionic is not glibc, and the pinned runtime
+# was written for Linux/macOS/Windows hosts.  Two gaps remain after a
+# bionic-export sweep over every undefined symbol of the host build (SDK +
+# lifted modules):
+# 1. libs/spurs/cellFiber.c switches host contexts through
+#    getcontext/makecontext/swapcontext/setcontext, which Bionic does not
+#    implement.  The overlay adds an __ANDROID__ branch that mirrors the
+#    reference port's approach (timboat/demons-souls-recomp
+#    ps3recomp-local.patch, MIT): host_create reports failure ("no fibers on
+#    Android") exactly like the no-host-stack path already does, resume/yield
+#    abort (an ended fiber is never resumed) and fiber_leave leaves the switch
+#    out.
+# 2. runtime/platform/win32_compat.c applies thread affinity with
+#    pthread_setaffinity_np (glibc; bionic only since API 36).  The overlay
+#    routes Android to sched_setaffinity(pthread_gettid_np(pt), ...) -- the
+#    thread's kernel tid takes the same mask -- mirroring the reference port.
+# The sweep is symbol-level, so these are the only libc entry points the
+# Android build is missing; every other undefined symbol is either internal to
+# the SDK or resolved by bionic headers (e.g. errno/tolower macros expand
+# differently on the host).  Host (Linux/macOS/Windows) compile output is
+# byte-identical: every new line sits inside an #if defined(__ANDROID__)
+# branch.  Verified by compiling each patched file in
+# _verify_sdk_android_overlays (host path) and by an __ANDROID__ syntax-only
 # pass with the full include graph.
 # ---------------------------------------------------------------------------
 
@@ -729,7 +742,36 @@ CELLFIBER_FIBER_LEAVE_NEW = (
     "#endif\n"
 )
 
+WIN32COMPAT_AFFINITY_OLD = (
+    "    cpu_set_t set; CPU_ZERO(&set);\n"
+    "    for (unsigned i = 0; i < 8 * sizeof mask && i < CPU_SETSIZE; i++)\n"
+    "        if (mask & ((DWORD_PTR)1 << i)) CPU_SET(i, &set);\n"
+    "    pthread_setaffinity_np(pt, sizeof set, &set);\n"
+    "#else\n"
+)
+WIN32COMPAT_AFFINITY_NEW = (
+    "    cpu_set_t set; CPU_ZERO(&set);\n"
+    "    for (unsigned i = 0; i < 8 * sizeof mask && i < CPU_SETSIZE; i++)\n"
+    "        if (mask & ((DWORD_PTR)1 << i)) CPU_SET(i, &set);\n"
+    "#  if defined(__ANDROID__)\n"
+    "    /* Bionic has pthread_setaffinity_np only from API 36; the thread's kernel\n"
+    "     * tid takes the same mask. */\n"
+    "    sched_setaffinity(pthread_gettid_np(pt), sizeof set, &set);\n"
+    "#  else\n"
+    "    pthread_setaffinity_np(pt, sizeof set, &set);\n"
+    "#  endif\n"
+    "#else\n"
+)
+
 SDK_ANDROID_FILE_OVERLAYS = (
+    FileOverlay(
+        path="runtime/platform/win32_compat.c",
+        base_sha256="d300c8ced0be52f030b3af7abd0b74504d692511da5fd36a589cbf5949c1ef7f",
+        patched_sha256="08102d634f7daadd675dcb34c6bfcf96ebc154254118bbd4d4e7ac043ad06fc4",
+        replacements=(
+            (WIN32COMPAT_AFFINITY_OLD, WIN32COMPAT_AFFINITY_NEW),
+        ),
+    ),
     FileOverlay(
         path="libs/spurs/cellFiber.c",
         base_sha256="d9896247f4c875e662e7662174ce5289f17ce4e548319d049721a02296cf6763",
