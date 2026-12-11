@@ -291,16 +291,16 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private String graphicsName() {
         float f;
         try { f = Float.parseFloat(iniValue("RSX_SCALE", "0.75")); } catch (Exception e) { f = 0.75f; }
-        if (f <= 0.6f) return "480p";
-        if (f <= 1.1f) return "720p";
-        return "1080p";
+        if (f <= 0.6f) return "640x360";
+        if (f <= 1.1f) return "1280x720";
+        return "1920x1080";
     }
 
     private void rebuildRows() {
         rowLabels.clear(); rowActions.clear();
-        rowLabels.add("Графика: " + graphicsName() + "  (480p → 720p → 1080p, со следующего запуска)");
+        rowLabels.add("Графика: " + graphicsName() + "  (640x360 → 1280x720 → 1920x1080, со следующего запуска)");
         rowActions.add(() -> {
-            String next = graphicsName().equals("480p") ? "1.0" : graphicsName().equals("720p") ? "1.5" : "0.5";
+            String next = graphicsName().equals("640x360") ? "1.0" : graphicsName().equals("1280x720") ? "1.5" : "0.5";
             iniWrite("RSX_SCALE", next);
             rebuildRows();
         });
@@ -312,7 +312,14 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             rebuildRows();
         });
         rowLabels.add("Управление: настроить раскладку");
-        rowActions.add(() -> { panelOpen = false; editMode = true; invalidate(); });
+        rowActions.add(() -> {
+            panelOpen = false;
+            for (Btn b : btns) b.pointer = -1;   // the editor never presses the game's buttons
+            letGo(ls); letGo(rs);
+            send();                              // cleared mask out while still in play mode
+            editMode = true;
+            invalidate();
+        });
         rowLabels.add("Прозрачность кнопок: " + opacity + "%  (30 → 50 → 70 → 100)");
         rowActions.add(() -> {
             opacity = opacity >= 100 ? 30 : opacity >= 70 ? 100 : opacity >= 50 ? 70 : 50;
@@ -497,7 +504,12 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                     break;
                 }
                 if (gearR.contains(x, y)) {
-                    if (!panelOpen) { rebuildRows(); panelOpen = true; }
+                    if (!panelOpen) {   /* held controls go up: their UP would land in the panel branch and leak the pointer */
+                        for (Btn b : btns) b.pointer = -1;
+                        letGo(ls); letGo(rs);
+                        send();         // push the cleared mask before the panel covers everything
+                        rebuildRows(); panelOpen = true;
+                    }
                     invalidate();
                     break;
                 }
