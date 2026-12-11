@@ -30,18 +30,21 @@ public class LauncherActivity extends Activity {
     private TextView status, savesInfo, logView, installStatus;
     private Button play, backupBtn, restoreBtn, deleteBtn, installBtn;
     private static final int REQ_PICK_ISO = 101;
-    private final CheckBox[] opts = new CheckBox[4];
+    private final CheckBox[] opts = new CheckBox[5];
     private static final String[] OPT_KEYS = {
-            "PS3_VERBOSE", "SPU_INTERP_UNLIFTED", "PS3_NO_SAIL", "PS3RECOMP_VK_GUEST_PROGRAMS"
+            "PS3_VERBOSE", "SPU_INTERP_UNLIFTED", "PS3_NO_SAIL", "PS3RECOMP_VK_GUEST_PROGRAMS", "IA3_FPS"
     };
     // The effective defaults android_main.cpp applies when the ini has no
     // key; the checkboxes show what the game will actually run with.
-    private static final String[] OPT_DEFAULTS = { "0", "1", "1", "1" };
+    private static final String[] OPT_DEFAULTS = { "0", "1", "1", "1", "1" };
     private static final String[] OPT_LABELS = {
             "Подробный лог (PS3_VERBOSE)", "SPU-интерполятор для неполифтованного кода",
-            "Без кат-сцен cellSail (PS3_NO_SAIL)", "Гостевые шейдеры Vulkan (guest programs)"
+            "Без кат-сцен cellSail (PS3_NO_SAIL)", "Гостевые шейдеры Vulkan (guest programs)",
+            "Счётчик FPS на экране (IA3_FPS)"
     };
     private EditText opacity;
+    private EditText rsScale, audioBuf;
+    private Button layoutBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -115,6 +118,38 @@ public class LauncherActivity extends Activity {
         op.addView(opLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 3f));
         settingsBox.addView(op);
         opacity.setOnFocusChangeListener((v, has) -> { if (!has) saveIni(); });
+
+        LinearLayout rs = new LinearLayout(this);
+        rs.setOrientation(LinearLayout.HORIZONTAL);
+        rsScale = new EditText(this);
+        rsScale.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        rsScale.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(5) });
+        rs.addView(rsScale, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView rsLabel = new TextView(this);
+        rsLabel.setText("  масштаб рендера 0.5–8 (RSX_SCALE; пусто = 1.0). Меньше = быстрее,\\n  помогает GPU и FPS на слабых телефонах");
+        rs.addView(rsLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 3f));
+        rsScale.setOnFocusChangeListener((v, has) -> { if (!has) saveIni(); });
+        settingsBox.addView(rs);
+
+        LinearLayout ab = new LinearLayout(this);
+        ab.setOrientation(LinearLayout.HORIZONTAL);
+        audioBuf = new EditText(this);
+        audioBuf.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        audioBuf.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(3) });
+        ab.addView(audioBuf, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView abLabel = new TextView(this);
+        abLabel.setText("  буфер звука, мс 20–500 (PS3_AUDIO_BUF_MS; пусто = 40).\\n  Больше = звук реже заикается при просадках FPS");
+        ab.addView(abLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 3f));
+        audioBuf.setOnFocusChangeListener((v, has) -> { if (!has) saveIni(); });
+        settingsBox.addView(ab);
+
+        layoutBtn = new Button(this);
+        layoutBtn.setOnClickListener(v -> toggleLayoutEdit());
+        settingsBox.addView(layoutBtn);
+        TextView layoutHint = new TextView(this);
+        layoutHint.setText("Когда включено и вы в игре: тяните кнопку пальцем, SIZE+/SIZE− — размер,\\nOP+/OP− — прозрачность, затем SAVE. После настройте здесь обратно.");
+        layoutHint.setTextSize(12);
+        settingsBox.addView(layoutHint);
 
         LinearLayout savesBox = collapsible(root, "Сохранения (gamedata + hdd0/home)");
         savesInfo = new TextView(this);
@@ -225,6 +260,14 @@ public class LauncherActivity extends Activity {
         return b;
     }
 
+    /** IA3_TOUCH_EDIT=1 enables the drag-to-edit mode inside the game overlay;
+     *  the button flips it, so no ini hand-editing is needed. */
+    private void toggleLayoutEdit() {
+        boolean on = "1".equals(readIni("IA3_TOUCH_EDIT", "0"));
+        writeIni("IA3_TOUCH_EDIT", on ? "0" : "1");
+        refresh();
+    }
+
     private void refresh() {
         File eboot = new File(ext, "game/PS3_GAME/USRDIR/EBOOT.elf");
         if (eboot.isFile()) {
@@ -244,6 +287,14 @@ public class LauncherActivity extends Activity {
         for (int i = 0; i < opts.length; i++) opts[i].setChecked("1".equals(readIni(OPT_KEYS[i], OPT_DEFAULTS[i])));
         String op = readIni("IA3_TOUCH_OPACITY", "");
         if (!opacity.getText().toString().equals(op)) opacity.setText(op);
+        String sc = readIni("RSX_SCALE", "");
+        if (!rsScale.getText().toString().equals(sc)) rsScale.setText(sc);
+        String ab = readIni("PS3_AUDIO_BUF_MS", "");
+        if (!audioBuf.getText().toString().equals(ab)) audioBuf.setText(ab);
+        boolean editing = "1".equals(readIni("IA3_TOUCH_EDIT", "0"));
+        layoutBtn.setText(editing
+                ? "Раскладка сенсорных кнопок: ВЫКЛЮЧИТЬ настройку"
+                : "Раскладка сенсорных кнопок: включить настройку");
 
         String last = Saves.last(ext);
         savesInfo.setText(last.isEmpty()
@@ -273,6 +324,22 @@ public class LauncherActivity extends Activity {
                 if (n >= 1 && n <= 100) writeIni("IA3_TOUCH_OPACITY", String.valueOf(n));
             }
         } catch (NumberFormatException ignored) { }
+        try {
+            String v = rsScale.getText().toString().trim();
+            if (v.isEmpty()) writeIni("RSX_SCALE", null);      // removed: the runtime default (1.0) stands
+            else {
+                float f = Float.parseFloat(v);
+                if (f >= 0.5f && f <= 8f) writeIni("RSX_SCALE", v);
+            }
+        } catch (NumberFormatException ignored) { }
+        try {
+            String v = audioBuf.getText().toString().trim();
+            if (v.isEmpty()) writeIni("PS3_AUDIO_BUF_MS", null);
+            else {
+                int n = Integer.parseInt(v);
+                if (n >= 20 && n <= 500) writeIni("PS3_AUDIO_BUF_MS", String.valueOf(n));
+            }
+        } catch (NumberFormatException ignored) { }
     }
 
     /** iceage3.ini: KEY=VALUE lines; unknown lines survive, android_main.cpp's
@@ -293,8 +360,13 @@ public class LauncherActivity extends Activity {
             int eq = lines.get(i).indexOf('=');
             if (eq > 0 && lines.get(i).substring(0, eq).trim().equals(key)) { found = i; break; }
         }
-        if (found >= 0) lines.set(found, key + "=" + value);
-        else lines.add(key + "=" + value);
+        if (value == null) {                     // remove the key: the runtime default stands
+            if (found >= 0) lines.remove(found);
+        } else if (found >= 0) {
+            lines.set(found, key + "=" + value);
+        } else {
+            lines.add(key + "=" + value);
+        }
         try (FileOutputStream out = new FileOutputStream(iniFile)) {
             StringBuilder sb = new StringBuilder();
             for (String line : lines) sb.append(line).append('\n');

@@ -67,11 +67,15 @@ android/build_apk.sh --release-sign # release-подпись (IA3_KEYSTORE/PASS/
 - **Запуск:** приложение открывает launcher (статус игровых файлов, «Играть»,
   настройки, сохранения, диагностика). Настройки пишутся в `files/iceage3.ini`
   и применяются при следующем запуске игры: `PS3_VERBOSE`, `SPU_INTERP_UNLIFTED`,
-  `PS3_NO_SAIL`, `PS3RECOMP_VK_GUEST_PROGRAMS`, `IA3_TOUCH_OPACITY`.
+  `PS3_NO_SAIL`, `PS3RECOMP_VK_GUEST_PROGRAMS`, `IA3_TOUCH_OPACITY`, `IA3_FPS`
+  (счётчик FPS на экране, 1 по умолчанию), `RSX_SCALE` (масштаб рендера 0.5–8;
+  меньше 1.0 разгружает GPU и поднимает FPS), `PS3_AUDIO_BUF_MS` (буфер звука,
+  20–500 мс, по умолчанию 40; больше — звук реже заикается при просадках FPS).
 - **Управление (Этап 6):** поверх игры — сенсорный оверлей (два плавающих стика,
   кнопки, D-pad, плечи, START/SELECT/R3), мержится в pad-порт 0 и скрыт при
-  подключённом Bluetooth-геймпаде. Раскладка редактируется в игре:
-  `IA3_TOUCH_EDIT=1` в `files/iceage3.ini` → drag переносит кнопку, SIZE± масштаб,
+  подключённом Bluetooth-геймпаде. Раскладка редактируется в игре: кнопка
+  «Раскладка сенсорных кнопок» в лаунчере (или `IA3_TOUCH_EDIT=1` в
+  `files/iceage3.ini`) → drag переносит кнопку, SIZE± масштаб,
   OP± прозрачность, SAVE сохраняет в `files/touch_layout.json`.
 - **Сохранения (Этап 7):** launcher → «Бэкап» копирует `gamedata/` и `hdd0/home/`
   (реальные корни сохранений; cellSaveData пишет в

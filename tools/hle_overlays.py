@@ -1838,6 +1838,183 @@ typedef u32 CellOvisHandle;
     ),
 )
 
+# ---------------------------------------------------------------------------
+# Android pre-rotation of the Vulkan present (verified on TECNO Spark Go 1,
+# Mali-G57): an Android landscape window reports currentTransform
+# ROTATE_90/270, but the fork's vk_record_window_blit drew the guest frame
+# upright into the swapchain image -- the compositor rotated the content
+# again and the whole game showed up sideways. The overlay records the
+# surface transform at swapchain creation, falls back to IDENTITY when a
+# driver reports a landscape extent it cannot pre-rotate into, and encodes
+# the pre-rotation in the present blit's dst rectangle. PS3RECOMP_VK_ROT
+# overrides the auto choice if a driver disagrees.
+# ---------------------------------------------------------------------------
+
+VK_ROTATION_FILE_OVERLAY = FileOverlay(
+    path="libs/video/rsx_vulkan_backend.c",
+    base_sha256="eafe295943bcd21f4ee00f4159edac84d1f3b727816d1e17452909e3f8bb8223",
+    patched_sha256="8d702cfc0940cfa573d7b970facab25700aa8634a5b3abb1e649520d3e79a211",
+    compile=False,   # needs <vulkan/vulkan.h>: no toolchain-free runner has it; the NDK build is the compile gate
+    replacements=(
+        (
+         """    VkExtent2D       sc_extent;
+""",
+         """    VkExtent2D       sc_extent;
+    /* Android pre-rotation: the panel's natural orientation is portrait, so a
+     * landscape window reports currentTransform ROTATE_90/270 and the app must
+     * draw pre-rotated into the swapchain image -- or the compositor rotates
+     * the un-rotated content again and the frame shows up sideways. 0 = none. */
+    int              sc_rot;
+""",
+        ),
+        (
+         """    if (!ext.width || !ext.height) return 1;   /* minimized: no drawable area, try again once it is shown */
+""",
+         """    if (!ext.width || !ext.height) return 1;   /* minimized: no drawable area, try again once it is shown */
+
+    /* Pre-rotation (see sc_rot): with currentTransform ROTATE_90/270 the app
+     * draws pre-rotated content into the naturally-portrait buffer. That needs
+     * the extent in the panel's natural orientation -- taller than wide for a
+     * landscape title. A driver reporting a landscape extent with a 90/270
+     * transform cannot hold pre-rotated landscape content: present unrotated
+     * (IDENTITY) and let the compositor do the rotation instead.
+     * PS3RECOMP_VK_ROT=90|270|180 forces a direction if a driver disagrees. */
+    u32 rot = 0;
+    if (caps.currentTransform == VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR) rot = 90;
+    if (caps.currentTransform == VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR) rot = 270;
+    { const char* rotv = getenv("PS3RECOMP_VK_ROT");
+      if (rotv && *rotv) { int f = atoi(rotv); rot = (f == 90 || f == 180 || f == 270) ? (u32)f : 0; } }
+    if ((rot == 90 || rot == 270) && ext.width > ext.height) rot = 0;
+    VkSurfaceTransformFlagBitsKHR pre = rot ? caps.currentTransform
+                                            : VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+""",
+        ),
+        (
+         """.preTransform = caps.currentTransform, .compositeAlpha = alpha,""",
+         """.preTransform = pre, .compositeAlpha = alpha,""",
+        ),
+        (
+         """    s_vk.sc_extent = ext;
+    s_vk.sc_count = n;
+    VK_LOG("window swapchain %ux%u, %u images, format %d\\n", ext.width, ext.height, n, (int)fmt.format);
+""",
+         """    s_vk.sc_extent = ext;
+    s_vk.sc_rot = (int)rot;
+    s_vk.sc_count = n;
+    VK_LOG("window swapchain %ux%u, %u images, format %d, pre-rot %u (transform %d)\\n",
+           ext.width, ext.height, n, (int)fmt.format, rot, (int)caps.currentTransform);
+""",
+        ),
+        (
+         """static vk_rect vk_window_fit(void)
+{
+    const u32 dw = s_vk.sc_extent.width, dh = s_vk.sc_extent.height;
+""",
+         """static vk_rect vk_window_fit_in(u32 dw, u32 dh)
+{
+""",
+        ),
+        (
+         """    return r;
+}
+
+/* Record the blit of the offscreen target into swapchain image `idx`""",
+         """    return r;
+}
+
+static vk_rect vk_window_fit(void)
+{
+    return vk_window_fit_in(s_vk.sc_extent.width, s_vk.sc_extent.height);
+}
+
+/* Record the blit of the offscreen target into swapchain image `idx`""",
+        ),
+        (
+         """    const vk_rect fit = vk_window_fit();
+    if (fit.w != s_vk.sc_extent.width || fit.h != s_vk.sc_extent.height) {
+        /* The bars. The clear and the blit write disjoint pixels, so they need no barrier between them. */
+        static const VkClearColorValue black = { { 0.0f, 0.0f, 0.0f, 1.0f } };
+        pvkCmdClearColorImage(cb, s_vk.sc_images[idx], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1,
+                              &b.subresourceRange);
+    }
+    VkImageBlit blit = {
+        .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+        .srcOffsets = { { 0, 0, 0 }, { (int32_t)s_vk.width, (int32_t)s_vk.height, 1 } },
+        .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+        .dstOffsets = { { (int32_t)fit.x, (int32_t)fit.y, 0 },
+                        { (int32_t)(fit.x + fit.w), (int32_t)(fit.y + fit.h), 1 } },
+    };
+    pvkCmdBlitImage(cb, s_vk.color.img, VK_IMAGE_LAYOUT_GENERAL,
+                    s_vk.sc_images[idx], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                    1, &blit, VK_FILTER_LINEAR);""",
+         """    if (s_vk.sc_rot == 90 || s_vk.sc_rot == 180 || s_vk.sc_rot == 270) {
+        /* Pre-rotated present: fit the frame into the upright canvas first
+         * (a 90/270 buffer holds the panel's portrait orientation, so the
+         * upright canvas is its width/height swapped), then map it into
+         * buffer coordinates with the rotation baked into the blit's dst
+         * rectangle: swapping the blit's axes turns the content 90 degrees
+         * and running one dst axis against the src direction flips it. */
+        const u32 bw = s_vk.sc_extent.width, bh = s_vk.sc_extent.height;
+        const u32 uw = s_vk.sc_rot == 180 ? bw : bh, uh = s_vk.sc_rot == 180 ? bh : bw;
+        const vk_rect fit = vk_window_fit_in(uw, uh);
+        if (fit.w != uw || fit.h != uh) {
+            /* The bars. The clear and the blit write disjoint pixels, so they need no barrier between them. */
+            static const VkClearColorValue black = { { 0.0f, 0.0f, 0.0f, 1.0f } };
+            pvkCmdClearColorImage(cb, s_vk.sc_images[idx], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1,
+                                  &b.subresourceRange);
+        }
+        VkImageBlit blit = {
+            .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+            .srcOffsets = { { 0, 0, 0 }, { (int32_t)s_vk.width, (int32_t)s_vk.height, 1 } },
+            .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+        };
+        if (s_vk.sc_rot == 90) {
+            /* the content turns counter-clockwise: frame top-left -> buffer bottom-left */
+            blit.dstOffsets[0].x = (int32_t)fit.y;
+            blit.dstOffsets[0].y = (int32_t)(bh - fit.x);
+            blit.dstOffsets[1].x = (int32_t)(fit.y + fit.h);
+            blit.dstOffsets[1].y = (int32_t)(bh - fit.x - fit.w);
+        } else if (s_vk.sc_rot == 270) {
+            /* clockwise: frame top-left -> buffer top-right */
+            blit.dstOffsets[0].x = (int32_t)(bw - fit.y - fit.h);
+            blit.dstOffsets[0].y = (int32_t)fit.x;
+            blit.dstOffsets[1].x = (int32_t)(bw - fit.y);
+            blit.dstOffsets[1].y = (int32_t)(fit.x + fit.w);
+        } else {
+            blit.dstOffsets[0].x = (int32_t)(bw - fit.x - fit.w);
+            blit.dstOffsets[0].y = (int32_t)(bh - fit.y - fit.h);
+            blit.dstOffsets[1].x = (int32_t)(bw - fit.x);
+            blit.dstOffsets[1].y = (int32_t)(bh - fit.y);
+        }
+        pvkCmdBlitImage(cb, s_vk.color.img, VK_IMAGE_LAYOUT_GENERAL,
+                        s_vk.sc_images[idx], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                        1, &blit, VK_FILTER_LINEAR);
+    } else {
+        const vk_rect fit = vk_window_fit();
+        if (fit.w != s_vk.sc_extent.width || fit.h != s_vk.sc_extent.height) {
+            /* The bars. The clear and the blit write disjoint pixels, so they need no barrier between them. */
+            static const VkClearColorValue black = { { 0.0f, 0.0f, 0.0f, 1.0f } };
+            pvkCmdClearColorImage(cb, s_vk.sc_images[idx], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1,
+                                  &b.subresourceRange);
+        }
+        VkImageBlit blit = {
+            .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+            .srcOffsets = { { 0, 0, 0 }, { (int32_t)s_vk.width, (int32_t)s_vk.height, 1 } },
+            .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+            .dstOffsets = { { (int32_t)fit.x, (int32_t)fit.y, 0 },
+                            { (int32_t)(fit.x + fit.w), (int32_t)(fit.y + fit.h), 1 } },
+        };
+        pvkCmdBlitImage(cb, s_vk.color.img, VK_IMAGE_LAYOUT_GENERAL,
+                        s_vk.sc_images[idx], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                        1, &blit, VK_FILTER_LINEAR);
+    }""",
+        ),
+    ),
+)
+
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ROTATION_FILE_OVERLAY)
+
+
 
 
 def _sha256(data: bytes) -> str:

@@ -37,6 +37,7 @@ import java.util.List;
  */
 public class TouchControls extends View implements InputManager.InputDeviceListener {
     static native void nativeTouchPad(int buttons, int sticks);
+    static native int nativeFps();
 
     // CELL_PAD_CTRL_* (libs/input/cellPad.h)
     static final int SELECT = 1, L3 = 1 << 1, R3 = 1 << 2, START = 1 << 3, UP = 1 << 4, RIGHT = 1 << 5,
@@ -74,6 +75,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     // ---- Stage 6 configuration ----
     private boolean editMode = false;      // IA3_TOUCH_EDIT=1 in files/iceage3.ini
+    private boolean showFps = true;        // IA3_FPS=1: an on-screen frame counter
+    private int fps = -1;                  // last value from nativeFps()
+    private boolean fpsNativeUp = false;   // libmain.so has been seen alive
     private int opacity = 100;             // IA3_TOUCH_OPACITY, 0..100, saved in the JSON
     private int selected = -1;             // index into btns, or -1 = a stick home was last picked
     private boolean selectedStickL = false;
@@ -113,6 +117,29 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         im = (InputManager) ctx.getSystemService(Context.INPUT_SERVICE);
         if (im != null) im.registerInputDeviceListener(this, new Handler(Looper.getMainLooper()));
         updateVisibility();
+        // Refresh the FPS readout twice a second; the view only redraws when
+        // the number actually changed, so this costs nothing while idle.
+        final Handler ui = new Handler(Looper.getMainLooper());
+        final Runnable tick = new Runnable() {
+            @Override public void run() {
+                pollFps();
+                ui.postDelayed(this, 500);
+            }
+        };
+        ui.postDelayed(tick, 500);
+    }
+
+    /** nativeFps() lives in libmain.so, loaded when the game activity starts;
+     *  before that the call would throw, so latch the first success once. */
+    private void pollFps() {
+        if (!showFps || !isShown()) return;
+        try {
+            int v = nativeFps();
+            fpsNativeUp = true;
+            if (v != fps) { fps = v; invalidate(); }
+        } catch (UnsatisfiedLinkError notLoadedYet) {
+            fpsNativeUp = false;
+        }
     }
 
     /** IA3_TOUCH_EDIT / IA3_TOUCH_OPACITY from the same ini android_main.cpp reads. */
@@ -127,6 +154,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 String k = line.substring(0, eq).trim();
                 String v = line.substring(eq + 1).trim();
                 if (k.equals("IA3_TOUCH_EDIT")) editMode = v.equals("1");
+                else if (k.equals("IA3_FPS")) showFps = !v.equals("0");
                 else if (k.equals("IA3_TOUCH_OPACITY")) {
                     try { opacity = Math.max(1, Math.min(100, Integer.parseInt(v))); }
                     catch (NumberFormatException ignored) { }
@@ -420,6 +448,12 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     @Override
     protected void onDraw(Canvas c) {
+        if (showFps && fpsNativeUp) {
+            String s = fps >= 0 ? "FPS " + fps : "FPS …";
+            text.setAlpha(200 * opacity / 100);
+            c.drawText(s, 0.55f * u, 0.55f * u, text);
+            text.setAlpha(255);
+        }
         for (Btn b : btns) {
             boolean on = b.pointer >= 0;
             fill.setColor(alpha(on ? 0x80FFFFFF : 0x28FFFFFF));

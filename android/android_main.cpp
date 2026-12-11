@@ -125,12 +125,28 @@ void* rss_thread(void*) {
  * controller (buttons OR-ed, a touched stick wins). The hook runs whether or
  * not anything is touched, which also keeps port 0 connected for a
  * touch-only device. */
+/* The pad-0 host hook: the touch overlay feeds it through nativeTouchPad, the
+ * game polls it every frame. The poll cadence doubles as the on-screen FPS
+ * measurement (TouchControls_nativeFps reads it). */
 static volatile unsigned s_touch_btns;
 static volatile unsigned s_touch_sticks = 0x80808080u;
+static volatile int s_ia3_fps;
 
 static int touch_host_input(void* user, int focused, CellPadHostInput* out)
 {
     (void)user; (void)focused;
+    /* FPS: polls per second over a 1-second window. */
+    static long long fps_sec = -1;
+    static int fps_count = 0;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    const long long now = (long long)ts.tv_sec;
+    if (now != fps_sec) {
+        if (fps_sec >= 0) s_ia3_fps = fps_count;
+        fps_count = 0;
+        fps_sec = now;
+    }
+    fps_count++;
     const unsigned b = __atomic_load_n(&s_touch_btns, __ATOMIC_ACQUIRE);
     const unsigned st = __atomic_load_n(&s_touch_sticks, __ATOMIC_ACQUIRE);
     out->buttons = (unsigned short)(b & 0xFFFFu);
@@ -152,6 +168,13 @@ Java_kz_inurasi_iceage3_TouchControls_nativeTouchPad(JNIEnv* env, jclass clazz,
     (void)env; (void)clazz;
     __atomic_store_n(&s_touch_btns, (unsigned)buttons & 0xFFFFu, __ATOMIC_RELEASE);
     __atomic_store_n(&s_touch_sticks, (unsigned)sticks, __ATOMIC_RELEASE);
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_kz_inurasi_iceage3_TouchControls_nativeFps(JNIEnv* env, jclass clazz)
+{
+    (void)env; (void)clazz;
+    return s_ia3_fps;
 }
 
 extern "C" int SDL_main(int argc, char** argv)
@@ -226,6 +249,9 @@ extern "C" int SDL_main(int argc, char** argv)
     def("PS3RECOMP_VK_FULLSCREEN", "1");
     def("PS3RECOMP_SPIRV_CACHE", (F + "/cache/spirv").c_str());
     if (getenv("PS3RECOMP_SPIRV_CACHE")) mkdirs(getenv("PS3RECOMP_SPIRV_CACHE"));
+    // Per-second [RSX FPS] lines in last_run_err.txt (device QA asked for the
+    // FPS counter; the overlay also shows one, this backs it in the log).
+    def("PS3RECOMP_VK_FPS", "1");
     // Landscape only.
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 
