@@ -343,15 +343,30 @@ jobs:
           ar rcs "$RUNNER_TEMP/libia3z.a" "$RUNNER_TEMP"/z_*.o
           g++ -std=gnu++17 -O2 -Wall -Wextra -Wno-unused-parameter -DIA3_INSTALL_TOOL \
               -I"$ZSRC" -o "$RUNNER_TEMP/ia3tool" android/native/install_iso.cpp "$RUNNER_TEMP/libia3z.a"
-          "$RUNNER_TEMP/ia3tool" selftest
-          "$RUNNER_TEMP/ia3tool" iso-selftest
+          "$RUNNER_TEMP/ia3tool" selftest || { echo "::error::ia3tool selftest failed"; exit 1; }
+          "$RUNNER_TEMP/ia3tool" iso-selftest || { echo "::error::ia3tool iso-selftest failed"; exit 1; }
           umask 077
-          "$RUNNER_TEMP/ia3tool" self-decrypt "$RUN_DIR/extracted/PS3_GAME/USRDIR/EBOOT.BIN" \
-              -o "$RUNNER_TEMP/eboot-ia3tool.elf" \
-              --keys "$RUNNER_TEMP/ice-age3-self-keys.txt"
-          REF=$(ls "$RUN_DIR"/recompiled/modules/*/source/EBOOT.elf | head -1)
-          cmp "$RUNNER_TEMP/eboot-ia3tool.elf" "$REF"
-          echo "ia3tool (C) == decrypt_self.py (эталон лифта): $REF — байт в байт"
+          SRC="$RUN_DIR/extracted/PS3_GAME/USRDIR/EBOOT.BIN"
+          REF=$(ls "$RUN_DIR"/recompiled/modules/*/source/EBOOT.elf | head -1) \
+              || { echo "::error::lift produced no EBOOT.elf under $RUN_DIR/recompiled"; exit 1; }
+          if OUT=$("$RUNNER_TEMP/ia3tool" self-decrypt "$SRC" \
+                   -o "$RUNNER_TEMP/eboot-ia3tool.elf" \
+                   --keys "$RUNNER_TEMP/ice-age3-self-keys.txt" 2>&1); then
+            echo "ia3tool: $OUT"
+          else
+            RC=$?
+            echo "::error::ia3tool self-decrypt rc=$RC: $OUT"
+            exit 1
+          fi
+          ls -la "$RUNNER_TEMP/eboot-ia3tool.elf" "$REF"
+          if cmp "$RUNNER_TEMP/eboot-ia3tool.elf" "$REF"; then
+            echo "ia3tool (C) == decrypt_self.py (эталон лифта): $REF — байт в байт"
+          else
+            echo "::error::ia3tool output differs from the lift's reference EBOOT.elf"
+            sha256sum "$RUNNER_TEMP/eboot-ia3tool.elf" "$REF" || true
+            cmp -l "$RUNNER_TEMP/eboot-ia3tool.elf" "$REF" 2>&1 | head -10 || true
+            exit 1
+          fi
 
       - name: Освобождение диска (ISO и extracted больше не нужны)
         run: |

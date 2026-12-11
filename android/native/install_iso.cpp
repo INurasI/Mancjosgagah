@@ -674,7 +674,7 @@ int ia3_self_decrypt_buffer(const uint8_t* d, size_t dlen, const char* keys_text
     uint64_t phdr_off = be64(d + 0x38);
     uint64_t shdr_off = be64(d + 0x40);
     if (app_info_off + 0x20 > dlen || elf_off + 0x40 > dlen) { *errmsg = iso_errstr(9); return 9; }
-    uint32_t program_type = be32(d + app_info_off + 8);
+    uint32_t program_type = be32(d + app_info_off + 12);   /* '>QIIQ': auth_id, vendor_id, program_type, app_version */
     const uint8_t* eh = d + elf_off;
     if (memcmp(eh, "\177ELF", 4) != 0) { *errmsg = "the embedded ELF header is missing"; return 8; }
     if (eh[4] != 2) { *errmsg = "a 32-bit ELF (an SPU image?): only 64-bit PPU ELFs are handled"; return 8; }
@@ -770,7 +770,10 @@ int ia3_self_decrypt_buffer(const uint8_t* d, size_t dlen, const char* keys_text
             size_t got = need - zs.avail_out;
             inflateEnd(&zs);
             free(tmp);
-            if (zrc != Z_STREAM_END && !(zrc == Z_OK && got == need)) {
+            /* decrypt_self.py: decompress(blob, p_filesz) -- take what
+             * inflates (the file may declare more memsz than the stream
+             * holds); only corrupt data is an error. */
+            if (zrc < 0) {
                 free(inf); free(o);
                 *errmsg = iso_errstr(16); return 16;
             }
@@ -1143,8 +1146,8 @@ static int build_fake_self(uint8_t** self_out, size_t* self_len,
     put_be(ext + 48, 0, 8); put_be(ext + 56, ctrl_off, 8); put_be(ext + 64, 0, 8);
     uint8_t* app = blob + app_off;
     put_be(app + 0, 0x1010000001000003ULL, 8);
-    put_be(app + 8, 4, 4);                  /* program type APP */
-    put_be(app + 12, 0x01000002, 4);
+    put_be(app + 8, 0x01000002, 4);         /* vendor_id */
+    put_be(app + 12, 4, 4);                 /* program type APP */
     put_be(app + 16, 0x0001000000000000ULL, 8);
     memcpy(blob + elf_off, eh, 0x40);
     memcpy(blob + phdr_off, ph, 2 * 0x38);
