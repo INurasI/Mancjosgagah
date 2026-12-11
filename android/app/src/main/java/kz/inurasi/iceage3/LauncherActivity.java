@@ -68,6 +68,20 @@ public class LauncherActivity extends Activity {
         return g;
     }
 
+    /** A rounded card the sections sit in. */
+    private LinearLayout card(LinearLayout parent) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(pill(COL_CARD, 14, 1, COL_RING));
+        int p = (int) dp(12);
+        box.setPadding(p, p, p, p);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, (int) dp(8), 0, 0);
+        parent.addView(box, lp);
+        return box;
+    }
+
     private void stylePrimary(Button b) {
         b.setTextColor(0xFFFFFFFF);
         b.setTypeface(Typeface.DEFAULT_BOLD);
