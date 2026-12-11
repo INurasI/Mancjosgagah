@@ -195,6 +195,17 @@ extern "C" int SDL_main(int argc, char** argv)
     def("PS3_HDD1_ROOT", (F + "/hdd1").c_str());
     def("PS3_DEV_FLASH", (F + "/no_flash").c_str());
     def("PS3_GAMEDATA_ROOT", (F + "/gamedata").c_str());
+    // The disc tree the installer extracts (files/game/PS3_GAME/...). Every
+    // filesystem layer resolves /dev_bdvd/PS3_GAME/... against this root:
+    // main.cpp derives it for ppu_fs from the EBOOT path, but the sys_fs and
+    // cellFs layers read $PS3_VFS_ROOT and keep their default "." without it
+    // -- a disc title then stalls forever on its first data file (Ice Age 3
+    // retried /dev_bdvd/PS3_GAME/USRDIR/DATA/FILELIST.BIN 483k times, the
+    // screen stayed black). PS3_USRDIR_BASE sends the USRDIR/... paths sys_fs
+    // builds straight to the PS3_GAME level instead of relying on the
+    // strip/insert fallbacks.
+    def("PS3_VFS_ROOT", (F + "/game").c_str());
+    def("PS3_USRDIR_BASE", (F + "/game/PS3_GAME").c_str());
     // The HDD1 cache goes before every run (a killed run leaves truncated files).
     for (const char* k : {"PS3_HDD0_ROOT", "PS3_HDD1_ROOT", "PS3_DEV_FLASH", "PS3_GAMEDATA_ROOT"}) {
         const char* d = getenv(k);

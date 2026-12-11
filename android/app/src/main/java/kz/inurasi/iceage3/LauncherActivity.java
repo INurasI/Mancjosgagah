@@ -82,26 +82,27 @@ public class LauncherActivity extends Activity {
         status.setPadding(0, pad / 2, 0, pad / 2);
         root.addView(status);
 
-        addSection(root, "Установка из ISO");
+        play = new Button(this);
+        play.setText("ИГРАТЬ");
+        play.setTextSize(22);
+        play.setPadding(0, (int) (getResources().getDisplayMetrics().density * 14), 0,
+                (int) (getResources().getDisplayMetrics().density * 14));
+        play.setOnClickListener(v -> startActivity(new android.content.Intent(this, IceAge3Activity.class)));
+        root.addView(play);
+
         installBtn = new Button(this);
-        installBtn.setText("Выбрать ISO и установить");
         installBtn.setOnClickListener(v -> openIsoPicker());
         root.addView(installBtn);
         installStatus = new TextView(this);
         installStatus.setTextSize(12);
         root.addView(installStatus);
 
-        play = new Button(this);
-        play.setText("Играть");
-        play.setOnClickListener(v -> startActivity(new android.content.Intent(this, IceAge3Activity.class)));
-        root.addView(play);
-
-        addSection(root, "Настройки (пишутся в iceage3.ini)");
+        LinearLayout settingsBox = collapsible(root, "Настройки (пишутся в iceage3.ini)");
         for (int i = 0; i < opts.length; i++) {
             opts[i] = new CheckBox(this);
             opts[i].setText(OPT_LABELS[i]);
             opts[i].setOnClickListener(v -> saveIni());
-            root.addView(opts[i]);
+            settingsBox.addView(opts[i]);
         }
         LinearLayout op = new LinearLayout(this);
         op.setOrientation(LinearLayout.HORIZONTAL);
@@ -112,12 +113,12 @@ public class LauncherActivity extends Activity {
         TextView opLabel = new TextView(this);
         opLabel.setText("  прозрачность сенсорных кнопок, % (IA3_TOUCH_OPACITY)");
         op.addView(opLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 3f));
-        root.addView(op);
+        settingsBox.addView(op);
         opacity.setOnFocusChangeListener((v, has) -> { if (!has) saveIni(); });
 
-        addSection(root, "Сохранения (gamedata + hdd0/home)");
+        LinearLayout savesBox = collapsible(root, "Сохранения (gamedata + hdd0/home)");
         savesInfo = new TextView(this);
-        root.addView(savesInfo);
+        savesBox.addView(savesInfo);
         LinearLayout savesRow = new LinearLayout(this);
         savesRow.setOrientation(LinearLayout.HORIZONTAL);
         backupBtn = rowButton(savesRow, "Бэкап", v -> { Saves.backupNow(ext); refresh(); });
@@ -131,20 +132,38 @@ public class LauncherActivity extends Activity {
             if (!last.isEmpty()) Saves.deleteBackup(ext, last);
             refresh();
         });
-        root.addView(savesRow);
+        savesBox.addView(savesRow);
         TextView note = new TextView(this);
         note.setText("Восстановление затирает текущие сохранения копией из бэкапа — запускать до «Играть», пока игра не работает.");
         note.setTextSize(12);
-        root.addView(note);
+        savesBox.addView(note);
 
-        addSection(root, "Диагностика — хвост лога последнего запуска");
+        LinearLayout logBox = collapsible(root, "Диагностика — хвост лога последнего запуска");
         logView = new TextView(this);
         logView.setTypeface(Typeface.MONOSPACE);
         logView.setTextSize(11);
         logView.setTextColor(Color.parseColor("#FFCCCCCC"));
-        root.addView(logView);
+        logBox.addView(logView);
 
         setContentView(scroll);
+    }
+
+    /** A collapsed-by-default section: a small toggle button plus its box. */
+    private LinearLayout collapsible(LinearLayout root, String label) {
+        final Button toggle = new Button(this);
+        toggle.setText("▸ " + label);
+        toggle.setTextSize(14);
+        root.addView(toggle);
+        final LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setVisibility(View.GONE);
+        toggle.setOnClickListener(v -> {
+            boolean open = box.getVisibility() == View.GONE;
+            box.setVisibility(open ? View.VISIBLE : View.GONE);
+            toggle.setText((open ? "▾ " : "▸ ") + label);
+        });
+        root.addView(box);
+        return box;
     }
 
     @Override
@@ -206,25 +225,20 @@ public class LauncherActivity extends Activity {
         return b;
     }
 
-    private void addSection(LinearLayout root, String label) {
-        TextView t = new TextView(this);
-        t.setText(label);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, (int) (getResources().getDisplayMetrics().density * 12), 0, 4);
-        root.addView(t);
-    }
-
     private void refresh() {
         File eboot = new File(ext, "game/PS3_GAME/USRDIR/EBOOT.elf");
         if (eboot.isFile()) {
-            status.setText("Игровые файлы на месте: game/PS3_GAME/USRDIR/EBOOT.elf");
+            status.setText("Игра установлена (files/game/PS3_GAME). Нажмите «ИГРАТЬ».");
             status.setTextColor(Color.parseColor("#FF7BD87B"));
             play.setEnabled(true);
+            installBtn.setText("Переустановить из ISO (заменит файлы игры)");
         } else {
-            status.setText("Нет игровых файлов. Выберите ISO игры выше — установка, извлечение\n"
-                    + "и расшифровка EBOOT.elf происходят сами (в files/game/PS3_GAME/).");
+            status.setText("Игра ещё не установлена. Нажмите кнопку ниже и выберите ISO —\n"
+                    + "установка, извлечение и расшифровка EBOOT.elf проходят сами,\n"
+                    + "вручную ничего копировать не нужно.");
             status.setTextColor(Color.parseColor("#FFD8A657"));
             play.setEnabled(false);
+            installBtn.setText("Установить игру из ISO");
         }
 
         for (int i = 0; i < opts.length; i++) opts[i].setChecked("1".equals(readIni(OPT_KEYS[i], OPT_DEFAULTS[i])));
