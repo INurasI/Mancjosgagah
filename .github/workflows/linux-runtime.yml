@@ -58,11 +58,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: pytest (механика оверлеев)
-        run: |
-          python -m pip install pytest
-          python3 -m pytest -q
-
       - name: Оверлеи применяются fail-closed (SHA base -> patched)
         run: |
           python3 tools/hle_overlays.py "$PWD/deps/ps3recomp-runtime" --target android-runtime
@@ -71,6 +66,13 @@ jobs:
           grep -q "s_swap_rot" deps/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc
           grep -q "PS3RECOMP_VK_ROT" deps/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc
           grep -q "s_vk.sc_rot" deps/ps3recomp-runtime/libs/video/rsx_vulkan_backend.c
+
+      # Явный файл, а не вся директория: fork чекаутится внутрь deps/, и
+      # сбор по корню подхватил бы его дерево.
+      - name: pytest (механика оверлеев)
+        run: |
+          python -m pip install pytest
+          python3 -m pytest -q tools/test_tools.py
 
       - name: Зависимости (SDL3, glslang, lavapipe, validation)
         run: |
