@@ -1790,6 +1790,54 @@ RUNTIME_FILE_OVERLAYS = tuple(
     if overlay.path in RUNTIME_SDK_SHA256
 )
 
+# The fork replaced the pin's cellOvis (an invented API: Init/Term/Create/
+# Destroy/Invalidate over a fake handle) with the real libovis one -- and the
+# certified Stage 2 table registers the firmware-shaped imports the pin's
+# stub answered. The compat pair below appends that exact stub surface beside
+# the real API (verified against the fork's headers: gcc -fsyntax-only clean;
+# the HLE dispatcher passes pointer arguments through as raw guest EAs, so
+# the pin's (u32)(uintptr_t) handle write lands on the same guest word).
+RUNTIME_COMPAT_FILE_OVERLAYS = (
+    FileOverlay(
+        path="libs/misc/cellOvis.h",
+        base_sha256="70c38cf689d3aa621dfc9e8c93e0159a383a176d5584101769f26b45d6857bb7",
+        patched_sha256="690d802ca9d83e9626597b31d1b6db339670f6eec5e251fd62abbd4e00b80d29",
+        replacements=(
+            (
+"""/* Functions -- the real libovis signatures. Note GetOverlayTableSize RETURNS
+""",
+"""/* The title's HLE table (the Stage 2 artifact) registers the firmware-shaped
+ * overlay surface below: CellOvisHandle and the init/create/destroy calls it
+ * imports. This build keeps the real libovis API above and answers those
+ * calls exactly as the certified pin's stub did (cellOvis.c, tail). */
+typedef u32 CellOvisHandle;
+
+#define CELL_OVIS_ERROR_NOT_INITIALIZED     0x80410701
+#define CELL_OVIS_ERROR_ALREADY_INITIALIZED 0x80410702
+#define CELL_OVIS_ERROR_INVALID_ARGUMENT    0x80410703
+
+/* Functions -- the real libovis signatures. Note GetOverlayTableSize RETURNS
+""",
+            ),
+        ),
+    ),
+    FileOverlay(
+        path="libs/misc/cellOvis.c",
+        base_sha256="ffe8a43e3ad10c446332c2d487b86a7b750ad2ba51e7c25997bf4e99dc3099c9",
+        patched_sha256="732bb26fedc686bd526fb3185d821361db2abca7911d317da3ce436149b6907c",
+        replacements=(
+            (
+"""void cellOvisInvalidateOverlappedSegments(u32 r, u32 num)
+{
+    (void)r; (void)num;
+}
+""",
+"void cellOvisInvalidateOverlappedSegments(u32 r, u32 num)\n{\n    (void)r; (void)num;\n}\n\n/* ---------------------------------------------------------------------------\n * The firmware-shaped calls the title's HLE table registers: the certified\n * pin's stub surface, answered exactly as it answered them. The fork\n * replaced the pin's invented API with the real libovis one above (the\n * firmware has no init and GetOverlayTableSize RETURNS the size), but the\n * generated ppu_hle_nids.cpp still registers the firmware-shaped imports,\n * so they are defined here beside the real ones. The HLE dispatcher hands\n * pointer arguments through as the raw guest EAs, so the pin's\n * (u32)(uintptr_t) handle write lands on the same guest word here.\n * -------------------------------------------------------------------------*/\n#include \"../../runtime/ppu/ppu_memory.h\"   /* vm_write32: guest EA -> host */\n\nstatic int s_ovis_initialized = 0;\nstatic u32 s_ovis_next_handle = 1;\n\ns32 cellOvisInit(void)\n{\n    printf(\"[cellOvis] Init()\\n\");\n    if (s_ovis_initialized)\n        return (s32)CELL_OVIS_ERROR_ALREADY_INITIALIZED;\n    s_ovis_initialized = 1;\n    s_ovis_next_handle = 1;\n    return CELL_OK;\n}\n\ns32 cellOvisTerm(void)\n{\n    printf(\"[cellOvis] Term()\\n\");\n    s_ovis_initialized = 0;\n    return CELL_OK;\n}\n\ns32 cellOvisCreateOverlay(const void* table, u32 tableSize, CellOvisHandle* handle)\n{\n    (void)table; (void)tableSize;\n    if (!s_ovis_initialized) return (s32)CELL_OVIS_ERROR_NOT_INITIALIZED;\n    if (!handle) return (s32)CELL_OVIS_ERROR_INVALID_ARGUMENT;\n    vm_write32((u32)(uintptr_t)handle, s_ovis_next_handle++);\n    return CELL_OK;\n}\n\ns32 cellOvisDestroyOverlay(CellOvisHandle handle)\n{\n    (void)handle;\n    if (!s_ovis_initialized) return (s32)CELL_OVIS_ERROR_NOT_INITIALIZED;\n    return CELL_OK;\n}\n\ns32 cellOvisInvalidateOverlay(CellOvisHandle handle)\n{\n    (void)handle;\n    if (!s_ovis_initialized) return (s32)CELL_OVIS_ERROR_NOT_INITIALIZED;\n    return CELL_OK;\n}\n",
+            ),
+        ),
+    ),
+)
+
 
 
 def _sha256(data: bytes) -> str:
@@ -2203,6 +2251,7 @@ def apply_runtime_sdk_overlays(ps3recomp_root: Path) -> None:
     root = Path(ps3recomp_root).resolve()
     _apply_file_overlays(root, SDK_ANDROID_FILE_OVERLAYS)
     _apply_file_overlays(root, RUNTIME_FILE_OVERLAYS)
+    _apply_file_overlays(root, RUNTIME_COMPAT_FILE_OVERLAYS)
 
 
 def main() -> int:
@@ -2224,13 +2273,14 @@ def main() -> int:
             # re-check of every post-patch state.
             apply_runtime_sdk_overlays(args.ps3recomp)
             root = Path(args.ps3recomp).resolve()
-            for overlay in RUNTIME_FILE_OVERLAYS:
+            for overlay in (*RUNTIME_FILE_OVERLAYS, *RUNTIME_COMPAT_FILE_OVERLAYS):
                 if _sha256((root / overlay.path).read_bytes()) != overlay.patched_sha256:
                     raise HleOverlayError(
                         "the runtime SDK overlay is not at its verified "
                         f"post-patch state ({overlay.path})")
             print("Verified runtime SDK overlays: "
-                  + ", ".join(o.path for o in RUNTIME_FILE_OVERLAYS))
+                  + ", ".join(o.path for o in (*RUNTIME_FILE_OVERLAYS,
+                                               *RUNTIME_COMPAT_FILE_OVERLAYS)))
             return 0
         nids = apply_verified_hle_overlays(args.ps3recomp)
         verify_hle_overlay_runtime(args.ps3recomp)
