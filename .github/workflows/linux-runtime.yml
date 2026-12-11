@@ -118,13 +118,27 @@ jobs:
           cmake --build build --target test_vulkan_direct_present
           printf 'khronos_validation.validate_core = true\nkhronos_validation.validate_sync = true\n' > vk_layer_settings.txt
           export VK_LAYER_SETTINGS_PATH=$PWD/vk_layer_settings.txt
-          VK_DRAW_BATCH=1 PS3RECOMP_VK_DIRECT_PRESENT=1 ./build/test_vulkan_direct_present \
-            "direct" "frame-direct.bin" | tee direct.log
-          VK_DRAW_BATCH=0 PS3RECOMP_VK_DIRECT_PRESENT=0 ./build/test_vulkan_direct_present \
-            "readback" "frame-readback.bin" | tee readback.log
-          ! grep -qE "VUID|SYNC-HAZARD" direct.log readback.log
-          ! grep -q "SKIP" direct.log readback.log
-          cmp frame-direct.bin frame-readback.bin
+          # Матрица форка (linux-vulkan.yml): каждый режим должен пройти сам,
+          # не дать VUID/SYNC-HAZARD и не "SKIP-нуться", а кадры прямого,
+          # потокового и read-back present должны совпасть байт в байт.
+          fail=0
+          for batch in 0 1; do
+            for mode in 0 1 thread; do
+              rc=0
+              direct=0; thread=0
+              [ "$mode" = 1 ] && direct=1
+              [ "$mode" = thread ] && thread=1
+              VK_DRAW_BATCH=$batch PS3RECOMP_VK_DIRECT_PRESENT=$direct PS3RECOMP_RSX_PRESENT_THREAD=$thread \
+                ./build/test_vulkan_direct_present "batch$batch" "frame-$batch-$mode.bin" > run.log 2>&1 || rc=$?
+              echo "::group::batch=$batch mode=$mode -> exit $rc"; cat run.log; echo "::endgroup::"
+              [ "$rc" -eq 0 ] || { echo "::error::batch=$batch mode=$mode: exit $rc"; fail=1; }
+              grep -qE "VUID|SYNC-HAZARD" run.log && { grep -E "VUID|SYNC-HAZARD" run.log | head -4 | while IFS= read -r l; do echo "::error::$l"; done; fail=1; }
+              grep -q "SKIP" run.log && { grep "SKIP" run.log | head -2 | while IFS= read -r l; do echo "::error::$l"; done; fail=1; }
+            done
+            cmp "frame-$batch-0.bin" "frame-$batch-1.bin" || { echo "::error::batch=$batch: direct and read-back frames differ"; fail=1; }
+            cmp "frame-$batch-0.bin" "frame-$batch-thread.bin" || { echo "::error::batch=$batch: threaded and read-back frames differ"; fail=1; }
+          done
+          exit $fail
 
       - name: Present-rate отчёт движка (PS3RECOMP_VK_FPS)
         working-directory: deps/ps3recomp-runtime

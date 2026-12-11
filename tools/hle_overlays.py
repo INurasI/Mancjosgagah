@@ -1853,7 +1853,7 @@ typedef u32 CellOvisHandle;
 VK_ROTATION_FILE_OVERLAY = FileOverlay(
     path="libs/video/rsx_vulkan_backend.c",
     base_sha256="eafe295943bcd21f4ee00f4159edac84d1f3b727816d1e17452909e3f8bb8223",
-    patched_sha256="0ad6dac35399c311a69e0ef6599f42833078706c0fbde47799451f3cb317231a",
+    patched_sha256="e9e8a2f4b54b55479a0e6bde51316b7761ac28d83003dc4a5c7df1570d5025ec",
     compile=False,   # needs <vulkan/vulkan.h>: no toolchain-free runner has it; the NDK build is the compile gate
     replacements=(
         (
@@ -1955,7 +1955,8 @@ static vk_rect vk_window_fit(void)
          * rectangle: swapping the blit's axes turns the content 90 degrees
          * and running one dst axis against the src direction flips it. */
         const u32 bw = s_vk.sc_extent.width, bh = s_vk.sc_extent.height;
-        const u32 uw = s_vk.sc_rot == 180 ? bw : bh, uh = s_vk.sc_rot == 180 ? bh : bw;
+        const u32 uw = (s_vk.sc_rot == 90 || s_vk.sc_rot == 270) ? bh : bw;
+        const u32 uh = (s_vk.sc_rot == 90 || s_vk.sc_rot == 270) ? bw : bh;
         const vk_rect fit = vk_window_fit_in(uw, uh);
         if (fit.w != uw || fit.h != uh) {
             /* The bars. The clear and the blit write disjoint pixels, so they need no barrier between them. */
@@ -2030,7 +2031,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ROTATION_FILE_
 VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
     path="libs/video/rsx_vulkan_encode.inc",
     base_sha256="e8182f4fea7aac7373f7fe04c3d9f874aab73655f6563e708565efa2a763e8f2",
-    patched_sha256="6249f8b0efa2203c5957d440a18f37df8ec9a96d0724e6f95b6df5cefe51579b",
+    patched_sha256="6bf5275af7dfda25e66caecd118e5b44605ab496b544da4711d521c5e5e6bfe0",
     compile=False,   # included by rsx_vulkan_engine.c (SDL3 + Vulkan headers); the NDK/host build is the compile gate
     replacements=(
         (
@@ -2081,7 +2082,8 @@ VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
                  * turn -- and the blit's destination rectangle below maps that
                  * placement into buffer coordinates with the rotation in it. */
                 const u32 bw = s_swap_ext.width, bh = s_swap_ext.height;
-                const u32 uw = s_swap_rot == 180 ? bw : bh, uh = s_swap_rot == 180 ? bh : bw;
+                const u32 uw = (s_swap_rot == 90 || s_swap_rot == 270) ? bh : bw;
+                const u32 uh = (s_swap_rot == 90 || s_swap_rot == 270) ? bw : bh;
                 float lvp[4]; int lrect[4];
                 const int part = rsx_present_layout(src->w, src->h, uw, uh, lvp, lrect);
 """,
