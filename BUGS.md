@@ -22,7 +22,18 @@
   (2) дефолт RSX_SCALE=0.75 (рендер 960×540, present апскейлит) и RSX_ANISO=2 (движковый дефолт 16×!)
   на Android, оба перекрываются из iceage3.ini/лаунчера; (3) direct present у нас УЖЕ активен
   (eng_present блитит прямо в swapchain — readback-пути в нашей сборке нет).
-- **Раунд 4 (beta-00ecb7f627) добавил:** `RSX_HITCH_LOG=34` по умолчанию — per-frame breakdown
+### B-008. RESOLVED (2026-12-11): краш при запуске beta-00ecb7f627 — вызов до загрузки Vulkan-функций
+- **Факт (device):** «Краш бірден» — мгновенный краш нового APK. Лог обрывается между
+  «no BC texture compression» и «shared memory» (т.е. внутри eng_init_device).
+- **Корневая причина:** в PSOCACHE-оверлее `eng_pso_cache_init()` был вставлен сразу после
+  `vkCreateDevice`, а указатели функций устройства (`vkCreatePipelineCache`, …) загружаются
+  ПОЗЖЕ — макросом `VK_DEVICE_FNS(VK_LOAD_D)` через `vkGetDeviceProcAddr`. Вызов через NULL-указатель
+  → SEGV. Локальная host-компиляция не могла это поймать (это runtime-порядок, не синтаксис).
+- **Фикс:** вызов перенесён после `VK_DEVICE_FNS(VK_LOAD_D)`/`eng_stats_install()` (encode.inc:2325,
+  после загрузки функций); оверлей пересчитан (sha 947916cc), apply fail-closed сверён с ручным
+  патчем, host-компиляция с CI-дефайнами чистая.
+
+### B-007 (продолжение). Раунд 4 (beta-00ecb7f627) добавил: `RSX_HITCH_LOG=34` по умолчанию — per-frame breakdown
   форка (walker GPU wait, текстуры create/decode/stage, vertex-конверсии, pipes/pipe_ms,
   draws/draw_ms, pipeline states; Vulkan-путь заполняет gpu_wait) попадает в device-лог — следующий
   раунд назовёт боттлнек вместо догадки.

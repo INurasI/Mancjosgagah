@@ -2034,7 +2034,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ROTATION_FILE_
 VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
     path="libs/video/rsx_vulkan_encode.inc",
     base_sha256="e8182f4fea7aac7373f7fe04c3d9f874aab73655f6563e708565efa2a763e8f2",
-    patched_sha256="ee34ebaff5b1b6f3a3e25846e5d49ea215f0d589c39b5fdb2cadb0f6a1d15b2e",
+    patched_sha256="947916cc07b1072958d09435556b3e93964f3e341f0487a8a4e36b8044db072d",
     compile=False,   # included by rsx_vulkan_engine.c (SDL3 + Vulkan headers); the NDK/host build is the compile gate
     replacements=(
         (
@@ -2132,8 +2132,18 @@ static int eng_swapchain_create(void);
 static void eng_dump_frame(u32 surface);""",
         ),
         (
-         """    VKCHECK(vkCreateDevice(s_phys, &dci, NULL, &s_dev), "vkCreateDevice");""",
-         """    VKCHECK(vkCreateDevice(s_phys, &dci, NULL, &s_dev), "vkCreateDevice");
+         """#define VK_LOAD_D(n) n = (PFN_##n)vkGetDeviceProcAddr(s_dev, #n);
+    VK_DEVICE_FNS(VK_LOAD_D)
+#undef VK_LOAD_D
+    eng_stats_install();""",
+         """#define VK_LOAD_D(n) n = (PFN_##n)vkGetDeviceProcAddr(s_dev, #n);
+    VK_DEVICE_FNS(VK_LOAD_D)
+#undef VK_LOAD_D
+    eng_stats_install();
+    /* The pipeline cache needs the loaded device functions, so it comes
+     * here -- after VK_DEVICE_FNS(VK_LOAD_D) -- not right after
+     * vkCreateDevice, where an earlier version of this overlay crashed
+     * calling vkCreatePipelineCache through a NULL pointer. */
     eng_pso_cache_init();""",
         ),
         (
