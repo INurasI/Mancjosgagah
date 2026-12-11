@@ -342,7 +342,10 @@ jobs:
           GV=$(gcc -dumpversion)
           ZLIB_BUILT=1
           for f in adler32 compress crc32 deflate gzclose gzlib gzread gzwrite infback inffast inflate inftrees trees uncompr zutil; do
-            if ! ERR=$(gcc -O2 -w -fPIC -I"$ZSRC" -c "$ZSRC/$f.c" -o "$RUNNER_TEMP/z_$f.o" 2>&1); then
+            # HAVE_UNISTD_H/HAVE_SYS_STAT_H are what zlib's configure sets;
+            # without them gzlib.c's lseek() is implicit, and gcc >= 14
+            # (C23 defaults) treats that as an error.
+            if ! ERR=$(gcc -O2 -w -fPIC -DHAVE_UNISTD_H -DHAVE_SYS_STAT_H -I"$ZSRC" -c "$ZSRC/$f.c" -o "$RUNNER_TEMP/z_$f.o" 2>&1); then
               echo "::error title=ia3tool-gcc::gcc $GV: $f.c failed: ${ERR//$'\n'/ | }"
               echo "::error title=ia3tool-gcc-fallback::pinned zlib build failed, falling back to the runner's system zlib"
               ZLIB_BUILT=0
