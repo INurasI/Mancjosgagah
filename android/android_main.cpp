@@ -286,7 +286,7 @@ extern "C" int SDL_main(int argc, char** argv)
     // submit, fence wait/join, the encoder thread, GPU timestamps, and the
     // counted Vulkan calls. Costs one atomic add per Vulkan call; the next
     // device log names where the frame actually goes. RSX_VK_STATS=0 off.
-    def("RSX_VK_STATS", "60");
+    def("RSX_VK_STATS", "60");   // "[vk-stats] a frame: ..." in last_run_err.txt
     // Landscape only.
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 
