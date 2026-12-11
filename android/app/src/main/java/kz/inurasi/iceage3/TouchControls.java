@@ -1,6 +1,8 @@
 package kz.inurasi.iceage3;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
@@ -89,6 +91,19 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private final File layoutFile, iniFile;
     private final RectF[] tool = new RectF[5];   // edit toolbar: scale +/-, opacity +/-, save
     private final String[] toolLabels = { "SIZE+", "SIZE-", "OP+", "OP-", "SAVE" };
+
+    // ---- In-game settings (the gear beside the FPS chip) ----
+    // The same rows the other recomp ports' overlays carry (demons souls:
+    // Resume / Controls / Edit Layout / Scale / Opacity / Res / FPS): the
+    // graphics resolution, the sound buffer, the controls themselves and a
+    // log share. Values persist to the same iceage3.ini the launcher and
+    // android_main.cpp read; rows that the engine re-reads only at boot say
+    // so on the row. */
+    private boolean panelOpen = false;
+    private final RectF gearR = new RectF();
+    private final RectF panelR = new RectF();
+    private final java.util.ArrayList<String> rowLabels = new java.util.ArrayList<>();
+    private final java.util.ArrayList<Runnable> rowActions = new java.util.ArrayList<>();
 
     public TouchControls(Context ctx) {
         super(ctx);
@@ -227,6 +242,145 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         invalidate();
     }
 
+    // ---- in-game settings: ini helpers, rows, drawing, input ----
+
+    /** A single KEY=VALUE from files/iceage3.ini (the launcher's file). */
+    private String iniValue(String key, String def) {
+        try (FileInputStream in = new FileInputStream(iniFile)) {
+            byte[] buf = new byte[16384];
+            int n = in.read(buf);
+            String s = new String(buf, 0, Math.max(0, n), StandardCharsets.UTF_8);
+            for (String line : s.split("\n")) {
+                int eq = line.indexOf('=');
+                if (eq <= 0) continue;
+                if (line.substring(0, eq).trim().equals(key)) {
+                    String v = line.substring(eq + 1).trim();
+                    return v.isEmpty() ? def : v;
+                }
+            }
+        } catch (Exception ignored) { }
+        return def;
+    }
+
+    /** KEY=VALUE into the same ini: replaced in place, appended when absent. */
+    private void iniWrite(String key, String value) {
+        try {
+            java.util.ArrayList<String> lines = new java.util.ArrayList<>();
+            boolean found = false;
+            if (iniFile.isFile()) {
+                try (java.io.BufferedReader r = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(new FileInputStream(iniFile), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = r.readLine()) != null) {
+                        int eq = line.indexOf('=');
+                        if (eq > 0 && line.substring(0, eq).trim().equals(key)) {
+                            lines.add(key + "=" + value);
+                            found = true;
+                        } else lines.add(line);
+                    }
+                }
+            }
+            if (!found) lines.add(key + "=" + value);
+            try (java.io.Writer w = new java.io.OutputStreamWriter(
+                    new FileOutputStream(iniFile), StandardCharsets.UTF_8)) {
+                for (String line : lines) w.write(line + "\n");
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private String graphicsName() {
+        float f;
+        try { f = Float.parseFloat(iniValue("RSX_SCALE", "0.75")); } catch (Exception e) { f = 0.75f; }
+        if (f <= 0.6f) return "480p";
+        if (f <= 1.1f) return "720p";
+        return "1080p";
+    }
+
+    private void rebuildRows() {
+        rowLabels.clear(); rowActions.clear();
+        rowLabels.add("Графика: " + graphicsName() + "  (480p → 720p → 1080p, со следующего запуска)");
+        rowActions.add(() -> {
+            String next = graphicsName().equals("480p") ? "1.0" : graphicsName().equals("720p") ? "1.5" : "0.5";
+            iniWrite("RSX_SCALE", next);
+            rebuildRows();
+        });
+        rowLabels.add("Звук: буфер " + iniValue("PS3_AUDIO_BUF_MS", "40") + " мс  (40 → 80 → 160, со следующего запуска)");
+        rowActions.add(() -> {
+            String cur = iniValue("PS3_AUDIO_BUF_MS", "40");
+            String next = cur.equals("40") ? "80" : cur.equals("80") ? "160" : "40";
+            iniWrite("PS3_AUDIO_BUF_MS", next);
+            rebuildRows();
+        });
+        rowLabels.add("Управление: настроить раскладку");
+        rowActions.add(() -> { panelOpen = false; editMode = true; invalidate(); });
+        rowLabels.add("Прозрачность кнопок: " + opacity + "%  (30 → 50 → 70 → 100)");
+        rowActions.add(() -> {
+            opacity = opacity >= 100 ? 30 : opacity >= 70 ? 100 : opacity >= 50 ? 70 : 50;
+            iniWrite("IA3_TOUCH_OPACITY", String.valueOf(opacity));
+            rebuildRows();
+        });
+        rowLabels.add("Журнал: отправить последнему запуску лог");
+        rowActions.add(this::sendLog);
+        rowLabels.add("Выход: применить настройки при новом запуске");
+        rowActions.add(() -> {
+            panelOpen = false;
+            ((Activity) getContext()).finishAndRemoveTask();
+            android.os.Process.killProcess(android.os.Process.myPid());
+        });
+        rowLabels.add("Закрыть");
+        rowActions.add(() -> { panelOpen = false; invalidate(); });
+    }
+
+    /** The log tail as a share intent (a FileProvider would need a manifest
+     * entry; the tail as text carries everything a report needs). */
+    private void sendLog() {
+        StringBuilder b = new StringBuilder();
+        for (String name : new String[] {"logs/last_run_err.txt", "logs/last_run_out.txt"}) {
+            File f = new File(iniFile.getParentFile(), name);
+            try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(f, "r")) {
+                long len = r.length();
+                r.seek(Math.max(0, len - 12000));
+                byte[] buf = new byte[12000];
+                int n = r.read(buf);
+                b.append("=== ").append(name).append(" ===\n")
+                 .append(new String(buf, 0, Math.max(0, n), StandardCharsets.UTF_8)).append("\n");
+            } catch (Exception ignored) { }
+        }
+        panelOpen = false;
+        invalidate();
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_SUBJECT, "Ice Age 3 recomp log");
+        i.putExtra(Intent.EXTRA_TEXT, b.toString());
+        getContext().startActivity(Intent.createChooser(i, "Отправить лог"));
+    }
+
+    private void drawPanel(Canvas c) {
+        float w = getWidth(), h = getHeight();
+        fill.setColor(alpha(0xB0141A22));
+        line.setColor(alpha(0x80FFFFFF));
+        float rowH = 0.62f * u, pw = w * 0.92f;
+        float ph = rowH * rowLabels.size() + 0.3f * u;
+        panelR.set((w - pw) / 2f, (h - ph) / 2f, (w + pw) / 2f, (h + ph) / 2f);
+        float rad = 0.25f * u;
+        c.drawRoundRect(panelR, rad, rad, fill);
+        c.drawRoundRect(panelR, rad, rad, line);
+        final float baseText = text.getTextSize();
+        text.setTextSize(0.34f * u);
+        for (int i = 0; i < rowLabels.size(); i++) {
+            float y = panelR.top + 0.15f * u + rowH * (i + 1);
+            if (i > 0) {
+                line.setColor(alpha(0x30FFFFFF));
+                c.drawLine(panelR.left + 0.2f * u, y - rowH / 2f, panelR.right - 0.2f * u, y - rowH / 2f, line);
+            }
+            text.setColor(0xFFE8EDF4);
+            text.setAlpha(255);
+            c.drawText(rowLabels.get(i), panelR.centerX(),
+                    y - (text.descent() + text.ascent()) / 2f, text);
+        }
+        text.setTextSize(baseText);
+    }
+
     private void place(int mask, float cx, float cy, float w, float h) {
         for (Btn b : btns) if (b.mask == mask) {
             b.fx = cx / Math.max(1f, getWidth()); b.fy = cy / Math.max(1f, getHeight());
@@ -263,6 +417,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         rs.fx = rs.homeX / w; rs.fy = rs.homeY / h;
         loadLayout();                                              // saved layout over the defaults
         applyLayout(w, h);
+        gearR.set(w - 1.05f * u, 0.25f * u, w - 0.25f * u, 1.05f * u);   // the settings gear, top right
         text.setTextSize(0.38f * u);
         line.setStrokeWidth(Math.max(2f, 0.04f * u));
         toolText.setTextSize(0.3f * u);
@@ -329,6 +484,23 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             case MotionEvent.ACTION_POINTER_DOWN: {
                 int id = e.getPointerId(idx);
                 float x = e.getX(idx), y = e.getY(idx);
+                if (panelOpen) {          // the settings panel eats its taps
+                    float rowH = 0.62f * u;
+                    int row = (int) ((y - (panelR.top + 0.15f * u)) / rowH);
+                    if (x >= panelR.left && x <= panelR.right
+                            && row >= 0 && row < rowActions.size() && y >= panelR.top) {
+                        rowActions.get(row).run();
+                    } else if (!panelR.contains(x, y)) {
+                        panelOpen = false;
+                    }
+                    invalidate();
+                    break;
+                }
+                if (gearR.contains(x, y)) {
+                    if (!panelOpen) { rebuildRows(); panelOpen = true; }
+                    invalidate();
+                    break;
+                }
                 if (editMode) {
                     int t = toolHit(x, y);
                     if (t >= 0) { toolAction(t); break; }
@@ -483,6 +655,19 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             c.drawText(s, chip.centerX(), chip.centerY() - (text.descent() + text.ascent()) / 2, text);
             text.setAlpha(255);
         }
+        /* The settings gear (top right, mirrored on the FPS chip's left
+         * corner styling); the panel draws over everything when open. */
+        fill.setColor(alpha(0x99141A22));
+        line.setColor(alpha(0x5AFFFFFF));
+        c.drawOval(gearR, fill);
+        c.drawOval(gearR, line);
+        text.setColor(0xFFE8EDF4);
+        text.setAlpha(200 * opacity / 100);
+        String g = panelOpen ? "X" : (text.hasGlyph("\u2699") ? "\u2699" : "?");
+        c.drawText(g, gearR.centerX(), gearR.centerY() - (text.descent() + text.ascent()) / 2, text);
+        text.setColor(0xFFFFFFFF);
+        text.setAlpha(255);
+        if (panelOpen) { drawPanel(c); return; }
         for (Btn b : btns) {
             boolean on = b.pointer >= 0;
             /* Two-layer control: a dark slate base under a light ring, so a

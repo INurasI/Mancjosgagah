@@ -282,6 +282,11 @@ extern "C" int SDL_main(int argc, char** argv)
     // their milliseconds, pipeline states. The device log then names the
     // bottleneck instead of a guess. RSX_HITCH_LOG=0 turns the lines off.
     def("RSX_HITCH_LOG", "34");
+    // Round-5 diagnosis: the engine's own per-60-frame split -- encode,
+    // submit, fence wait/join, the encoder thread, GPU timestamps, and the
+    // counted Vulkan calls. Costs one atomic add per Vulkan call; the next
+    // device log names where the frame actually goes. RSX_VK_STATS=0 off.
+    def("RSX_VK_STATS", "60");
     // Landscape only.
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 
@@ -299,5 +304,11 @@ extern "C" int SDL_main(int argc, char** argv)
     rss_kb(&hwm, &rss);
     fprintf(stderr, "[mem] at exit: VmHWM %ld MB, VmRSS %ld MB\n", hwm / 1024, rss / 1024);
     LOGI("game exited with %d (VmHWM %ld MB)", rc, hwm / 1024);
-    return rc;
+    /* The game is done; the runtime's detached helpers (the stdio flusher,
+     * the rss reporter) keep running, and the static teardown then destroys
+     * mutexes they still lock -- Android's FORTIFY aborts on that ("pthread_
+     * mutex_lock called on a destroyed mutex", round-5 log) after the game
+     * already finished. Flush the logs and leave without the destructors. */
+    fflush(nullptr);
+    _exit(rc);
 }

@@ -2034,7 +2034,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ROTATION_FILE_
 VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
     path="libs/video/rsx_vulkan_encode.inc",
     base_sha256="e8182f4fea7aac7373f7fe04c3d9f874aab73655f6563e708565efa2a763e8f2",
-    patched_sha256="947916cc07b1072958d09435556b3e93964f3e341f0487a8a4e36b8044db072d",
+    patched_sha256="4fde2a3e71baf2eddb5afabb2a9645b1f9024ecf6a8c80be859231931eeef7b1",
     compile=False,   # included by rsx_vulkan_engine.c (SDL3 + Vulkan headers); the NDK/host build is the compile gate
     replacements=(
         (
@@ -2084,6 +2084,19 @@ VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
                  * canvas -- the buffer's width and height swapped for a 90/270
                  * turn -- and the blit's destination rectangle below maps that
                  * placement into buffer coordinates with the rotation in it. */
+                /* The driver cache file: written while the game runs, not
+                 * only at shutdown -- a phone user swipes the app away and
+                 * the shutdown path never comes. Every 10 s when new
+                 * pipelines appeared; the create and the save share the
+                 * cache lock. */
+                { static double s_pso_last_save = 0.0;
+                  if (s_pso_cache && s_pso_new > 0) {
+                      const double now_ms = eng_now_ms();
+                      if (now_ms - s_pso_last_save > 10000.0) {
+                          s_pso_last_save = now_ms;
+                          eng_pso_cache_save(1);
+                      }
+                  } }
                 const u32 bw = s_swap_ext.width, bh = s_swap_ext.height;
                 const u32 uw = (s_swap_rot == 90 || s_swap_rot == 270) ? bh : bw;
                 const u32 uh = (s_swap_rot == 90 || s_swap_rot == 270) ? bw : bh;
