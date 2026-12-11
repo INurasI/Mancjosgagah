@@ -2015,10 +2015,22 @@ static vk_rect vk_window_fit(void)
 )
 
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ROTATION_FILE_OVERLAY)
+# ---------------------------------------------------------------------------
+# Android pre-rotation of the ENGINE's Vulkan present (the active Android
+# path: PS3RECOMP_VULKAN_ENGINE_SDL -> rsx_vulkan_engine.c, which includes
+# this file). An Android landscape window reports currentTransform
+# ROTATE_90/270; drawing upright into the buffer shows the game sideways
+# (verified on TECNO Spark Go 1, Mali-G57). The overlay decides the
+# pre-rotation at swap-chain creation, lays the present out on the upright
+# canvas and encodes the turn into the blit's destination rectangle,
+# falling back to IDENTITY when a driver reports a landscape extent it
+# cannot pre-rotate into. PS3RECOMP_VK_ROT=90|270|180 overrides.
+# ---------------------------------------------------------------------------
+
 VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
     path="libs/video/rsx_vulkan_encode.inc",
     base_sha256="e8182f4fea7aac7373f7fe04c3d9f874aab73655f6563e708565efa2a763e8f2",
-    patched_sha256="bb3c2514fdbb876bee5a8e541162831b87d136056a5ad3c5a33afe68abe28c32",
+    patched_sha256="6249f8b0efa2203c5957d440a18f37df8ec9a96d0724e6f95b6df5cefe51579b",
     compile=False,   # included by rsx_vulkan_engine.c (SDL3 + Vulkan headers); the NDK/host build is the compile gate
     replacements=(
         (
@@ -2103,15 +2115,16 @@ VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
 """,
         ),
         (
-         """static int eng_swapchain_create(void)
-{""",
+         """static int eng_swapchain_create(void);
+static void eng_dump_frame(u32 surface);""",
          """/* The pre-rotation the current swap chain was created with (0 = none): the
  * present lays the frame on the upright canvas and encodes the turn into the
- * blit's destination rectangle (see eng_swapchain_create). */
+ * blit's destination rectangle (see eng_swapchain_create). This stands beside
+ * the forward declaration, ABOVE eng_submit's use -- the definition of
+ * eng_swapchain_create comes only after it. */
 static int s_swap_rot;
-
-static int eng_swapchain_create(void)
-{""",
+static int eng_swapchain_create(void);
+static void eng_dump_frame(u32 surface);""",
         ),
     ),
 )
