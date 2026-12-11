@@ -3,7 +3,9 @@ package kz.inurasi.iceage3;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.hardware.input.InputManager;
 import android.os.Handler;
 import android.os.Looper;
@@ -68,6 +70,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG),
             text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint toolFill = new Paint(Paint.ANTI_ALIAS_FLAG), toolText = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF chip = new RectF();          // the FPS readout pill
+    private final Rect chipText = new Rect();        // measure for the pill's width
+    private final RectF glow = new RectF();          // the pressed inner ring
     private float u = 100;        // a tenth of the height, in pixels
     private float stickR = 120;
     private int sentButtons = 0, sentSticks = 0x80808080;
@@ -105,7 +110,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         btns.add(new Btn(START, "START", false, "start"));
         btns.add(new Btn(R3, "R3", true, "r3"));
         line.setStyle(Paint.Style.STROKE);
+        line.setStrokeWidth(getResources().getDisplayMetrics().density * 2.2f);
         text.setTextAlign(Paint.Align.CENTER);
+        text.setTypeface(Typeface.DEFAULT_BOLD);
         text.setColor(0xFFFFFFFF);
         toolFill.setStyle(Paint.Style.STROKE);
         toolText.setTextAlign(Paint.Align.CENTER);
@@ -446,22 +453,55 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         return (a << 24) | (argb & 0xFFFFFF);
     }
 
+    /* The DualShock glyph colours (CROSS blue, CIRCLE red, SQUARE pink,
+     * TRIANGLE teal): a touch overlay reads instantly when the face buttons
+     * match what the game's prompts show. Everything else stays neutral. */
+    private int glyphColor(Btn b) {
+        switch (b.mask) {
+            case CROSS:    return 0xFF53B4F0;
+            case CIRCLE:   return 0xFFF05A5A;
+            case SQUARE:   return 0xFFF06AB4;
+            case TRIANGLE: return 0xFF4AE0C0;
+            default:       return 0xFFFFFFFF;
+        }
+    }
+
     @Override
     protected void onDraw(Canvas c) {
         if (showFps && fpsNativeUp) {
             String s = fps >= 0 ? "FPS " + fps : "FPS …";
-            text.setAlpha(200 * opacity / 100);
-            c.drawText(s, 0.55f * u, 0.55f * u, text);
+            text.getTextBounds(s, 0, s.length(), chipText);
+            float tw = chipText.width(), pad = 0.14f * u;
+            chip.set(0.12f * u, 0.12f * u, 0.12f * u + tw + 2 * pad,
+                     0.12f * u + text.getTextSize() + 1.6f * pad);
+            fill.setColor(alpha(0x99000000));
+            float rr = chip.height() / 2f;
+            c.drawRoundRect(chip, rr, rr, fill);
+            line.setColor(alpha(0x40FFFFFF));
+            c.drawRoundRect(chip, rr, rr, line);
+            text.setAlpha(210 * opacity / 100);
+            c.drawText(s, chip.centerX(), chip.centerY() - (text.descent() + text.ascent()) / 2, text);
             text.setAlpha(255);
         }
         for (Btn b : btns) {
             boolean on = b.pointer >= 0;
-            fill.setColor(alpha(on ? 0x80FFFFFF : 0x28FFFFFF));
-            line.setColor(alpha(on ? 0xC0FFFFFF : 0x60FFFFFF));
+            /* Two-layer control: a dark slate base under a light ring, so a
+             * button reads against any scene; pressed lights the whole one. */
+            fill.setColor(alpha(on ? 0x50FFFFFF : 0x99141A22));
+            line.setColor(alpha(on ? 0xF0FFFFFF : 0x5AFFFFFF));
+            float rad = b.round ? Math.min(b.r.width(), b.r.height()) / 2f : 0.3f * Math.min(b.r.width(), b.r.height());
             if (b.round) { c.drawOval(b.r, fill); c.drawOval(b.r, line); }
-            else { float rr = 0.2f * u; c.drawRoundRect(b.r, rr, rr, fill); c.drawRoundRect(b.r, rr, rr, line); }
-            text.setAlpha(on ? 255 : 170 * opacity / 100);
+            else { c.drawRoundRect(b.r, rad, rad, fill); c.drawRoundRect(b.r, rad, rad, line); }
+            if (on) {   // pressed glow: a second, inner ring
+                glow.set(b.r.left + line.getStrokeWidth() * 1.6f, b.r.top + line.getStrokeWidth() * 1.6f,
+                         b.r.right - line.getStrokeWidth() * 1.6f, b.r.bottom - line.getStrokeWidth() * 1.6f);
+                line.setColor(alpha(0x60FFFFFF));
+                if (b.round) c.drawOval(glow, line); else c.drawRoundRect(glow, rad, rad, line);
+            }
+            text.setColor(on ? 0xFFFFFFFF : glyphColor(b));
+            text.setAlpha(on ? 255 : 200 * opacity / 100);
             c.drawText(b.label, b.r.centerX(), b.r.centerY() - (text.descent() + text.ascent()) / 2, text);
+            text.setColor(0xFFFFFFFF);
             if (editMode && btns.indexOf(b) == selected)
                 c.drawOval(b.r, line);   // the selection outline
         }
@@ -469,8 +509,12 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         drawStick(c, rs);
         if (editMode) {
             for (int i = 0; i < tool.length; i++) {
-                toolFill.setColor(alpha(0x80000000));
-                c.drawRoundRect(tool[i], 0.2f * u, 0.2f * u, toolFill);
+                toolFill.setColor(alpha(0xB0141A22));
+                c.drawRoundRect(tool[i], 0.3f * u, 0.3f * u, toolFill);
+                toolFill.setStyle(Paint.Style.STROKE);
+                toolFill.setColor(alpha(0x5AFFFFFF));
+                c.drawRoundRect(tool[i], 0.3f * u, 0.3f * u, toolFill);
+                toolFill.setStyle(Paint.Style.FILL);
                 toolText.setAlpha(255);
                 c.drawText(toolLabels[i], tool[i].centerX(),
                         tool[i].centerY() - (toolText.descent() + toolText.ascent()) / 2, toolText);
@@ -481,13 +525,15 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private void drawStick(Canvas c, Stick s) {
         boolean on = s.pointer >= 0;
         float bx = on ? s.ox : s.homeX, by = on ? s.oy : s.homeY;
-        fill.setColor(alpha(on ? 0x30FFFFFF : 0x14FFFFFF));
-        line.setColor(alpha(on ? 0x90FFFFFF : 0x40FFFFFF));
+        fill.setColor(alpha(on ? 0x3DFFFFFF : 0x80141A22));
+        line.setColor(alpha(on ? 0xE6FFFFFF : 0x66FFFFFF));
         c.drawCircle(bx, by, stickR, fill);
         c.drawCircle(bx, by, stickR, line);
         float kx = bx + (s.ax - 128) / 127f * stickR, ky = by + (s.ay - 128) / 127f * stickR;
-        fill.setColor(alpha(on ? 0x90FFFFFF : 0x30FFFFFF));
+        fill.setColor(alpha(on ? 0xA8FFFFFF : 0x59FFFFFF));
+        line.setColor(alpha(on ? 0xFFFFFFFF : 0xB8FFFFFF));
         c.drawCircle(kx, ky, 0.45f * stickR, fill);
+        c.drawCircle(kx, ky, 0.45f * stickR, line);
     }
 
     // ---- hidden while a real controller is connected ----

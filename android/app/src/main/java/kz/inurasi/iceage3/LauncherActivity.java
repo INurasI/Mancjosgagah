@@ -3,6 +3,7 @@ package kz.inurasi.iceage3;
 import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -46,6 +47,57 @@ public class LauncherActivity extends Activity {
     private EditText rsScale, audioBuf;
     private Button layoutBtn;
 
+    // ---- The launcher's look: a dark game-style theme, rounded cards, one
+    // ---- accent action. All of it is drawn in code (no theme XML), so the
+    // ---- same file stays the single source of the UI. ----
+    private static final int COL_BG_TOP    = 0xFF101821;
+    private static final int COL_BG_BOT    = 0xFF1A2430;
+    private static final int COL_CARD      = 0xFF18202B;
+    private static final int COL_TEXT      = 0xFFE8EDF4;
+    private static final int COL_TEXT_DIM  = 0xFF9FB0C0;
+    private static final int COL_ACCENT    = 0xFF3D8BFF;
+    private static final int COL_RING      = 0x66FFFFFF;
+
+    private float dp(float v) { return getResources().getDisplayMetrics().density * v; }
+
+    private GradientDrawable pill(int fill, float radiusDp, float strokeDp, int strokeColor) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(dp(radiusDp));
+        if (strokeDp > 0) g.setStroke((int) dp(strokeDp), strokeColor);
+        return g;
+    }
+
+    private void stylePrimary(Button b) {
+        b.setTextColor(0xFFFFFFFF);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setAllCaps(false);
+        b.setBackground(pill(COL_ACCENT, 26, 0, 0));
+        int v = (int) dp(14);
+        b.setPadding(0, v, 0, v);
+    }
+
+    private void styleGhost(Button b) {
+        b.setTextColor(COL_TEXT);
+        b.setAllCaps(false);
+        b.setBackground(pill(0x22FFFFFF, 22, 1, COL_RING));
+        int v = (int) dp(10);
+        b.setPadding((int) dp(14), v, (int) dp(14), v);
+    }
+
+    private void styleText(TextView t, boolean dim) {
+        t.setTextColor(dim ? COL_TEXT_DIM : COL_TEXT);
+    }
+
+    private void styleEdit(EditText e, String hint) {
+        e.setTextColor(COL_TEXT);
+        e.setHintTextColor(COL_TEXT_DIM);
+        e.setHint(hint);
+        e.setBackground(pill(0x11000000, 10, 1, COL_RING));
+        int p = (int) dp(10);
+        e.setPadding(p, p / 2, p, p / 2);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -69,35 +121,51 @@ public class LauncherActivity extends Activity {
 
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (getResources().getDisplayMetrics().density * 16);
         root.setPadding(pad, pad, pad, pad);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] { COL_BG_TOP, COL_BG_BOT });
+        root.setBackground(bg);
         scroll.addView(root);
 
         TextView title = new TextView(this);
         title.setText("Ice Age 3 — нативный порт (beta)");
-        title.setTextSize(20);
+        title.setTextSize(22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(0xFFFFFFFF);
         root.addView(title);
+        TextView subtitle = new TextView(this);
+        subtitle.setText("PS3 → Android ARM64 (Vulkan)");
+        subtitle.setTextSize(12);
+        styleText(subtitle, true);
+        root.addView(subtitle);
 
         status = new TextView(this);
         status.setPadding(0, pad / 2, 0, pad / 2);
+        styleText(status, false);
         root.addView(status);
 
         play = new Button(this);
-        play.setText("ИГРАТЬ");
-        play.setTextSize(22);
-        play.setPadding(0, (int) (getResources().getDisplayMetrics().density * 14), 0,
-                (int) (getResources().getDisplayMetrics().density * 14));
+        play.setText("▶  ИГРАТЬ");
+        play.setTextSize(20);
         play.setOnClickListener(v -> startActivity(new android.content.Intent(this, IceAge3Activity.class)));
-        root.addView(play);
+        stylePrimary(play);
+        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        playLp.setMargins(0, (int) dp(6), 0, (int) dp(10));
+        root.addView(play, playLp);
 
         installBtn = new Button(this);
         installBtn.setOnClickListener(v -> openIsoPicker());
-        root.addView(installBtn);
+        styleGhost(installBtn);
+        root.addView(installBtn, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         installStatus = new TextView(this);
         installStatus.setTextSize(12);
+        styleText(installStatus, true);
         root.addView(installStatus);
 
         LinearLayout settingsBox = collapsible(root, "Настройки (пишутся в iceage3.ini)");
@@ -105,16 +173,19 @@ public class LauncherActivity extends Activity {
             opts[i] = new CheckBox(this);
             opts[i].setText(OPT_LABELS[i]);
             opts[i].setOnClickListener(v -> saveIni());
+            styleText(opts[i], false);
             settingsBox.addView(opts[i]);
         }
         LinearLayout op = new LinearLayout(this);
         op.setOrientation(LinearLayout.HORIZONTAL);
         opacity = new EditText(this);
+        styleEdit(opacity, "прозрачность %");
         opacity.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         opacity.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(3) });
         op.addView(opacity, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView opLabel = new TextView(this);
         opLabel.setText("  прозрачность сенсорных кнопок, % (IA3_TOUCH_OPACITY)");
+        styleText(opLabel, true);
         op.addView(opLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 3f));
         settingsBox.addView(op);
         opacity.setOnFocusChangeListener((v, has) -> { if (!has) saveIni(); });
@@ -122,11 +193,13 @@ public class LauncherActivity extends Activity {
         LinearLayout rs = new LinearLayout(this);
         rs.setOrientation(LinearLayout.HORIZONTAL);
         rsScale = new EditText(this);
+        styleEdit(rsScale, "1.0");
         rsScale.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         rsScale.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(5) });
         rs.addView(rsScale, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView rsLabel = new TextView(this);
         rsLabel.setText("  масштаб рендера 0.5–8 (RSX_SCALE; пусто = 1.0). Меньше = быстрее,\\n  помогает GPU и FPS на слабых телефонах");
+        styleText(rsLabel, true);
         rs.addView(rsLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 3f));
         rsScale.setOnFocusChangeListener((v, has) -> { if (!has) saveIni(); });
         settingsBox.addView(rs);
@@ -134,25 +207,31 @@ public class LauncherActivity extends Activity {
         LinearLayout ab = new LinearLayout(this);
         ab.setOrientation(LinearLayout.HORIZONTAL);
         audioBuf = new EditText(this);
+        styleEdit(audioBuf, "40");
         audioBuf.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         audioBuf.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(3) });
         ab.addView(audioBuf, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView abLabel = new TextView(this);
         abLabel.setText("  буфер звука, мс 20–500 (PS3_AUDIO_BUF_MS; пусто = 40).\\n  Больше = звук реже заикается при просадках FPS");
+        styleText(abLabel, true);
         ab.addView(abLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 3f));
         audioBuf.setOnFocusChangeListener((v, has) -> { if (!has) saveIni(); });
         settingsBox.addView(ab);
 
         layoutBtn = new Button(this);
+        layoutBtn.setAllCaps(false);
+        styleGhost(layoutBtn);
         layoutBtn.setOnClickListener(v -> toggleLayoutEdit());
         settingsBox.addView(layoutBtn);
         TextView layoutHint = new TextView(this);
         layoutHint.setText("Когда включено и вы в игре: тяните кнопку пальцем, SIZE+/SIZE− — размер,\\nOP+/OP− — прозрачность, затем SAVE. После настройте здесь обратно.");
         layoutHint.setTextSize(12);
+        styleText(layoutHint, true);
         settingsBox.addView(layoutHint);
 
         LinearLayout savesBox = collapsible(root, "Сохранения (gamedata + hdd0/home)");
         savesInfo = new TextView(this);
+        styleText(savesInfo, false);
         savesBox.addView(savesInfo);
         LinearLayout savesRow = new LinearLayout(this);
         savesRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -171,6 +250,7 @@ public class LauncherActivity extends Activity {
         TextView note = new TextView(this);
         note.setText("Восстановление затирает текущие сохранения копией из бэкапа — запускать до «Играть», пока игра не работает.");
         note.setTextSize(12);
+        styleText(note, true);
         savesBox.addView(note);
 
         LinearLayout logBox = collapsible(root, "Диагностика — хвост лога последнего запуска");
@@ -183,21 +263,24 @@ public class LauncherActivity extends Activity {
         setContentView(scroll);
     }
 
-    /** A collapsed-by-default section: a small toggle button plus its box. */
+    /** A collapsed-by-default section: a small toggle button plus its card. */
     private LinearLayout collapsible(LinearLayout root, String label) {
         final Button toggle = new Button(this);
         toggle.setText("▸ " + label);
         toggle.setTextSize(14);
-        root.addView(toggle);
-        final LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
+        toggle.setAllCaps(false);
+        styleGhost(toggle);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tlp.setMargins(0, (int) dp(10), 0, 0);
+        root.addView(toggle, tlp);
+        final LinearLayout box = card(root);
         box.setVisibility(View.GONE);
         toggle.setOnClickListener(v -> {
             boolean open = box.getVisibility() == View.GONE;
             box.setVisibility(open ? View.VISIBLE : View.GONE);
             toggle.setText((open ? "▾ " : "▸ ") + label);
         });
-        root.addView(box);
         return box;
     }
 
@@ -255,6 +338,8 @@ public class LauncherActivity extends Activity {
     private Button rowButton(LinearLayout row, String label, View.OnClickListener onClick) {
         Button b = new Button(this);
         b.setText(label);
+        b.setAllCaps(false);
+        styleGhost(b);
         b.setOnClickListener(onClick);
         row.addView(b, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         return b;
@@ -274,6 +359,7 @@ public class LauncherActivity extends Activity {
             status.setText("Игра установлена (files/game/PS3_GAME). Нажмите «ИГРАТЬ».");
             status.setTextColor(Color.parseColor("#FF7BD87B"));
             play.setEnabled(true);
+            play.setAlpha(1f);
             installBtn.setText("Переустановить из ISO (заменит файлы игры)");
         } else {
             status.setText("Игра ещё не установлена. Нажмите кнопку ниже и выберите ISO —\n"
@@ -281,6 +367,7 @@ public class LauncherActivity extends Activity {
                     + "вручную ничего копировать не нужно.");
             status.setTextColor(Color.parseColor("#FFD8A657"));
             play.setEnabled(false);
+            play.setAlpha(0.45f);
             installBtn.setText("Установить игру из ISO");
         }
 

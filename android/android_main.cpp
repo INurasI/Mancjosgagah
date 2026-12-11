@@ -243,6 +243,21 @@ extern "C" int SDL_main(int argc, char** argv)
     def("PS3_VERBOSE", "0");
     def("PS3_NET_ONLINE", "0");       // offline beta
     def("SPU_INTERP_UNLIFTED", "1");
+    /* PS3 scheduling: a created thread with a higher priority (a lower
+     * number) preempts its creator until it first blocks, so the creator
+     * only runs after the new thread's init is done. The runtime emulates
+     * that handshake only with PS3_PRIO_START=1 (wait_first_block,
+     * sys_ppu_thread.c): without it the creator races ahead on the host's
+     * threads and reads the mixer thread's globals before they are written.
+     * Round-3 device log (this game): the main thread called
+     * cellAudioSetNotifyEventQueue with r3=0 -- the pre-publish value of the
+     * key the mixer thread (prio 99) publishes from its entry -- the audio
+     * mixer then notified nothing (0 wakeups, round 2: 16707) and the game
+     * skipped its whole SPURS audio setup (0 CreateTaskset vs 15): total
+     * silence. The same log shows the flip directly: the mixer thread's
+     * queue_create landed after the creator's GetPortConfig in round 3 and
+     * before it in round 2 -- a scheduling race, not a guest code change. */
+    def("PS3_PRIO_START", "1");
     // The Vulkan renderer: guest programs, a full-screen window, shader cache.
     def("PS3RECOMP_VK_GUEST_PROGRAMS", "1");
     def("PS3RECOMP_VK_WINDOW", "1");

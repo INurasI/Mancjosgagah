@@ -1853,7 +1853,7 @@ typedef u32 CellOvisHandle;
 VK_ROTATION_FILE_OVERLAY = FileOverlay(
     path="libs/video/rsx_vulkan_backend.c",
     base_sha256="eafe295943bcd21f4ee00f4159edac84d1f3b727816d1e17452909e3f8bb8223",
-    patched_sha256="8d702cfc0940cfa573d7b970facab25700aa8634a5b3abb1e649520d3e79a211",
+    patched_sha256="0ad6dac35399c311a69e0ef6599f42833078706c0fbde47799451f3cb317231a",
     compile=False,   # needs <vulkan/vulkan.h>: no toolchain-free runner has it; the NDK build is the compile gate
     replacements=(
         (
@@ -1969,17 +1969,19 @@ static vk_rect vk_window_fit(void)
             .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
         };
         if (s_vk.sc_rot == 90) {
-            /* the content turns counter-clockwise: frame top-left -> buffer bottom-left */
-            blit.dstOffsets[0].x = (int32_t)fit.y;
-            blit.dstOffsets[0].y = (int32_t)(bh - fit.x);
-            blit.dstOffsets[1].x = (int32_t)(fit.y + fit.h);
-            blit.dstOffsets[1].y = (int32_t)(bh - fit.x - fit.w);
-        } else if (s_vk.sc_rot == 270) {
-            /* clockwise: frame top-left -> buffer top-right */
+            /* clockwise: frame top-left -> buffer top-right -- the same turn
+             * the engine path's present (VK_ENGINE_ROTATION_FILE_OVERLAY)
+             * makes, so both Android paths agree */
             blit.dstOffsets[0].x = (int32_t)(bw - fit.y - fit.h);
             blit.dstOffsets[0].y = (int32_t)fit.x;
             blit.dstOffsets[1].x = (int32_t)(bw - fit.y);
             blit.dstOffsets[1].y = (int32_t)(fit.x + fit.w);
+        } else if (s_vk.sc_rot == 270) {
+            /* counter-clockwise: frame top-left -> buffer bottom-left */
+            blit.dstOffsets[0].x = (int32_t)fit.y;
+            blit.dstOffsets[0].y = (int32_t)(bh - fit.x);
+            blit.dstOffsets[1].x = (int32_t)(fit.y + fit.h);
+            blit.dstOffsets[1].y = (int32_t)(bh - fit.x - fit.w);
         } else {
             blit.dstOffsets[0].x = (int32_t)(bw - fit.x - fit.w);
             blit.dstOffsets[0].y = (int32_t)(bh - fit.y - fit.h);
@@ -2013,6 +2015,109 @@ static vk_rect vk_window_fit(void)
 )
 
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ROTATION_FILE_OVERLAY)
+VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
+    path="libs/video/rsx_vulkan_encode.inc",
+    base_sha256="e8182f4fea7aac7373f7fe04c3d9f874aab73655f6563e708565efa2a763e8f2",
+    patched_sha256="bb3c2514fdbb876bee5a8e541162831b87d136056a5ad3c5a33afe68abe28c32",
+    compile=False,   # included by rsx_vulkan_engine.c (SDL3 + Vulkan headers); the NDK/host build is the compile gate
+    replacements=(
+        (
+         """    ci.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    ci.preTransform = caps.currentTransform;
+    ci.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+""",
+         """    ci.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    /* Android pre-rotation: a landscape window on a portrait panel reports
+     * currentTransform ROTATE_90/270, and with that transform the compositor
+     * rotates the buffer again before scanout. Drawing the frame upright into
+     * the buffer therefore shows it sideways. Draw pre-rotated instead: the
+     * blit's destination rectangle carries the rotation (see the present
+     * below). A driver that reports a landscape extent together with a 90/270
+     * transform cannot hold pre-rotated landscape content -- present upright
+     * (IDENTITY) and let the compositor rotate. PS3RECOMP_VK_ROT=90|270|180
+     * forces a direction when a driver disagrees with the auto choice. */
+    { u32 rot = 0;
+      if (caps.currentTransform == VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR) rot = 90;
+      if (caps.currentTransform == VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR) rot = 270;
+      { const char* rotv = getenv("PS3RECOMP_VK_ROT");
+        if (rotv && *rotv) { const int f = atoi(rotv); rot = (f == 90 || f == 180 || f == 270) ? (u32)f : 0; } }
+      if ((rot == 90 || rot == 270) && caps.currentExtent.width > caps.currentExtent.height) rot = 0;
+      s_swap_rot = (int)rot;
+      ci.preTransform = rot ? caps.currentTransform : VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+    }
+    ci.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+""",
+        ),
+        (
+         """    s_swap_fmt = sf.format; s_swap_ext = caps.currentExtent;
+    s_swap_n = 8;
+""",
+         """    s_swap_fmt = sf.format; s_swap_ext = caps.currentExtent;
+    { static int said = 0; if (!said++ && !s_headless)
+        fprintf(stderr, "[rsx engine/vulkan] swap chain %ux%u, pre-rot %d (surface transform %d)%s\\n",
+                s_swap_ext.width, s_swap_ext.height, s_swap_rot, (int)caps.currentTransform,
+                s_swap_rot ? "" : " -- the compositor rotates"); }
+    s_swap_n = 8;
+""",
+        ),
+        (
+         """                float lvp[4]; int lrect[4];
+                const int part = rsx_present_layout(src->w, src->h, s_swap_ext.width, s_swap_ext.height, lvp, lrect);
+""",
+         """                /* Pre-rotated (s_swap_rot): the frame lays out on the upright
+                 * canvas -- the buffer's width and height swapped for a 90/270
+                 * turn -- and the blit's destination rectangle below maps that
+                 * placement into buffer coordinates with the rotation in it. */
+                const u32 bw = s_swap_ext.width, bh = s_swap_ext.height;
+                const u32 uw = s_swap_rot == 180 ? bw : bh, uh = s_swap_rot == 180 ? bh : bw;
+                float lvp[4]; int lrect[4];
+                const int part = rsx_present_layout(src->w, src->h, uw, uh, lvp, lrect);
+""",
+        ),
+        (
+         """                bl.dstOffsets[0].x = lrect[0]; bl.dstOffsets[0].y = lrect[1];
+                bl.dstOffsets[1].x = lrect[0] + lrect[2]; bl.dstOffsets[1].y = lrect[1] + lrect[3]; bl.dstOffsets[1].z = 1;
+""",
+         """                if (s_swap_rot == 90) {
+                    /* the content turns clockwise: frame top-left -> buffer top-right */
+                    bl.dstOffsets[0].x = (int32_t)(bw - lrect[1] - lrect[3]);
+                    bl.dstOffsets[0].y = (int32_t)lrect[0];
+                    bl.dstOffsets[1].x = (int32_t)(bw - lrect[1]);
+                    bl.dstOffsets[1].y = (int32_t)(lrect[0] + lrect[2]); bl.dstOffsets[1].z = 1;
+                } else if (s_swap_rot == 270) {
+                    /* counter-clockwise: frame top-left -> buffer bottom-left */
+                    bl.dstOffsets[0].x = (int32_t)lrect[1];
+                    bl.dstOffsets[0].y = (int32_t)(bh - lrect[0] - lrect[2]);
+                    bl.dstOffsets[1].x = (int32_t)(lrect[1] + lrect[3]);
+                    bl.dstOffsets[1].y = (int32_t)(bh - lrect[0]); bl.dstOffsets[1].z = 1;
+                } else if (s_swap_rot == 180) {
+                    bl.dstOffsets[0].x = (int32_t)(bw - lrect[0] - lrect[2]);
+                    bl.dstOffsets[0].y = (int32_t)(bh - lrect[1] - lrect[3]);
+                    bl.dstOffsets[1].x = (int32_t)(bw - lrect[0]);
+                    bl.dstOffsets[1].y = (int32_t)(bh - lrect[1]); bl.dstOffsets[1].z = 1;
+                } else {
+                    bl.dstOffsets[0].x = lrect[0]; bl.dstOffsets[0].y = lrect[1];
+                    bl.dstOffsets[1].x = lrect[0] + lrect[2]; bl.dstOffsets[1].y = lrect[1] + lrect[3];
+                    bl.dstOffsets[1].z = 1;
+                }
+""",
+        ),
+        (
+         """static int eng_swapchain_create(void)
+{""",
+         """/* The pre-rotation the current swap chain was created with (0 = none): the
+ * present lays the frame on the upright canvas and encodes the turn into the
+ * blit's destination rectangle (see eng_swapchain_create). */
+static int s_swap_rot;
+
+static int eng_swapchain_create(void)
+{""",
+        ),
+    ),
+)
+
+
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_ROTATION_FILE_OVERLAY)
 
 
 
@@ -2470,3 +2575,15 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+# ---------------------------------------------------------------------------
+# Android pre-rotation of the ENGINE's Vulkan present (the active Android
+# path: PS3RECOMP_VULKAN_ENGINE_SDL -> rsx_vulkan_engine.c, which includes
+# this file). An Android landscape window reports currentTransform
+# ROTATE_90/270; drawing upright into the buffer shows the game sideways
+# (verified on TECNO Spark Go 1, Mali-G57). The overlay decides the
+# pre-rotation at swap-chain creation, lays the present out on the upright
+# canvas and encodes the turn into the blit's destination rectangle,
+# falling back to IDENTITY when a driver reports a landscape extent it
+# cannot pre-rotate into. PS3RECOMP_VK_ROT=90|270|180 overrides.
+# ---------------------------------------------------------------------------
+
