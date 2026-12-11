@@ -212,7 +212,7 @@ public class LauncherActivity extends Activity {
         rsScale.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(5) });
         rs.addView(rsScale, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView rsLabel = new TextView(this);
-        rsLabel.setText("  масштаб рендера 0.5–8 (RSX_SCALE; пусто = 1.0). Меньше = быстрее,\\n  помогает GPU и FPS на слабых телефонах");
+        rsLabel.setText("  масштаб рендера 0.5–8 (RSX_SCALE; пусто = 0.75). Меньше = быстрее,\\n  помогает GPU и FPS на слабых телефонах; 1.0 = полные 1280×720");
         styleText(rsLabel, true);
         rs.addView(rsLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 3f));
         rsScale.setOnFocusChangeListener((v, has) -> { if (!has) saveIni(); });

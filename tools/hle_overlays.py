@@ -2028,10 +2028,13 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ROTATION_FILE_
 # cannot pre-rotate into. PS3RECOMP_VK_ROT=90|270|180 overrides.
 # ---------------------------------------------------------------------------
 
+# The engine present pre-rotation (see the note in the first pair) plus the
+# driver pipeline cache wiring (init after the device, save at shutdown): one
+# overlay per file, fail-closed on the fork's own content hashes.
 VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
     path="libs/video/rsx_vulkan_encode.inc",
     base_sha256="e8182f4fea7aac7373f7fe04c3d9f874aab73655f6563e708565efa2a763e8f2",
-    patched_sha256="6bf5275af7dfda25e66caecd118e5b44605ab496b544da4711d521c5e5e6bfe0",
+    patched_sha256="ee34ebaff5b1b6f3a3e25846e5d49ea215f0d589c39b5fdb2cadb0f6a1d15b2e",
     compile=False,   # included by rsx_vulkan_engine.c (SDL3 + Vulkan headers); the NDK/host build is the compile gate
     replacements=(
         (
@@ -2128,11 +2131,194 @@ static int s_swap_rot;
 static int eng_swapchain_create(void);
 static void eng_dump_frame(u32 surface);""",
         ),
+        (
+         """    VKCHECK(vkCreateDevice(s_phys, &dci, NULL, &s_dev), "vkCreateDevice");""",
+         """    VKCHECK(vkCreateDevice(s_phys, &dci, NULL, &s_dev), "vkCreateDevice");
+    eng_pso_cache_init();""",
+        ),
+        (
+         """        memset(s_blk, 0, sizeof s_blk); s_nblk = 0;
+        vkDestroyDevice(s_dev, NULL);""",
+         """        memset(s_blk, 0, sizeof s_blk); s_nblk = 0;
+        eng_pso_cache_save(1);
+        if (s_pso_cache) { vkDestroyPipelineCache(s_dev, s_pso_cache, NULL); s_pso_cache = VK_NULL_HANDLE; }
+        vkDestroyDevice(s_dev, NULL);""",
+        ),
     ),
 )
 
+# The engine's driver pipeline cache (rsx_vulkan_engine.c): see the block
+# comment in the replacement -- Mali/PowerVR recompile every pipeline each
+# launch; demons-souls-recomp measured the fix's shape on Android (58 ms a
+# pipeline -> 0.2 ms warm, 21 -> 0 hitches in a walk). Default on for
+# __ANDROID__, RSX_VK_PIPELINE_CACHE=0 turns it off.
+VK_ENGINE_PSOCACHE_FILE_OVERLAY = FileOverlay(
+    path="libs/video/rsx_vulkan_engine.c",
+    base_sha256="48b5dca38789d178d3c3a661c6cbbd8c71bc45b54c569cc55c8a0a6856a08c8c",
+    patched_sha256="6244324e3a8bdd143bdc7344c9cfade6f810aa9773f384b9611a3e84c3b338fc",
+    compile=False,   # compiled by the NDK/host build with SDL3 + Vulkan headers; CI compiles it too
+    replacements=(
+        (
+         """    X(vkCreateGraphicsPipelines) X(vkDestroyPipeline) X(vkCreateQueryPool) X(vkDestroyQueryPool) \\
+    X(vkCmdBeginRendering)""",
+         """    X(vkCreateGraphicsPipelines) X(vkDestroyPipeline) X(vkCreateQueryPool) X(vkDestroyQueryPool) \\
+    X(vkCreatePipelineCache) X(vkGetPipelineCacheData) X(vkDestroyPipelineCache) \\
+    X(vkCmdBeginRendering)""",
+        ),
+        (
+         """static VkDevice s_dev;
+static VkQueue s_queue; static u32 s_qfam;""",
+         """static VkDevice s_dev;
+/* ---- the driver's pipeline cache (RSX_VK_PIPELINE_CACHE) ------------------ */
+/* Mali, PowerVR and friends keep no disk cache of compiled pipelines: every
+ * launch recompiled the same programs -- about 58 ms a pipeline, felt as
+ * hitches while new scenes come up and seconds of warm-up CPU (the demons
+ * souls port measured exactly this shape on Android; a cached pipeline
+ * builds in 0.2 ms). The engine keeps its own VkPipelineCache: created at
+ * device init from $PS3RECOMP_SPIRV_CACHE/vkpipelines.<vendor>-<device>-<dr
+ * iver>.bin when the file's driver UUID matches, handed to every pipeline
+ * build (the one vkCreateGraphicsPipelines call, serialised on the cache
+ * lock because the warm-up threads build concurrently), and written back
+ * atomically -- every 256 new pipelines, and once at shutdown. On by
+ * default on Android; RSX_VK_PIPELINE_CACHE=0 turns it off. */
+static VkPipelineCache s_pso_cache;
+static long s_pso_new;
+static char s_pso_cache_path[512];
+#ifdef _WIN32
+static SRWLOCK s_pso_lock = SRWLOCK_INIT;
+#define PSO_LOCK()   AcquireSRWLockExclusive(&s_pso_lock)
+#define PSO_UNLOCK() ReleaseSRWLockExclusive(&s_pso_lock)
+#else
+static pthread_mutex_t s_pso_lock = PTHREAD_MUTEX_INITIALIZER;
+#define PSO_LOCK()   pthread_mutex_lock(&s_pso_lock)
+#define PSO_UNLOCK() pthread_mutex_unlock(&s_pso_lock)
+#endif
 
+static void eng_pso_le32(u8* p, u32 v) { p[0] = (u8)v; p[1] = (u8)(v >> 8); p[2] = (u8)(v >> 16); p[3] = (u8)(v >> 24); }
+
+/* A cache file only helps while its driver is the same one: the version-one
+ * header carries vendor/device/UUID, and a mismatched seed is discarded. */
+static void eng_pso_cache_path(void)
+{
+    const char* base = getenv("PS3RECOMP_SPIRV_CACHE");
+    if (!base || !*base) return;
+    snprintf(s_pso_cache_path, sizeof s_pso_cache_path,
+             "%s/vkpipelines.%u-%u-%u.bin", base, s_props.vendorID, s_props.deviceID,
+             s_props.driverVersion);
+}
+
+static void eng_pso_cache_init(void)
+{
+    int on = 0;
+#ifdef __ANDROID__
+    on = 1;
+#endif
+    const char* e = getenv("RSX_VK_PIPELINE_CACHE");
+    if (e) on = e[0] == '1';
+    if (!on || !s_dev) return;
+    eng_pso_cache_path();
+    if (!s_pso_cache_path[0]) return;
+    u8* seed = NULL;
+    size_t seed_n = 0;
+    FILE* f = fopen(s_pso_cache_path, "rb");
+    if (f) {
+        fseek(f, 0, SEEK_END); const long n = ftell(f); fseek(f, 0, SEEK_SET);
+        if (n >= 32 && n <= (64L << 20)) {
+            seed = (u8*)malloc((size_t)n);
+            if (seed && fread(seed, 1, (size_t)n, f) == (size_t)n) {
+                u8 v[4], d[4];
+                eng_pso_le32(v, s_props.vendorID); eng_pso_le32(d, s_props.deviceID);
+                if (seed[4] != 1 ||                       /* headerVersion one */
+                    memcmp(seed + 8,  v, 4) || memcmp(seed + 12, d, 4) ||
+                    memcmp(seed + 16, s_props.pipelineCacheUUID, VK_UUID_SIZE)) seed_n = 0;
+                else seed_n = (size_t)n;
+            }
+        }
+        fclose(f);
+    }
+    VkPipelineCacheCreateInfo ci = { VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO };
+    ci.pInitialData = seed_n ? seed : NULL;
+    ci.initialDataSize = seed_n;
+    if (vkCreatePipelineCache(s_dev, &ci, NULL, &s_pso_cache) != VK_SUCCESS) {
+        ci.pInitialData = NULL; ci.initialDataSize = 0;
+        if (vkCreatePipelineCache(s_dev, &ci, NULL, &s_pso_cache) != VK_SUCCESS)
+            s_pso_cache = VK_NULL_HANDLE;
+    }
+    free(seed);
+    if (s_pso_cache)
+        fprintf(stderr, "[rsx engine/vulkan] pipeline cache: %s (%u bytes seed)\\n",
+                s_pso_cache_path, (unsigned)seed_n);
+}
+
+static void eng_pso_cache_save(int force)
+{
+    if (!s_pso_cache || !s_pso_cache_path[0]) return;
+    if (!force && s_pso_new < 256) return;    /* not enough new to be worth a write */
+    PSO_LOCK();
+    const long new_now = s_pso_new;
+    s_pso_new = 0;
+    size_t n = 0;
+    if (vkGetPipelineCacheData(s_dev, s_pso_cache, &n, NULL) == VK_SUCCESS && n >= 32) {
+        void* blob = malloc(n);
+        if (blob && vkGetPipelineCacheData(s_dev, s_pso_cache, &n, blob) == VK_SUCCESS && n >= 32) {
+            char tmp[560];
+            snprintf(tmp, sizeof tmp, "%s.tmp", s_pso_cache_path);
+            FILE* f = fopen(tmp, "wb");
+            if (f) {
+                const size_t w = fwrite(blob, 1, n, f);
+                fclose(f);
+                if (w == n) {
+#ifdef _WIN32
+                    remove(s_pso_cache_path);   /* rename will not replace there */
+#endif
+                    if (rename(tmp, s_pso_cache_path) == 0)
+                        fprintf(stderr, "[rsx engine/vulkan] pipeline cache saved (%u bytes, %ld new)\\n",
+                                (unsigned)n, new_now);
+                } else remove(tmp);
+            }
+        }
+        free(blob);
+    }
+    PSO_UNLOCK();
+}
+
+static void eng_pso_cache_note_new(void)
+{
+    if (!s_pso_cache) return;
+    s_pso_new++;
+    if (s_pso_new >= 256) eng_pso_cache_save(1);
+}
+static VkQueue s_queue; static u32 s_qfam;
+""",
+        ),
+        (
+         """    VkPipeline pso = VK_NULL_HANDLE;
+    const VkResult r = vkCreateGraphicsPipelines(s_dev, VK_NULL_HANDLE, 1, &gi, NULL, &pso);
+    if (r != VK_SUCCESS) {
+        static int n = 0;
+        if (n < 16 && ++n) fprintf(stderr, "[rsx engine/vulkan] pipeline failed: %d\\n", (int)r);
+        return VK_NULL_HANDLE;
+    }
+    return pso;""",
+         """    VkPipeline pso = VK_NULL_HANDLE;
+    /* The driver cache (see its note above), serialised with the save lock:
+     * the warm-up threads build concurrently and a VkPipelineCache wants one
+     * writer. */
+    PSO_LOCK();
+    const VkResult r = vkCreateGraphicsPipelines(s_dev, s_pso_cache, 1, &gi, NULL, &pso);
+    PSO_UNLOCK();
+    if (r != VK_SUCCESS) {
+        static int n = 0;
+        if (n < 16 && ++n) fprintf(stderr, "[rsx engine/vulkan] pipeline failed: %d\\n", (int)r);
+        return VK_NULL_HANDLE;
+    }
+    eng_pso_cache_note_new();
+    return pso;""",
+        ),
+    ),
+)
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_ROTATION_FILE_OVERLAY)
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACHE_FILE_OVERLAY)
 
 
 

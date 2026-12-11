@@ -267,6 +267,15 @@ extern "C" int SDL_main(int argc, char** argv)
     // Per-second [RSX FPS] lines in last_run_err.txt (device QA asked for the
     // FPS counter; the overlay also shows one, this backs it in the log).
     def("PS3RECOMP_VK_FPS", "1");
+    // Performance defaults for the phone build; iceage3.ini (the launcher's
+    // fields) overrides each. RSX_SCALE 0.75 renders at 960x540 and the
+    // present upscales -- the same GPU-fill lever the other recomp ports'
+    // docs lead with (dod3: 0.5..8; DeS reached its target at 1.0 on faster
+    // GPUs). A Mali-class phone is fill-bound at full 720p. RSX_ANISO 2: the
+    // engine's unset default is 16x, which costs real texture bandwidth on
+    // these GPUs; the console's own filtering was trilinear (dod3's "1").
+    def("RSX_SCALE", "0.75");
+    def("RSX_ANISO", "2");
     // Landscape only.
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 

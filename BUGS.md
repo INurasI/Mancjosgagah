@@ -2,6 +2,29 @@
 
 ## Актуальные блокеры
 
+### B-007. IN PROGRESS (2026-12-11): ~20 fps на устройстве — оптимизация по опыту других портов
+- **Факт:** пользователь сообщает 20 fps (раунд 4; в раунде 3 было 26-28 fps, worst-кадры 46-66 мс —
+  просадки до 15-20 в тяжёлых сценах видны и в старом логе).
+- **Изучено (строго, по докам/коду других портов):**
+  - demons-souls-recomp `docs/ANDROID.md`: (1) драйверы Mali/PowerVR НЕ держат дисковый кэш
+    Vulkan-пайплайнов — 58 мс компиляция на pipeline, фризы при ходьбе, 8.4 с CPU на прогрев 245
+    пайплайнов каждый запуск; дисковый VkPipelineCache снизил hitches 21 → 2 → 0, тёплый пайплайн
+    0.2 мс; (2) readback-present ждал GPU 14 мс/кадр (пары 20/62 мс, ~24 fps вместо 30) — direct
+    present убрал; (3) SPIRV-Tools в glslang обязателен (иначе scratch-память в шейдерах).
+  - dod3-recomp `docs/TECHNICAL.md` («What made the difference»): page-table доступы, lock-word
+    lwmutex, пулы SPU-потоков и vertex-буферов, SSE-микшер — всё это в нашем форке уже есть;
+    замерено как БЕСПОЛЕЗНОЕ (не повторять): пиннинг к P-ядрам, EcoQoS, -O3 на поднятых юнитах, PGO.
+    Ключевой пользовательский рычаг: RSX_SCALE 0.5-8 (внутреннее разрешение), RSX_ANISO.
+- **Сделано:** (1) дисковый VkPipelineCache в движке (оверлей VK_ENGINE_PSOCACHE_FILE_OVERLAY на
+  rsx_vulkan_engine.c + wiring в encode.inc): seed/сохранение в files/cache/spirv/vkpipelines.
+  <vendor>-<device>-<driver>.bin с проверкой UUID, сериализация create+save (warm-up потоки), save
+  каждые 256 новых и на shutdown, по умолчанию включён на Android, RSX_VK_PIPELINE_CACHE=0 выключает;
+  (2) дефолт RSX_SCALE=0.75 (рендер 960×540, present апскейлит) и RSX_ANISO=2 (движковый дефолт 16×!)
+  на Android, оба перекрываются из iceage3.ini/лаунчера; (3) direct present у нас УЖЕ активен
+  (eng_present блитит прямо в swapchain — readback-пути в нашей сборке нет).
+- **Ожидание:** уходят фризы компиляции и ~8 с прогрева; fill-rate ниже на ~44% → тяжёлые сцены
+  должны подняться с ~15-20 до ~25-30 fps. Проверка устройством pending.
+
 ### B-006. RESOLVED (2026-12-11): звук пропал полностью — key=0x0 из-за гонки создания потока
 - **Факт (device, раунд 3, beta-8d7f954e91):** `SetNotifyEventQueue(key=0x0)` (раунд 2: ключ 0x8000CAFE02460300);
   сурМикшер tid=7 ждёт q=2 — 0 пробуждений (раунд 2: 16707); игра не создала ни одной SPURS-аудио-задачи
