@@ -96,6 +96,7 @@ fi
 cmake "${cmake_args[@]}" || fail "cmake could not configure the Android build (see the lines above)"
 jobs=; [ -n "${JOBS:-}" ] && jobs="-j $JOBS"
 # shellcheck disable=SC2086
-ninja -C "$IA3_BUILD" $jobs main || fail "the build failed (see the lines above)"
+ninja -C "$IA3_BUILD" $jobs main ia3install || fail "the build failed (see the lines above)"
 [ -f "$IA3_BUILD/libmain.so" ] || fail "the build ended without $IA3_BUILD/libmain.so"
-echo "built: $IA3_BUILD/libmain.so ($(du -h "$IA3_BUILD/libmain.so" | cut -f1))"
+[ -f "$IA3_BUILD/libia3install.so" ] || fail "the build ended without $IA3_BUILD/libia3install.so (the launcher's ISO installer)"
+echo "built: $IA3_BUILD/libmain.so ($(du -h "$IA3_BUILD/libmain.so" | cut -f1)), $IA3_BUILD/libia3install.so ($(du -h "$IA3_BUILD/libia3install.so" | cut -f1))"

@@ -326,6 +326,33 @@ jobs:
             --out "$RUN_DIR/recompiled" \
             --jobs 2 2>&1 | tee "$RUN_DIR/recomp-console.log"
 
+      - name: Сверка C-дешифратора (ia3tool) с эталоном decrypt_self.py
+        run: |
+          set -e
+          # The installer's C decryptor (android/native/install_iso.cpp) must
+          # produce the same EBOOT.elf the Stage 2 lift consumed (that one is
+          # decrypt_self.py's output), byte for byte.
+          ZLIB_SHA=40f14402bd8511a1e8d54efa3bebcd7f62a0e94e   # madler/zlib @ 2026-12-10
+          curl -fsSL "https://codeload.github.com/madler/zlib/tar.gz/$ZLIB_SHA" -o "$RUNNER_TEMP/zlib.tgz"
+          mkdir -p "$RUNNER_TEMP/zlib-src"
+          tar -xzf "$RUNNER_TEMP/zlib.tgz" -C "$RUNNER_TEMP/zlib-src" --strip-components=1
+          ZSRC="$RUNNER_TEMP/zlib-src"
+          for f in adler32 compress crc32 deflate gzclose gzlib gzread gzwrite infback inffast inflate inftrees trees uncompr zutil; do
+            gcc -O2 -w -fPIC -I"$ZSRC" -c "$ZSRC/$f.c" -o "$RUNNER_TEMP/z_$f.o"
+          done
+          ar rcs "$RUNNER_TEMP/libia3z.a" "$RUNNER_TEMP"/z_*.o
+          g++ -std=gnu++17 -O2 -Wall -Wextra -Wno-unused-parameter -DIA3_INSTALL_TOOL \
+              -I"$ZSRC" -o "$RUNNER_TEMP/ia3tool" android/native/install_iso.cpp "$RUNNER_TEMP/libia3z.a"
+          "$RUNNER_TEMP/ia3tool" selftest
+          "$RUNNER_TEMP/ia3tool" iso-selftest
+          umask 077
+          "$RUNNER_TEMP/ia3tool" self-decrypt "$RUN_DIR/extracted/PS3_GAME/USRDIR/EBOOT.BIN" \
+              -o "$RUNNER_TEMP/eboot-ia3tool.elf" \
+              --keys "$RUNNER_TEMP/ice-age3-self-keys.txt"
+          REF=$(ls "$RUN_DIR"/recompiled/modules/*/source/EBOOT.elf | head -1)
+          cmp "$RUNNER_TEMP/eboot-ia3tool.elf" "$REF"
+          echo "ia3tool (C) == decrypt_self.py (эталон лифта): $REF — байт в байт"
+
       - name: Освобождение диска (ISO и extracted больше не нужны)
         run: |
           rm -rf "$RUN_DIR/game" "$RUN_DIR/extracted"

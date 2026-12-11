@@ -83,12 +83,25 @@ android/build_apk.sh --release-sign # release-подпись (IA3_KEYSTORE/PASS/
 
 ## Файлы игры на устройстве
 
-APK не содержит игру. Распаковать ISO своего диска и положить расшифрованный
-`EBOOT.elf` так (adb push или файловый менеджер, разрешение не нужно):
+APK не содержит игру — нужен ISO своего диска (не с сайта). Установка «на месте»,
+без ручной распаковки и без копирования в `files/`:
 
-```
-Android/data/kz.inurasi.iceage3/files/game/PS3_GAME/USRDIR/EBOOT.elf
-```
+1. В лаунчере нажать **«Выбрать ISO и установить»** (SAF-пикер, разрешение на
+   хранилище не нужно). Файл может лежать где угодно — образ читается прямо
+   через content-fd, ничего не перемещается.
+2. Приложение само:
+   - извлекает дерево диска в `files/game/PS3_GAME/…` (ISO9660, порт
+     `tools/iso_analyzer.py`; файлы `.sfd`/`.pam` пропускаются, пока включён
+     `PS3_NO_SAIL`);
+   - расшифровывает `PS3_GAME/USRDIR/EBOOT.BIN` (SELF, key revision 0x0001)
+     в `files/game/PS3_GAME/USRDIR/EBOOT.elf` и, если есть, `game.self` →
+     `game.elf`. Ключи — публичные константы RPCS3 (`KeyVault::LoadSelfAPPKeys`,
+     пин b8ca6d95), пишутся в `filesDir/keys/self_keys.txt` (mode 600).
+3. Кнопка **«Играть»** становится активна, когда `EBOOT.elf` на месте.
+
+Сборка `libia3install.so` (инсталлятор) идёт вместе с `libmain.so`
+(`android/build_so.sh`), тесты нативной части: `ia3tool selftest` +
+`ia3tool iso-selftest` (хост-CLI `android/native/install_iso.cpp`).
 
 Логи запуска: `Android/data/kz.inurasi.iceage3/files/logs/last_run_err.txt`.
 

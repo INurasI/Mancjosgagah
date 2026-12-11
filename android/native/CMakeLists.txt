@@ -136,6 +136,13 @@ if(ANDROID)
     )
     set_source_files_properties(main.cpp PROPERTIES
         COMPILE_DEFINITIONS "main=game_main")
+    # libia3install.so: the launcher's ISO installer (android/native/install_iso.cpp).
+    # A separate, tiny library so Installer.java never loads libmain.so (which
+    # drags SDL3 and the whole runtime into the launcher process). System zlib
+    # (the NDK's libz.so) serves the inflate; the AES is implemented in-file.
+    add_library(ia3install SHARED install_iso.cpp)
+    target_link_libraries(ia3install PRIVATE log z)
+    set_target_properties(ia3install PROPERTIES LINKER_LANGUAGE CXX)
 else()
     add_executable(main
         main.cpp

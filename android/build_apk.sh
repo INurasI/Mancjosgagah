@@ -42,6 +42,13 @@ STRIP=$NDK_BIN/llvm-strip$IA3_EXE
 if [ ! -f "$J/libmain.so" ] || [ "$IA3_BUILD/libmain.so" -nt "$J/libmain.so" ]; then
   "$STRIP" --strip-debug -o "$J/libmain.so" "$IA3_BUILD/libmain.so"
 fi
+# The launcher's ISO installer is its own small library (Installer.java loads
+# it; it never touches libmain.so or SDL3).
+if [ -f "$IA3_BUILD/libia3install.so" ]; then
+  "$STRIP" --strip-debug -o "$J/libia3install.so" "$IA3_BUILD/libia3install.so"
+else
+  fail "no $IA3_BUILD/libia3install.so: android/native/CMakeLists.txt lost its ia3install target?"
+fi
 # SDL3 ships with its debug info too: strip it the same way (dod3's packaging
 # strips libSDL3.so as well; the symbol table stays for tombstones).
 "$STRIP" --strip-debug -o "$J/libSDL3.so" "$PREFIX/lib/libSDL3.so"

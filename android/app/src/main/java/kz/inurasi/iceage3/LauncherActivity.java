@@ -22,15 +22,14 @@ import java.util.ArrayList;
 /**
  * Stage 8 launcher: game-file status, Play, the settings android_main.cpp and
  * TouchControls read from files/iceage3.ini (written here, applied there),
- * save backups (Stage 7, Saves.java) and a diagnostics view of the last
- * run's log. No on-device ISO picker: the decrypted game/ folder is placed
- * in Android/data/kz.inurasi.iceage3/files by the player (D4), the launcher
- * only verifies it.
+ * save backups (Stage 7, Saves.java), the in-place ISO installer
+ * (Installer.java) and a diagnostics view of the last run's log.
  */
 public class LauncherActivity extends Activity {
     private File ext, iniFile, logFile;
-    private TextView status, savesInfo, logView;
-    private Button play, backupBtn, restoreBtn, deleteBtn;
+    private TextView status, savesInfo, logView, installStatus;
+    private Button play, backupBtn, restoreBtn, deleteBtn, installBtn;
+    private static final int REQ_PICK_ISO = 101;
     private final CheckBox[] opts = new CheckBox[4];
     private static final String[] OPT_KEYS = {
             "PS3_VERBOSE", "SPU_INTERP_UNLIFTED", "PS3_NO_SAIL", "PS3RECOMP_VK_GUEST_PROGRAMS"
@@ -82,6 +81,15 @@ public class LauncherActivity extends Activity {
         status = new TextView(this);
         status.setPadding(0, pad / 2, 0, pad / 2);
         root.addView(status);
+
+        addSection(root, "Установка из ISO");
+        installBtn = new Button(this);
+        installBtn.setText("Выбрать ISO и установить");
+        installBtn.setOnClickListener(v -> openIsoPicker());
+        root.addView(installBtn);
+        installStatus = new TextView(this);
+        installStatus.setTextSize(12);
+        root.addView(installStatus);
 
         play = new Button(this);
         play.setText("Играть");
@@ -139,6 +147,57 @@ public class LauncherActivity extends Activity {
         setContentView(scroll);
     }
 
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_ISO && resultCode == RESULT_OK && data != null && data.getData() != null)
+            startIsoInstall(data.getData());
+    }
+
+    /** ACTION_OPEN_DOCUMENT: the ISO is never copied first -- the installer
+     *  reads it through the content fd, wherever the picker found it. */
+    private void openIsoPicker() {
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(android.content.Intent.EXTRA_MIME_TYPES, new String[] {
+                "application/octet-stream", "application/x-iso9660-image", "application/vnd.ibm.securecontainer"
+        });
+        startActivityForResult(android.content.Intent.createChooser(i, "Файл образа игры (ISO)"), REQ_PICK_ISO);
+    }
+
+    private void startIsoInstall(android.net.Uri iso) {
+        installBtn.setEnabled(false);
+        play.setEnabled(false);
+        installStatus.setText("Читаю ISO…");
+        Installer.installFromIso(this, iso, new Installer.Listener() {
+            @Override
+            public void onPhase(String message) {
+                installStatus.setText(message);
+            }
+
+            @Override
+            public void onProgress(long filesDone, long filesTotal, long mbDone, long mbTotal) {
+                installStatus.setText("Извлечено " + filesDone + "/" + filesTotal
+                        + " файлов, " + mbDone + " МБ" + (mbTotal > 0 ? " / " + mbTotal + " МБ" : ""));
+            }
+
+            @Override
+            public void onDone(String summary) {
+                installBtn.setEnabled(true);
+                installStatus.setText(summary);
+                refresh();
+            }
+
+            @Override
+            public void onError(String message) {
+                installBtn.setEnabled(true);
+                installStatus.setText("Ошибка: " + message);
+                refresh();
+            }
+        });
+    }
+
     private Button rowButton(LinearLayout row, String label, View.OnClickListener onClick) {
         Button b = new Button(this);
         b.setText(label);
@@ -162,8 +221,8 @@ public class LauncherActivity extends Activity {
             status.setTextColor(Color.parseColor("#FF7BD87B"));
             play.setEnabled(true);
         } else {
-            status.setText("Нет игровых файлов. Положите расшифрованный каталог game/ в\n"
-                    + "Android/data/kz.inurasi.iceage3/files/ (game/PS3_GAME/USRDIR/EBOOT.elf).");
+            status.setText("Нет игровых файлов. Выберите ISO игры выше — установка, извлечение\n"
+                    + "и расшифровка EBOOT.elf происходят сами (в files/game/PS3_GAME/).");
             status.setTextColor(Color.parseColor("#FFD8A657"));
             play.setEnabled(false);
         }
