@@ -2,6 +2,43 @@
 
 ## Актуальные блокеры
 
+### B-006. RESOLVED (2026-12-11): звук пропал полностью — key=0x0 из-за гонки создания потока
+- **Факт (device, раунд 3, beta-8d7f954e91):** `SetNotifyEventQueue(key=0x0)` (раунд 2: ключ 0x8000CAFE02460300);
+  сурМикшер tid=7 ждёт q=2 — 0 пробуждений (раунд 2: 16707); игра не создала ни одной SPURS-аудио-задачи
+  (0 CreateTaskset vs 15). Полная тишина при работающем рендере.
+- **Корневая причина:** гость-поток микшера (prio 99) публикует ключ очереди из своего entry, а создатель
+  (main, prio 1001) читает его сразу после создания потока. На консоли созданный поток с более высоким
+  приоритетом прерывает создателя до первого блокирования — гость рассчитан на это. Наш 1:1 host-маппинг
+  потока не даёт такой гарантии: создатель обгоняет публикацию (в err-логе раунда 3 queue_create
+  микшера встал ПОСЛЕ GetPortConfig создателя, в раунде 2 — ДО). HLE сохраняет key=0 → уведомления
+  никогда не совпадают → тишина. Лог-улики замкнуты, дизасм EBOOT не потребовался.
+- **Фикс:** `7c2175d` — Android по умолчанию ставит `PS3_PRIO_START=1`: существующий в рантайме
+  хендшейк wait_first_block (sys_ppu_thread.c) доигрывает инициализацию созданного потока до первого
+  блокирования, acquire/release делает публикацию видимой (fork шёл этот механизм под ровно этот класс
+  бага, но держал выключенным по умолчанию). Device-agnostic, без хаков под конкретный телефон.
+
+### B-005. RESOLVED (2026-12-11): экран остался боком — патч поворота ушёл в неактивный файл
+- **Факт:** beta-8d7f954e91 не исправила поворот. Устройство идёт через register-file draw engine
+  (баннер в логе): активный код present — `libs/video/rsx_vulkan_engine.c` + `rsx_vulkan_encode.inc`
+  (eng_swapchain_create, preTransform, vkCmdBlitImage→vkQueuePresent); `rsx_vulkan_backend.c` —
+  только vtable-путь, на устройстве не вызывается. Патч из 8d7f954 (blit-поворот в backend.c) инертен,
+  и сам blit-поворот против спецификации Vulkan не работает.
+- **Фикс:** `7c2175d`+`aff034b` — FileOverlay `VK_ENGINE_ROTATION_FILE_OVERLAY` на encode.inc:
+  swapchain создаётся с preTransform поверхности (ROTATE_90/270), present раскладывает кадр на
+  « upright »-канвас, поворот кодируется в dst-прямоугольник blit; драйверы, отдающие landscape-extent
+  с 90/270-трансформом, откатываются на IDENTITY (компоситор вращает сам). Направление корректируется
+  ключом `PS3RECOMP_VK_ROT=90|270|180` в iceage3.ini без пересборки. Оверлей backend.c синхронизирован
+  с тем же направлением. Проверено: gcc с CI-точными дефайнами (PS3RECOMP_HAVE_VULKAN=1 +
+  PS3RECOMP_VULKAN_ENGINE_SDL=1, реальные SDL3-заголовки), fork-матрица direct-present на lavapipe
+  под Khronos validation — PASS (run 48802835598).
+
+### B-000a. Логи Actions недоступны из sandbox
+- `gh run view --log` и download артефактов упираются в EOF: подписанные ссылки ведут на
+  `*.blob.core.windows.net` / `results-receiver.actions.githubusercontent.com`, не входящие в allowlist
+  исходящего доступа песочницы. Обход: диагностические шаги в workflow печатают ошибки строками
+  `::error::` (попадают в annotations API, который читается). См. build-android.yml («Ошибка сборки в
+  аннотации») и linux-runtime.yml (build-host.log/build-dp.log greps).
+
 ### B-004. RESOLVED (2026-12-10): Recomp Stage 2 падал без manifest с `64372d2` по `ea34a02`
 - **Факт:** каждый Recomp run с добавления `sysPrxForUser` overlay (`64372d2`) падал на Этапе 2
   с exit 1 до записи manifest; `88f6ac3` маскировал это MEGA-инфра сбоем (`mega.py:727`).
