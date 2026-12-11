@@ -276,6 +276,12 @@ extern "C" int SDL_main(int argc, char** argv)
     // these GPUs; the console's own filtering was trilinear (dod3's "1").
     def("RSX_SCALE", "0.75");
     def("RSX_ANISO", "2");
+    // Round-4 diagnosis: the fork's per-frame breakdown for every frame over
+    // 34 ms -- walker's GPU wait, texture uploads (create/decode/stage),
+    // vertex conversions, pipelines built and their milliseconds, draws and
+    // their milliseconds, pipeline states. The device log then names the
+    // bottleneck instead of a guess. RSX_HITCH_LOG=0 turns the lines off.
+    def("RSX_HITCH_LOG", "34");
     // Landscape only.
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 
