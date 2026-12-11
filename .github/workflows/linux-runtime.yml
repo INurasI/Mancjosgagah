@@ -102,7 +102,11 @@ jobs:
 
       - name: Build ps3recomp_host (пропатченный runtime, хост gcc)
         working-directory: deps/ps3recomp-runtime
-        run: cmake --build build --target ps3recomp_host
+        run: |
+          rc=0
+          cmake --build build --target ps3recomp_host 2>&1 | tee build-host.log || rc=$?
+          grep -E "error:|undefined reference|cannot find" build-host.log | head -12 | while IFS= read -r l; do echo "::error::$l"; done
+          exit $rc
 
       - name: Backend smoke (lavapipe)
         working-directory: deps/ps3recomp-runtime
@@ -115,7 +119,13 @@ jobs:
         env:
           VK_INSTANCE_LAYERS: VK_LAYER_KHRONOS_validation
         run: |
-          cmake --build build --target test_vulkan_direct_present
+          dprc=0
+          cmake --build build --target test_vulkan_direct_present 2>&1 | tee build-dp.log || dprc=$?
+          # Логи раннера сюда не доходят — ошибки компиляции становятся
+          # аннотациями, которые видно в summary запуска.
+          grep -E "error:|undefined reference|cannot find" build-dp.log | head -12 | while IFS= read -r l; do echo "::error::$l"; done
+          exit $dprc
+
           printf 'khronos_validation.validate_core = true\nkhronos_validation.validate_sync = true\n' > vk_layer_settings.txt
           export VK_LAYER_SETTINGS_PATH=$PWD/vk_layer_settings.txt
           # Матрица форка (linux-vulkan.yml): каждый режим должен пройти сам,
