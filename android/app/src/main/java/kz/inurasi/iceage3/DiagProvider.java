@@ -32,7 +32,7 @@ public class DiagProvider extends ContentProvider {
     public boolean onCreate() { return true; }
 
     @Override
-    public ParcelFileDescriptor openFile(Uri uri, String mode) {
+    public ParcelFileDescriptor openFile(Uri uri, String mode) throws java.io.FileNotFoundException {
         if (uri == null || !TextUtils.equals(uri.getPath(), "/ia3-diag.zip")
                 || !"r".equals(mode.substring(0, 1))) return null;
         return ParcelFileDescriptor.open(diagZip(getContext()),
