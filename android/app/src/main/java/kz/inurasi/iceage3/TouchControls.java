@@ -44,6 +44,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     static native int nativeFps();
     static native String nativeStats();
     static native int nativeApplyDisplay(String key, String value);
+    static native void nativeAudioCapture(int seconds);
 
     // CELL_PAD_CTRL_* (libs/input/cellPad.h)
     static final int SELECT = 1, L3 = 1 << 1, R3 = 1 << 2, START = 1 << 3, UP = 1 << 4, RIGHT = 1 << 5,
@@ -120,6 +121,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private float panelScroll, panelScrollMax;      /* the list scrolls like the other ports' menus */
     private float panelFit = 1f;                    /* vertical shrink factor, see drawPanel() */
     private float btnScale = 1f;                    /* global УПРАВЛЕНИЕ size multiplier, persisted */
+    private int captureLeft;                        /* B-022: seconds left of the running audio capture */
     private int pPointer = -1;                      /* the finger on the list */
     private float pDownY, pScroll0;
     private boolean pMoved;
@@ -430,6 +432,22 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             rebuildRows();
         }));
         rows.add(new Row(true, "СИСТЕМА"));
+        rows.add(new Row(captureLabel(), () -> {
+            if (captureLeft > 0) return;                 // a capture is running
+            try {
+                nativeAudioCapture(15);
+                captureLeft = 15;
+                new Thread(() -> {
+                    while (captureLeft > 0) {
+                        try { Thread.sleep(1000); } catch (InterruptedException ignored) { return; }
+                        captureLeft--;
+                        if (panelOpen) postInvalidate();
+                    }
+                    if (panelOpen) rebuildRowsLater();
+                }).start();
+            } catch (UnsatisfiedLinkError notLoadedYet) { }
+            rebuildRows();
+        }));
         rows.add(new Row("Диагностика: " + (stats != null ? stats.replace("|", " · ") : "…"),
                 () -> { stats = pollStats(); rebuildRows(); }));
         rows.add(new Row("Экспорт диагностики (ZIP)", this::exportZip));
@@ -445,6 +463,17 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         }));
         rows.add(new Row("Закрыть", () -> { panelOpen = false; invalidate(); }));
         panelScroll = 0; panelScrollMax = 0;
+    }
+
+    /** The capture row: countdown while the files are being written. */
+    private String captureLabel() {
+        return captureLeft > 0 ? "Захват звука: идёт (" + captureLeft + " с)"
+                               : "Захват звука: 15 с";
+    }
+
+    /** rebuildRows() from a non-UI thread (the capture countdown). */
+    private void rebuildRowsLater() {
+        post(() -> { rebuildRows(); invalidate(); });
     }
 
     private String pollStats() {
@@ -479,6 +508,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             zipOne(z, err, "logs/last_run_err_head.txt", true);
             zipOne(z, err, "logs/last_run_err_tail.txt", false);
             zipOne(z, new File(logs, "last_run_out.txt"), "logs/last_run_out_tail.txt", false);
+            // B-022 evidence: the raw captures, when one was taken. Both are
+            // bounded (15 s ≈ 5.7 MB each) and only exist after a capture.
+            zipFull(z, new File(dir, "audio_capture_mix.raw"), "audio_capture_mix.raw");
+            zipFull(z, new File(dir, "audio_capture_port0.raw"), "audio_capture_port0.raw");
         } catch (Exception e) {
             android.widget.Toast.makeText(getContext(),
                     "Не удалось собрать архив: " + e, android.widget.Toast.LENGTH_LONG).show();
@@ -507,6 +540,18 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     /** A head or a tail of a file, capped so the zip carries what a report
      * needs and not everything ever printed. */
+    /** A full copy of a small binary file (the audio captures); skipped when absent. */
+    private void zipFull(java.util.zip.ZipOutputStream z, File f, String name) {
+        if (!f.isFile()) return;
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            z.putNextEntry(new java.util.zip.ZipEntry(name));
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) z.write(buf, 0, n);
+            z.closeEntry();
+        } catch (Exception ignored) { }
+    }
+
     private void zipOne(java.util.zip.ZipOutputStream z, File f, String name, boolean head) {
         if (!f.isFile()) return;
         try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(f, "r")) {

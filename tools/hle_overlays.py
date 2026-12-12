@@ -2396,7 +2396,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACH
 AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
     path="libs/audio/cellAudio.c",
     base_sha256="58b026308ed925e5a7894387b2fc2accaf66dd5b48579509625db708b5db6f52",
-    patched_sha256="c915d628136dc42f6c164c0f685337057b42ea129cde7dce33c78b2c3803c116",
+    patched_sha256="d8f785bc80010a109cb4917044c5bef7d8a30933371e0d14366024df676a9e37",
     compile=False,   # compiled inside the runtime build; the sha check is the gate here
     replacements=(
         (
@@ -2467,9 +2467,31 @@ AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
 '#if AUDIO_BACKEND_SDL\n                fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples, dev %u paused %d\\n",\n                        rn / el, dry, audio_backend_queued_samples(),\n                        SDL_GetAudioStreamDevice(s_sdl_audio_stream),\n                        s_sdl_audio_stream ? (int)SDL_AudioStreamDevicePaused(s_sdl_audio_stream) : -1);\n#else\n                fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples\\n",\n                        rn / el, dry, audio_backend_queued_samples());\n#endif',
 '#if AUDIO_BACKEND_SDL\n                { static unsigned long long gg0, gb0;\n                  fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples, gaps %llu (%llu blk), dev %u paused %d\\n",\n                          rn / el, dry, audio_backend_queued_samples(),\n                          g_audio_gaps - gg0, g_audio_gap_blocks - gb0,\n                          SDL_GetAudioStreamDevice(s_sdl_audio_stream),\n                          s_sdl_audio_stream ? (int)SDL_AudioStreamDevicePaused(s_sdl_audio_stream) : -1);\n                  gg0 = g_audio_gaps; gb0 = g_audio_gap_blocks; }\n#else\n                fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples\\n",\n                        rn / el, dry, audio_backend_queued_samples());\n#endif',
         ),
+        (
+'static void audio_dump_mix(void)\n{\n    static FILE* wf = (FILE*)-1;\n    if (wf == (FILE*)-1) { const char* e = getenv("AUDIO_WAV"); wf = e ? fopen(e, "wb") : NULL; }\n    if (wf) fwrite(s_mix_buffer, sizeof(float), CELL_AUDIO_BLOCK_SAMPLES * 2, wf);\n}',
+'static void audio_dump_mix(void)\n{\n    /* Round 15: the mix capture is a settings-panel action (Захват звука),\n     * so AUDIO_WAV is re-read every ~2 s instead of once at the first\n     * block -- a new path starts a fresh file, unsetting closes it. */\n    static FILE* wf = NULL;\n    static char wf_path[512] = "";\n    static int since_check = 0;\n    if (++since_check >= 37) {                       /* 37 blocks ≈ 2 s */\n        since_check = 0;\n        const char* e = getenv("AUDIO_WAV");\n        const int want = e && e[0] && strlen(e) < sizeof wf_path;\n        if (want && strcmp(wf_path, e) != 0) {\n            if (wf) fclose(wf);\n            wf = fopen(e, "wb");\n            snprintf(wf_path, sizeof wf_path, "%s", e);\n        } else if (!want && wf) {\n            fclose(wf); wf = NULL; wf_path[0] = 0;\n        }\n    }\n    if (wf) fwrite(s_mix_buffer, sizeof(float), CELL_AUDIO_BLOCK_SAMPLES * 2, wf);\n}',
+        ),
+        (
+'        { static FILE* rf = (FILE*)-1;\n          if (rf == (FILE*)-1) { const char* e = getenv("AUDIO_PORT_RAW"); rf = e ? fopen(e, "wb") : NULL; }\n          if (rf && p != 0) {\n              u32 hdr[2] = { (u32)p, block_idx };\n              fwrite(hdr, 4, 2, rf);\n              for (u32 k = 0; k < CELL_AUDIO_BLOCK_SAMPLES * nch; k++) {\n                  float f = ld_be_f32(&src[k]); fwrite(&f, 4, 1, rf); }\n          } }',
+'        { /* Round 15: re-read every ~2 s like the mix capture, and take\n           * port 0 too when AUDIO_PORT_RAW0=1 -- the game\'s voice output\n           * (FMOD\'s mixed stereo) is port 0, and B-022\'s buzz is a defect\n           * in what it WRITES, so the capture has to include it. */\n          static FILE* rf = NULL;\n          static int take0 = -1;\n          static int since_check = 0;\n          if (++since_check >= 37) { since_check = 0;\n              const char* e = getenv("AUDIO_PORT_RAW");\n              if (e && e[0]) {\n                  if (!rf) rf = fopen(e, "wb");\n                  const char* e0 = getenv("AUDIO_PORT_RAW0");\n                  take0 = e0 && e0[0] == \'1\';\n              } else if (rf) { fclose(rf); rf = NULL; take0 = -1; }\n          }\n          if (rf && (p != 0 || take0 == 1)) {\n              u32 hdr[2] = { (u32)p, block_idx };\n              fwrite(hdr, 4, 2, rf);\n              for (u32 k = 0; k < CELL_AUDIO_BLOCK_SAMPLES * nch; k++) {\n                  float f = ld_be_f32(&src[k]); fwrite(&f, 4, 1, rf); }\n          } }',
+        ),
     ),
 )
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, AUDIO_QUEUE_FILE_OVERLAY)
+
+SPU_TASKSYS_DIAG_FILE_OVERLAY = FileOverlay(
+    path="runtime/spu/spu_channels.c",
+    base_sha256="267712893074a6eb80cbf9a31b0805af26178ef187b6ef29513d04d35d260657",
+    patched_sha256="997858f89f1bded33ab0445413f020771221736850f2bef6ea84842d72f73125",
+    compile=False,
+    replacements=(
+        (
+'    { static int s_sa = -1; if (s_sa < 0) s_sa = getenv("YDKJ_SYSCALL_ARG") ? 1 : 0;\n      if (s_sa) { static int _n = 0; if (PS3_LOG_FIRST(_n, 40)) {',
+'    { static int s_sa = -1;\n      if (s_sa < 0) { const char* e = getenv("YDKJ_SYSCALL_ARG"); if (e) s_sa = (e[0] == \'0\') ? 0 : 1;\n#if defined(__ANDROID__)\n        else s_sa = 1;   /* B-022: the unknown num=0 SPURS task needs its LS argument\n                          * named from a device log; the 40-line budget keeps the\n                          * log readable */\n#endif\n        if (s_sa < 0) s_sa = 0; }\n      if (s_sa) { static int _n = 0; if (PS3_LOG_FIRST(_n, 40)) {',
+        ),
+    ),
+)
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, SPU_TASKSYS_DIAG_FILE_OVERLAY)
 
 SYS_WAIT_SEM_THROTTLE_FILE_OVERLAY = FileOverlay(
     path="runtime/syscalls/sys_semaphore.c",

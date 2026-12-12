@@ -223,8 +223,7 @@ extern volatile int g_rsx_display_reload;   /* rsx_draw_engine.c, same .so */
 extern "C" JNIEXPORT jint JNICALL
 Java_kz_inurasi_iceage3_TouchControls_nativeApplyDisplay(JNIEnv* env, jclass clazz,
                                                          jstring key, jstring value)
-{
-    (void)clazz;
+{    (void)clazz;
     if (!key || !value) return 0;
     const char* k = env->GetStringUTFChars(key, nullptr);
     const char* v = env->GetStringUTFChars(value, nullptr);
@@ -250,6 +249,50 @@ Java_kz_inurasi_iceage3_TouchControls_nativeApplyDisplay(JNIEnv* env, jclass cla
     if (k) env->ReleaseStringUTFChars(key, k);
     if (v) env->ReleaseStringUTFChars(value, v);
     return ok;
+}
+
+/* ---- B-022 audio capture (the settings panel's Захват звука row) ----
+ *
+ * The elephant-line buzz is a defect in what the game WRITES into its
+ * audio port, not in the mixer that relays it -- so the capture files
+ * (the final mix, and port 0's own blocks) have to be written by
+ * cellAudio while the user reproduces the sound. The mixer re-reads
+ * these envs every ~2 s (round-15 overlay), so setting them starts a
+ * fresh capture file and unsetting closes it; a detached thread stops
+ * the capture after the requested seconds. The files land next to the
+ * logs (files/audio_capture_*.raw) and the diagnostics ZIP carries
+ * them. Raw f32, host-endian: the mix is stereo 48 kHz (ffmpeg -f f32le
+ * -ar 48000 -ac 2), port-0 blocks carry a u32 port, u32 block header
+ * and are 2ch BE-converted by the writer. */
+static std::string s_capture_dir;
+
+static void* audio_capture_stop_timer(void* arg)
+{
+    int left = (int)(intptr_t)arg;
+    while (left > 0) { sleep(1); left--; }
+    unsetenv("AUDIO_WAV");
+    unsetenv("AUDIO_PORT_RAW");
+    unsetenv("AUDIO_PORT_RAW0");
+    fprintf(stderr, "[ia3] audio capture finished (audio_capture_mix.raw, audio_capture_port0.raw)\n");
+    return nullptr;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_kz_inurasi_iceage3_TouchControls_nativeAudioCapture(JNIEnv* env, jclass clazz, jint seconds)
+{
+    (void)env; (void)clazz;
+    if (s_capture_dir.empty()) return;
+    char mix[512], port[512];
+    snprintf(mix, sizeof mix, "%s/audio_capture_mix.raw", s_capture_dir.c_str());
+    snprintf(port, sizeof port, "%s/audio_capture_port0.raw", s_capture_dir.c_str());
+    setenv("AUDIO_WAV", mix, 1);
+    setenv("AUDIO_PORT_RAW", port, 1);
+    setenv("AUDIO_PORT_RAW0", "1", 1);
+    fprintf(stderr, "[ia3] audio capture started (%d s): %s + audio_capture_port0.raw\n", seconds, mix);
+    static pthread_t stopper;
+    pthread_create(&stopper, nullptr, audio_capture_stop_timer,
+                   (void*)(intptr_t)(seconds > 1 ? seconds : 1));
+    pthread_detach(stopper);
 }
 
 /* PPU_WAITPROF records the time guest threads spend inside lv2 syscalls and
@@ -284,6 +327,7 @@ extern "C" int SDL_main(int argc, char** argv)
         return 1;
     }
     const std::string F = ext;
+    s_capture_dir = F;
 
     const std::string logs = F + "/logs";
     mkdirs(F); mkdirs(logs);
