@@ -33,4 +33,10 @@ gcc -O1 -std=gnu17 -w tools/audio_selftest.c "$WORK/libs/audio/cellAudio.c" \
     -I "$SDL_INC" -L "$SDL_LIB" -lSDL3 -lm -lpthread -ldl \
     -o "$WORK/audio_selftest"
 
+# Both pacing paths ship: the queue-paced branch (desktops) and the
+# clock-paced branch (Android's default since the garble round). Each run
+# of the self-test proves one of them end to end.
+echo "== self-test: queue pacing =="
 LD_LIBRARY_PATH="$SDL_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$WORK/audio_selftest"
+echo "== self-test: clock pacing (the Android default) =="
+LD_LIBRARY_PATH="$SDL_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" AUDIO_PACE=c "$WORK/audio_selftest"

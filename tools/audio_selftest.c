@@ -212,13 +212,19 @@ int main(void)
     SDL_AudioStream* st = (SDL_AudioStream*)cellAudio_test_stream();
     if (!st) { fprintf(stderr, "SELFTEST FAIL: no stream to pause\n"); goto out; }
     fprintf(stderr, "SELFTEST: pausing the mixer's output stream\n");
-    if (!SDL_PauseAudioStreamDevice(st)) { fprintf(stderr, "SELFTEST FAIL: pause rejected\n"); goto out; }
-    sleep(1);
-    if (!SDL_AudioStreamDevicePaused(st)) { fprintf(stderr, "SELFTEST FAIL: device did not pause (setup broken)\n"); goto out; }
+    /* Observe the pause taking effect in the microseconds after the call:
+     * on the clock-paced path the mixer's watchdog resumes it within its
+     * first ~0.5 s tick, which is the FIX working, not a broken setup. */
+    int setup_ok = 0;
+    for (int t = 0; t < 3 && !setup_ok; t++) {
+        if (!SDL_PauseAudioStreamDevice(st)) { fprintf(stderr, "SELFTEST FAIL: pause rejected\n"); goto out; }
+        if (SDL_AudioStreamDevicePaused(st)) setup_ok = 1;
+    }
+    if (!setup_ok) { fprintf(stderr, "SELFTEST FAIL: the pause was never observable\n"); goto out; }
 
     int revived = 0;
-    for (int i = 0; i < 40; i++) {                      /* up to 4 s past the 1.5 s threshold */
-        sleep(1);
+    for (int i = 0; i < 40; i++) {                      /* up to 10 s for the self-heal */
+        usleep(250000);
         if (!SDL_AudioStreamDevicePaused(st)) { revived = 1; break; }
     }
     if (!revived) { fprintf(stderr, "SELFTEST FAIL: the self-heal never resumed the paused device\n"); goto out; }

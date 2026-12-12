@@ -2396,7 +2396,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACH
 AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
     path="libs/audio/cellAudio.c",
     base_sha256="58b026308ed925e5a7894387b2fc2accaf66dd5b48579509625db708b5db6f52",
-    patched_sha256="f1a3c073043e03830beb6b044b454640b5f8933344b4bf15296bade00b35292a",
+    patched_sha256="c915d628136dc42f6c164c0f685337057b42ea129cde7dce33c78b2c3803c116",
     compile=False,   # compiled inside the runtime build; the sha check is the gate here
     replacements=(
         (
@@ -2446,6 +2446,26 @@ AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
         (
 '        { static int pk_on = -1; if (pk_on < 0) pk_on = getenv("AUDIO_PEAK") ? 1 : 0;\n          if (pk_on) {\n              const float pk = audio_mix_peak(); if (pk > peak) peak = pk;\n              if (++peak_blocks % 188 == 0) { fprintf(stderr, "[audio-peak] %lu s: peak %.4f\\n", peak_blocks / 188, peak); peak = 0.0f; }\n          } }',
 '        { static int pk_on = -1;\n          if (pk_on < 0) { const char* e = getenv("AUDIO_PEAK"); if (e) pk_on = (e[0] == \'0\') ? 0 : 1;\n#if defined(__ANDROID__)\n            else pk_on = 1;   /* the loudness meter is how a device log proves the game still produces audio */\n#endif\n            if (pk_on < 0) pk_on = 0; }\n          if (pk_on) {\n              const float pk = audio_mix_peak(); if (pk > peak) peak = pk;\n              if (++peak_blocks % 188 == 0) { fprintf(stderr, "[audio-peak] %lu s: peak %.4f\\n", peak_blocks / 188, peak); peak = 0.0f; }\n          } }',
+        ),
+        (
+'    int clock_paced = 0;\n    { const char* e = getenv("AUDIO_PACE"); if (e && e[0] == \'c\') clock_paced = 1; }',
+'    int clock_paced = 0;\n    { const char* e = getenv("AUDIO_PACE"); if (e && e[0] == \'c\') clock_paced = 1;\n#if defined(__ANDROID__)\n      else if (!e) clock_paced = 1;   /* AAudio pulls 960-frame bursts: pacing on the\n                                       * queue fires the guest\'s one-deep notify queue\n                                       * in bursts of three, FMOD drops the surplus,\n                                       * writes fall behind consumption and the mix\n                                       * reads stale ring blocks -- the garble g16\n                                       * named. The clock keeps one notify per\n                                       * 5.33 ms period, as the PS3 does; audio_pace.h\n                                       * is the Windows cure, same disease.\n                                       * AUDIO_PACE=q returns to the queue. */\n#endif\n    }',
+        ),
+        (
+'            const u32 queued_blocks = has_device\n                ? audio_backend_queued_samples() / CELL_AUDIO_BLOCK_SAMPLES : 0;',
+'            const u32 queued_blocks = has_device\n                ? audio_backend_queued_samples() / CELL_AUDIO_BLOCK_SAMPLES : 0;\n#if AUDIO_BACKEND_SDL\n            /* The clock branch\'s self-heal: a paused device (Android\'s focus\n             * loss) pins the queue at the HI watermark, which SKIPs look\n             * exactly like a healthy drift guard -- watch SDL\'s own pause\n             * flag every ~0.5 s instead of guessing from the queue. */\n            { static int wd = 0, paused_ms = 0;\n              if (++wd >= 94) { wd = 0;\n                  if (s_sdl_audio_stream && SDL_AudioStreamDevicePaused(s_sdl_audio_stream)) {\n                      paused_ms += 500;\n                      if (paused_ms == 500)\n                          fprintf(stderr, "[audio-dev] device paused (queued %u blk) -- resume\\n", queued_blocks);\n                      SDL_ResumeAudioStreamDevice(s_sdl_audio_stream);\n                      if (paused_ms >= 5000 && paused_ms % 5000 == 0) {\n                          fprintf(stderr, "[audio-dev] still paused %d ms -- rebuilding the stream\\n", paused_ms);\n                          SDL_DestroyAudioStream(s_sdl_audio_stream);\n                          s_sdl_audio_stream = NULL;\n                          if (audio_backend_init() != 0)\n                              fprintf(stderr, "[audio-dev] rebuild failed: %s\\n", SDL_GetError());\n                      }\n                  } else if (paused_ms) {\n                      fprintf(stderr, "[audio-dev] pause cleared after %d ms\\n", paused_ms);\n                      paused_ms = 0;\n                  }\n              } }\n#endif',
+        ),
+        (
+'        { static int s_gaps = -1; if (s_gaps < 0) s_gaps = getenv("AUDIO_GAPS") ? 1 : 0;',
+'        { static int s_gaps = -1;\n          if (s_gaps < 0) { const char* e = getenv("AUDIO_GAPS"); if (e) s_gaps = (e[0] == \'0\') ? 0 : 1;\n#if defined(__ANDROID__)\n            else s_gaps = 1;   /* blocks the game did not write in time are heard as\n                                * the garble; the counter is how the log proves or\n                                * clears the notify-drop theory (g16) */\n#endif\n            if (s_gaps < 0) s_gaps = 0; }',
+        ),
+        (
+'              static unsigned cap = 0; if (!cap) { const char* e = getenv("AUDIO_GAPS"); cap = (e && atoi(e) > 1) ? (unsigned)atoi(e) : 400u; }',
+'              static unsigned cap = 0;\n              if (!cap) { const char* e = getenv("AUDIO_GAPS");\n#if defined(__ANDROID__)\n                  cap = (e && atoi(e) > 1) ? (unsigned)atoi(e) : 40u;\n#else\n                  cap = (e && atoi(e) > 1) ? (unsigned)atoi(e) : 400u;\n#endif\n              }',
+        ),
+        (
+'#if AUDIO_BACKEND_SDL\n                fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples, dev %u paused %d\\n",\n                        rn / el, dry, audio_backend_queued_samples(),\n                        SDL_GetAudioStreamDevice(s_sdl_audio_stream),\n                        s_sdl_audio_stream ? (int)SDL_AudioStreamDevicePaused(s_sdl_audio_stream) : -1);\n#else\n                fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples\\n",\n                        rn / el, dry, audio_backend_queued_samples());\n#endif',
+'#if AUDIO_BACKEND_SDL\n                { static unsigned long long gg0, gb0;\n                  fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples, gaps %llu (%llu blk), dev %u paused %d\\n",\n                          rn / el, dry, audio_backend_queued_samples(),\n                          g_audio_gaps - gg0, g_audio_gap_blocks - gb0,\n                          SDL_GetAudioStreamDevice(s_sdl_audio_stream),\n                          s_sdl_audio_stream ? (int)SDL_AudioStreamDevicePaused(s_sdl_audio_stream) : -1);\n                  gg0 = g_audio_gaps; gb0 = g_audio_gap_blocks; }\n#else\n                fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples\\n",\n                        rn / el, dry, audio_backend_queued_samples());\n#endif',
         ),
     ),
 )

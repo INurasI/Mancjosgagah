@@ -1,5 +1,17 @@
 # TEST_RESULTS.md — результаты проверок
 
+## 2026-12-12 — раунд 14 (release beta-r14): гарбл = burst-пейcинг; clock-pacing + gap-метрика
+
+| Проверка | Результат |
+|---|---|
+| g16 [audio-peak] | ✅ инструмент сработал: пик 0.2–0.52 весь игровой сеанс (тишина только в меню до 32 с) → контент производится, гарбл = поряхдок сэмплов |
+| Корневая причина | ✅ код + документация fork'а: queue-pacing + AAudio 960-кадровые bursts → notify-бурсты → одноглубокая очередь FMOD теряет события → writes < consumption → протухшее кольцо («a regular crackle» — та же болезнь Windows, уже лечённая часами) |
+| Фикс | ✅ cellAudio f1a3c073→c915d628: AUDIO_PACE=clock дефолт Android; watchdog SDL-paused в clock-ветке (resume/rebuild); AUDIO_GAPS дефолт + gaps в [audio-rate] |
+| Самотест | ✅ ОБЕ ветки PASS локально (queue + clock); ci_audio_selftest.sh гоняет обе; Unit 69/69; compile OK |
+| CI | ⏳ пуш (r14) — linux-runtime + Android release |
+| Device-подтверждение | ⏳ ОЖИДАЕТСЯ: речь разборчива; [audio-rate] gaps ≈ 0; [audio-gap]-строки — только на редких гост-хичах |
+| FPS | ❌ не изменился (36–41 @0.75, гост-CPU ~24 мс — предел без лифт-работы) |
+
 ## 2026-12-12 — раунд 13 (`cd8605b`): CI-самотест аудио — звук доказан без устройства
 
 | Проверка | Результат |
