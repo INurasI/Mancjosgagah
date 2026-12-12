@@ -200,10 +200,10 @@ Java_kz_inurasi_iceage3_TouchControls_nativeStats(JNIEnv* env, jclass clazz)
     (void)clazz;
     long hwm, rss;
     rss_kb(&hwm, &rss);
-    float f = 0.75f;
+    float f = 0.5f;
     { const char* e = getenv("RSX_SCALE");
       if (e && *e) f = strtof(e, nullptr); }
-    if (f < 0.5f || f > 8.0f) f = 0.75f;
+    if (f < 0.5f || f > 8.0f) f = 0.5f;
     char buf[128];
     snprintf(buf, sizeof buf, "RAM %ld MB | %u x %u | %d ms",
              rss / 1024, (unsigned)(1280 * f), (unsigned)(720 * f), s_ia3_ftms / 10);
@@ -265,7 +265,12 @@ static void* waitprof_timer(void* arg)
     (void)arg;
     for (;;) {
         usleep(5000000);
-        ppu_waitprof_report(5.0);
+        /* Checked each tick: the def() that sets PPU_WAITPROF runs after
+         * this thread starts (def uses overwrite=0 and the ini may set it
+         * too), so a one-time read at startup missed it -- the round-7
+         * build gathered the wait numbers and printed nothing. */
+        const char* wp = getenv("PPU_WAITPROF");
+        if (wp && *wp && strcmp(wp, "0")) ppu_waitprof_report(5.0);
     }
     return nullptr;
 }
@@ -297,15 +302,6 @@ extern "C" int SDL_main(int argc, char** argv)
     LOGI("files: %s; game log: %s/last_run_err.txt", F.c_str(), logs.c_str());
 
     apply_ini(F + "/iceage3.ini");
-
-    /* The wait profiler's printer: gatherers exist in the runtime, the
-     * clock lives here. Off entirely when PPU_WAITPROF is unset/0. */
-    { const char* wp = getenv("PPU_WAITPROF");
-      if (wp && *wp && strcmp(wp, "0")) {
-          pthread_t t;
-          if (pthread_create(&t, nullptr, waitprof_timer, nullptr) == 0)
-              pthread_detach(t);
-      } }
 
     const std::string eboot = F + "/game/PS3_GAME/USRDIR/EBOOT.elf";
     if (!exists(eboot)) {
@@ -376,7 +372,7 @@ extern "C" int SDL_main(int argc, char** argv)
     // GPUs). A Mali-class phone is fill-bound at full 720p. RSX_ANISO 2: the
     // engine's unset default is 16x, which costs real texture bandwidth on
     // these GPUs; the console's own filtering was trilinear (dod3's "1").
-    def("RSX_SCALE", "0.75");
+    def("RSX_SCALE", "0.5");            // GPU-proven: 6 ms/frame at 640x360 vs 28 ms at 960x540, 70 ms at 1080
     def("RSX_ANISO", "2");
     // Round-4 diagnosis: the fork's per-frame breakdown for every frame over
     // 34 ms -- walker's GPU wait, texture uploads (create/decode/stage),
@@ -406,6 +402,13 @@ extern "C" int SDL_main(int argc, char** argv)
     char arg0[] = "IceAge3Recomp";
     std::string a1 = eboot;
     char* argv2[] = {arg0, a1.data(), nullptr};
+    /* The wait profiler's printer: gatherers exist in the runtime, the
+     * clock lives here. The thread checks PPU_WAITPROF each tick. */
+    { pthread_t t;
+      if (pthread_create(&t, nullptr, waitprof_timer, nullptr) == 0)
+          pthread_detach(t);
+      else fprintf(stderr, "[android] waitprof timer did not start\n"); }
+
     const int rc = game_main(2, argv2);
 
     long hwm, rss;

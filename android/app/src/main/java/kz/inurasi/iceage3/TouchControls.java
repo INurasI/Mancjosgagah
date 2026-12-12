@@ -110,10 +110,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
      * and when it applies) and an optional right-aligned value. */
     private static final class Row {
         final boolean header;
-        final String label, sub, value;
+        final String label, sub;      /* the value lives in the label, like the other ports' one-line menus */
         final Runnable action;
-        Row(boolean h, String l) { header = h; label = l; sub = null; value = null; action = null; }
-        Row(String l, String s, String v, Runnable a) { header = false; label = l; sub = s; value = v; action = a; }
+        Row(boolean h, String l) { header = h; label = l; sub = null; action = null; }
+        Row(String l, String sub2, Runnable a) { header = false; label = l; sub = sub2; action = a; }
     }
     private final java.util.ArrayList<Row> rows = new java.util.ArrayList<>();
     private float panelScroll, panelScrollMax;      /* the list scrolls like the other ports' menus */
@@ -315,7 +315,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     private String graphicsName() {
         float f;
-        try { f = Float.parseFloat(iniValue("RSX_SCALE", "0.75")); } catch (Exception e) { f = 0.75f; }
+        try { f = Float.parseFloat(iniValue("RSX_SCALE", "0.5")); } catch (Exception e) { f = 0.5f; }
         if (f <= 0.6f) return "640x360";
         if (f <= 0.9f) return "960x540";
         if (f <= 1.2f) return "1280x720";
@@ -324,7 +324,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     private String presetName() {
         float f;
-        try { f = Float.parseFloat(iniValue("RSX_SCALE", "0.75")); } catch (Exception e) { f = 0.75f; }
+        try { f = Float.parseFloat(iniValue("RSX_SCALE", "0.5")); } catch (Exception e) { f = 0.5f; }
         if (f <= 0.6f) return "Быстрая";
         if (f <= 1.2f) return "Стандарт";
         return "Красивая";
@@ -381,31 +381,29 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private void rebuildRows() {
         rows.clear();
         rows.add(new Row(true, "ГРАФИКА"));
-        rows.add(new Row("Графика", "внутренний рендер · применяется сразу", graphicsName(), () -> {
+        rows.add(new Row("Графика: " + graphicsName(), "применяется сразу", () -> {
             String g = graphicsName();
             applyGraphics(g.equals("640x360") ? "0.75" : g.equals("960x540") ? "1.0"
                         : g.equals("1280x720") ? "1.5" : "0.5");
         }));
-        rows.add(new Row("Пресет", "Быстрая 640x360 · Стандарт 960x540 · Красивая 1280x720", presetName(), () -> {
+        rows.add(new Row("Пресет: " + presetName(), "640 / 960 / 720", () -> {
             String p = presetName();
             if (p.equals("Быстрая")) { applyGraphics("0.75"); iniWrite("RSX_ANISO", "2"); }
             else if (p.equals("Стандарт")) { applyGraphics("1.0"); iniWrite("RSX_ANISO", "4"); }
             else { applyGraphics("0.5"); iniWrite("RSX_ANISO", "1"); }
             rebuildRows();
         }));
-        rows.add(new Row("Вертикальная синхронизация", "применяется сразу", vsyncName(), () -> {
+        rows.add(new Row("VSync: " + vsyncName(), "сразу", () -> {
             applyVsync(vsyncName().equals("Вкл") ? "0" : "1");
         }));
-        rows.add(new Row("Поворот экрана", "если кадр боком · применяется сразу", rotationName(), this::applyRotation));
-        rows.add(new Row(true, "ЗВУК"));
-        rows.add(new Row("Буфер звука", "40 → 80 → 160 мс · со следующего запуска",
-                iniValue("PS3_AUDIO_BUF_MS", "40") + " мс", () -> {
+        rows.add(new Row("Поворот: " + rotationName(), "если кадр боком · сразу", this::applyRotation));
+        rows.add(new Row(true, "ЗВУК И УПРАВЛЕНИЕ"));
+        rows.add(new Row("Звук: " + iniValue("PS3_AUDIO_BUF_MS", "40") + " мс", "со следующего запуска", () -> {
             String cur = iniValue("PS3_AUDIO_BUF_MS", "40");
             iniWrite("PS3_AUDIO_BUF_MS", cur.equals("40") ? "80" : cur.equals("80") ? "160" : "40");
             rebuildRows();
         }));
-        rows.add(new Row(true, "УПРАВЛЕНИЕ"));
-        rows.add(new Row("Настроить раскладку", "кнопки, стики, размер, SAVE", null, () -> {
+        rows.add(new Row("Раскладка", null, () -> {
             panelOpen = false;
             for (Btn b : btns) b.pointer = -1;   // the editor never presses the game's buttons
             letGo(ls); letGo(rs);
@@ -413,26 +411,26 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             editMode = true;
             invalidate();
         }));
-        rows.add(new Row("Прозрачность кнопок", "30 → 50 → 70 → 100 · сразу", opacity + "%", () -> {
+        rows.add(new Row("Прозрачность: " + opacity + "%", "сразу", () -> {
             opacity = opacity >= 100 ? 30 : opacity >= 70 ? 100 : opacity >= 50 ? 70 : 50;
             iniWrite("IA3_TOUCH_OPACITY", String.valueOf(opacity));
             rebuildRows();
         }));
         rows.add(new Row(true, "СИСТЕМА"));
-        rows.add(new Row("Диагностика", "RAM · внутренний рендер · кадр · API",
-                stats != null ? stats.replace("|", "·") : "…", () -> { stats = pollStats(); rebuildRows(); }));
-        rows.add(new Row("Экспорт диагностики (ZIP)", "логи + ini + устройство · одним тапом", null, this::exportZip));
-        rows.add(new Row("Журнал текстом", "хвост лога последнего запуска", null, this::sendLog));
-        rows.add(new Row("Подробный лог", "штампы каждого ожидания · со следующего запуска", verboseName(), () -> {
+        rows.add(new Row("Диагностика: " + (stats != null ? stats.replace("|", " · ") : "…"),
+                "RAM · кадр · Vulkan", () -> { stats = pollStats(); rebuildRows(); }));
+        rows.add(new Row("Экспорт диагностики (ZIP)", "логи + ini + устройство", this::exportZip));
+        rows.add(new Row("Журнал текстом", null, this::sendLog));
+        rows.add(new Row("Подробный лог: " + verboseName(), "со следующего запуска", () -> {
             iniWrite("PS3_VERBOSE", verboseName().equals("Вкл") ? "0" : "1");
             rebuildRows();
         }));
-        rows.add(new Row("Выход", "настройки применятся при новом запуске", null, () -> {
+        rows.add(new Row("Выход", null, () -> {
             panelOpen = false;
             ((Activity) getContext()).finishAndRemoveTask();
             android.os.Process.killProcess(android.os.Process.myPid());
         }));
-        rows.add(new Row("Закрыть", null, null, () -> { panelOpen = false; invalidate(); }));
+        rows.add(new Row("Закрыть", null, () -> { panelOpen = false; invalidate(); }));
         panelScroll = 0; panelScrollMax = 0;
     }
 
@@ -534,6 +532,17 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         getContext().startActivity(Intent.createChooser(i, "Отправить лог"));
     }
 
+    /** Draws one line, shrinking it until it fits the width -- the guarantee
+     * that no menu text ever runs off the screen (the round-7 sub lines did
+     * on every device wider than a tablet). */
+    private void drawFitted(Canvas c, String t, float x, float y, float size, float maxW, int color) {
+        text.setTextSize(size);
+        final float tw = text.measureText(t);
+        if (tw > maxW && tw > 0) text.setTextSize(Math.max(size * 0.55f, size * maxW / tw));
+        text.setColor(color);
+        c.drawText(t, x, y, text);
+    }
+
     private void drawPanel(Canvas c) {
         final float w = getWidth(), h = getHeight();
         fill.setColor(alpha(0xE6141A22));
@@ -543,9 +552,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         c.drawRoundRect(panelR, rad, rad, fill);
         c.drawRoundRect(panelR, rad, rad, line);
 
-        final float pad = 0.3f * u, padX = 0.5f * u;
+        final float pad = 0.3f * u, padX = 0.45f * u;
         float contentH = 0;
-        for (Row r : rows) contentH += r.header ? 0.55f * u : 0.9f * u;
+        for (Row r : rows) contentH += r.header ? 0.5f * u : 0.88f * u;
         contentH += pad;
         final float viewTop = panelR.top + pad, viewBot = panelR.bottom - pad;
         panelScrollMax = Math.max(0, contentH - (viewBot - viewTop));
@@ -558,38 +567,31 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         float y = viewTop - panelScroll;
         for (int i = 0; i < rows.size(); i++) {
             final Row r = rows.get(i);
-            final float rh = r.header ? 0.55f * u : 0.9f * u;
+            final float rh = r.header ? 0.5f * u : 0.88f * u;
             if (y + rh >= viewTop && y <= viewBot) {
                 if (r.header) {
-                    text.setColor(0xFF7C8A9C);
-                    text.setTextSize(0.27f * u);
-                    c.drawText(r.label, panelR.left + padX, y + rh * 0.72f, text);
+                    drawFitted(c, r.label, panelR.left + padX, y + rh * 0.7f, 0.26f * u,
+                               panelR.width() - 2 * padX, 0xFF7C8A9C);
                 } else {
                     if (i == pPressed) {
                         fill.setColor(alpha(0x2E7FD4FF));
                         c.drawRoundRect(panelR.left + 0.15f * u, y + 0.04f * u,
                                         panelR.right - 0.15f * u, y + rh - 0.04f * u, 0.18f * u, 0.18f * u, fill);
                     }
-                    text.setColor(0xFFE8EDF4);
-                    text.setTextSize(0.37f * u);
-                    c.drawText(r.label, panelR.left + padX, y + 0.38f * u, text);
-                    if (r.sub != null) {
-                        text.setColor(0xFF8FA0B3);
-                        text.setTextSize(0.26f * u);
-                        c.drawText(r.sub, panelR.left + padX, y + 0.72f * u, text);
-                    }
-                    if (r.value != null) {
-                        text.setColor(0xFFBFD7F2);
-                        text.setTextSize(0.35f * u);
-                        float vw = text.measureText(r.value + " \u203a");
-                        c.drawText(r.value + " \u203a", panelR.right - padX - vw, y + 0.38f * u, text);
-                    }
+                    drawFitted(c, r.label, panelR.left + padX, y + rh * 0.42f, 0.35f * u,
+                               panelR.width() - 2 * padX - 0.5f * u, 0xFFE8EDF4);
+                    if (r.sub != null)
+                        drawFitted(c, r.sub, panelR.left + padX, y + rh * 0.8f, 0.25f * u,
+                                   panelR.width() - 2 * padX - 0.5f * u, 0xFF8FA0B3);
+                    text.setTextSize(0.4f * u);            /* the chevron: every actionable row points right */
+                    text.setColor(0xFF6E829B);
+                    c.drawText("\u203a", panelR.right - padX - 0.3f * u, y + rh * 0.45f, text);
                 }
             }
             y += rh;
         }
         c.restore();
-        if (panelScrollMax > 0) {   /* the scrollbar: the other ports' menus have one too */
+        if (panelScrollMax > 0) {
             float barH = Math.max(0.6f * u, (viewBot - viewTop) * (viewBot - viewTop) / contentH);
             float barY = viewTop + (viewBot - viewTop - barH) * (panelScroll / panelScrollMax);
             fill.setColor(alpha(0x60FFFFFF));

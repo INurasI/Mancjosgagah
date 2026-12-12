@@ -2034,7 +2034,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ROTATION_FILE_
 VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
     path="libs/video/rsx_vulkan_encode.inc",
     base_sha256="e8182f4fea7aac7373f7fe04c3d9f874aab73655f6563e708565efa2a763e8f2",
-    patched_sha256="5d80c200b54cab6fd7e50c15608fba750850e2359bd26e30b8d471493d806d3d",
+    patched_sha256="bc0f089afe9063391db5faa8792be0b34e581315e5232ce7c0ec4c16848e5dd5",
     compile=False,   # included by rsx_vulkan_engine.c (SDL3 + Vulkan headers); the NDK/host build is the compile gate
     replacements=(
         (
@@ -2144,6 +2144,41 @@ VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
       const int want = (f == 90 || f == 180 || f == 270) ? f : 0;
       if (want != s_rot_env) s_rot_env = want;
       else if (s_display == od && s_win_w == ow && s_win_h == oh && s_vsync == ov && !hdr_new) return;
+    }""",
+        ),
+        (
+         """        const VkResult pr = vkQueuePresentKHR(s_queue, &pi);
+        if (pr == VK_ERROR_OUT_OF_DATE_KHR || pr == VK_SUBOPTIMAL_KHR) {
+            vkDeviceWaitIdle(s_dev);
+            eng_swapchain_create();
+        }""",
+         """        const VkResult pr = vkQueuePresentKHR(s_queue, &pi);
+        if (pr == VK_ERROR_OUT_OF_DATE_KHR) {
+            vkDeviceWaitIdle(s_dev);
+            eng_swapchain_create();
+        } else if (pr == VK_SUBOPTIMAL_KHR) {
+            /* The presentation went through; the driver only prefers other
+             * parameters, and the spec says the chain keeps presenting.
+             * Recreating here remade the chain on most frames on Mali --
+             * g10 counted 289 remakes inside a few hundred frames, each a
+             * device wait that unpipelines everything -- so it is the next
+             * true OUT_OF_DATE that remakes it instead. */
+            static u32 sub_n;
+            if (++sub_n % 60 == 1)
+                fprintf(stderr, "[rsx engine/vulkan] present SUBOPTIMAL, chain kept (%u so far)\\n", sub_n);
+        }""",
+        ),
+        (
+         """    } else if (present_surface && !s_headless && s_swap) {
+        vkDeviceWaitIdle(s_dev);
+        eng_swapchain_create();
+    }""",
+         """    } else if (present_surface && !s_headless && s_swap) {
+        static u32 acq_n;
+        if (++acq_n % 60 == 1)
+            fprintf(stderr, "[rsx engine/vulkan] acquire out of date, chain remade (%u so far)\\n", acq_n);
+        vkDeviceWaitIdle(s_dev);
+        eng_swapchain_create();
     }""",
         ),
         (
