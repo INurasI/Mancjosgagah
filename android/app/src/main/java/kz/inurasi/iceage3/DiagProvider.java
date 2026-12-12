@@ -20,8 +20,8 @@ import java.io.File;
 public class DiagProvider extends ContentProvider {
 
     /** The single file this provider shares: files/ia3-diag.zip. */
-    static File diagZip() {
-        return new File(getContext().getExternalFilesDir(null), "ia3-diag.zip");
+    static File diagZip(android.content.Context c) {
+        return new File(c.getExternalFilesDir(null), "ia3-diag.zip");
     }
 
     static Uri shareUri() {

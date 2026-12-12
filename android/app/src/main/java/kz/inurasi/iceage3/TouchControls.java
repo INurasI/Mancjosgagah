@@ -400,7 +400,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
      * tap shares it through DiagProvider, no storage permission. */
     private void exportZip() {
         panelOpen = false;
-        File out = kz.inurasi.iceage3.DiagProvider.diagZip();
+        File out = kz.inurasi.iceage3.DiagProvider.diagZip(getContext());
         try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(
                 new java.io.FileOutputStream(out))) {
             java.util.zip.ZipEntry dev = new java.util.zip.ZipEntry("device.txt");
