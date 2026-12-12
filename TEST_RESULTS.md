@@ -1,5 +1,22 @@
 # TEST_RESULTS.md — результаты проверок
 
+# TEST_RESULTS.md — результаты проверок
+
+## 2026-12-12 — раунд 11 (`74ebf25`, релиз `beta-74ebf2529e`): локальные гейты + g13-evidence
+
+| Проверка | Результат |
+|---|---|
+| g13-лог (beta-1ca54d77f3, устройство) | ✅ `[audio-rate] 187.5/187.5 blocks/s, queue ran dry 0 times` весь хвост; **[WAIT]=0** при VERBOSE=1 (троттлинг r10 работает); SUBOPTIMAL chain kept (буфер свопчейна мёртв) |
+| g13-стопы | ✅ идентифицированы: кадр 4119 = **1052 мс** (6 пайплайнов, 942 мс; opaque-draws 310–350 мс ожиданий), кластер 4118–4122; 17 медленных сборок = 6120 мс/сессия; `[LWM-BLOCK]` = гост-lwmutex pileup за волкером — механизм слышимого «қату» |
+| g13-скриншот | ✅ корень «меню дұрыс көрінбейді» — CENTER-align на левом якоре (B-017); вертикальный r10-фит подтверждён скриншотом (18 рядов в панели) |
+| Фикс меню (B-017) | ✅ drawPanel LEFT-align (шеврон CENTER) — локальный синтакс-чек Java (tree-sitter, hasError: false) |
+| Фикс дыбыса (B-018) | ✅ `PS3RECOMP_GUEST_DIR`+`RSX_GUEST_PREWARM` в android_main (`files/cache/guest`, mkdirs); форковый ahead-механизм подтверждён чтением кода (eng_guest_rebuild(dir,1), 6 воркеров RSX_ASYNC_THREADS по умолчанию); android_main syntax-check OK |
+| Unit suite | ✅ 69/69 `tools/test_tools.py` |
+| CI run 49001142412 (Linux runtime) | ✅ SUCCESS |
+| CI run 49001142359 (Android beta build) | ✅ SUCCESS → релиз `beta-74ebf2529e` (APK 105 296 520 B) |
+| Device-подтверждение | ⏳ ОЖИДАЕТСЯ: метки меню целиком; `[rsx engine] N of M listed pipelines built ahead` в бут-логе со 2-й сессии; нет стоп-кластеров компиляций в [hitch]-логе; звук без «қату» на переходах уровней |
+| Не подтверждено на устройстве | ⚠️ ≥60 fps в игре НЕ достигнуто (g13: 29–40 fps при RSX_SCALE=1.5 — выбор пользователя; GPU 27 мс @1280x720; при 0.5 — 30–35 fps, CPU/guest-bound ~25 мс) — финальный APK отложен по правилу раундов |
+
 ## 2026-12-10 — строгий Stage 2 гейт PASSED (`c6bd6e0`, run `48472986586`)
 
 | Проверка | Результат |
