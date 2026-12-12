@@ -43,8 +43,6 @@ public class LauncherActivity extends Activity {
             "Без кат-сцен cellSail (PS3_NO_SAIL)", "Гостевые шейдеры Vulkan (guest programs)",
             "Счётчик FPS на экране (IA3_FPS)"
     };
-    private EditText opacity;
-    private EditText rsScale, audioBuf;
     private Button layoutBtn;
 
     // ---- The launcher's look: a dark game-style theme, rounded cards, one
@@ -182,7 +180,7 @@ public class LauncherActivity extends Activity {
         styleText(installStatus, true);
         root.addView(installStatus);
 
-        LinearLayout settingsBox = collapsible(root, "Настройки (пишутся в iceage3.ini)");
+        LinearLayout settingsBox = collapsible(root, "Расширенные переключатели (основные настройки: ⚙ в игре)");
         for (int i = 0; i < opts.length; i++) {
             opts[i] = new CheckBox(this);
             opts[i].setText(OPT_LABELS[i]);
@@ -190,48 +188,6 @@ public class LauncherActivity extends Activity {
             styleText(opts[i], false);
             settingsBox.addView(opts[i]);
         }
-        LinearLayout op = new LinearLayout(this);
-        op.setOrientation(LinearLayout.HORIZONTAL);
-        opacity = new EditText(this);
-        styleEdit(opacity, "прозрачность %");
-        opacity.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        opacity.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(3) });
-        op.addView(opacity, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView opLabel = new TextView(this);
-        opLabel.setText("  прозрачность сенсорных кнопок, % (IA3_TOUCH_OPACITY)");
-        styleText(opLabel, true);
-        op.addView(opLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 3f));
-        settingsBox.addView(op);
-        opacity.setOnFocusChangeListener((v, has) -> { if (!has) saveIni(); });
-
-        LinearLayout rs = new LinearLayout(this);
-        rs.setOrientation(LinearLayout.HORIZONTAL);
-        rsScale = new EditText(this);
-        styleEdit(rsScale, "1.0");
-        rsScale.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        rsScale.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(5) });
-        rs.addView(rsScale, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView rsLabel = new TextView(this);
-        rsLabel.setText("  масштаб рендера 0.5–8 (RSX_SCALE; пусто = 0.75). Меньше = быстрее,\\n  помогает GPU и FPS на слабых телефонах; 1.0 = полные 1280×720");
-        styleText(rsLabel, true);
-        rs.addView(rsLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 3f));
-        rsScale.setOnFocusChangeListener((v, has) -> { if (!has) saveIni(); });
-        settingsBox.addView(rs);
-
-        LinearLayout ab = new LinearLayout(this);
-        ab.setOrientation(LinearLayout.HORIZONTAL);
-        audioBuf = new EditText(this);
-        styleEdit(audioBuf, "40");
-        audioBuf.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        audioBuf.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(3) });
-        ab.addView(audioBuf, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView abLabel = new TextView(this);
-        abLabel.setText("  буфер звука, мс 20–500 (PS3_AUDIO_BUF_MS; пусто = 40).\\n  Больше = звук реже заикается при просадках FPS");
-        styleText(abLabel, true);
-        ab.addView(abLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 3f));
-        audioBuf.setOnFocusChangeListener((v, has) -> { if (!has) saveIni(); });
-        settingsBox.addView(ab);
-
         layoutBtn = new Button(this);
         layoutBtn.setAllCaps(false);
         styleGhost(layoutBtn);
@@ -386,12 +342,6 @@ public class LauncherActivity extends Activity {
         }
 
         for (int i = 0; i < opts.length; i++) opts[i].setChecked("1".equals(readIni(OPT_KEYS[i], OPT_DEFAULTS[i])));
-        String op = readIni("IA3_TOUCH_OPACITY", "");
-        if (!opacity.getText().toString().equals(op)) opacity.setText(op);
-        String sc = readIni("RSX_SCALE", "");
-        if (!rsScale.getText().toString().equals(sc)) rsScale.setText(sc);
-        String ab = readIni("PS3_AUDIO_BUF_MS", "");
-        if (!audioBuf.getText().toString().equals(ab)) audioBuf.setText(ab);
         boolean editing = "1".equals(readIni("IA3_TOUCH_EDIT", "0"));
         layoutBtn.setText(editing
                 ? "Раскладка сенсорных кнопок: ВЫКЛЮЧИТЬ настройку"
@@ -418,31 +368,7 @@ public class LauncherActivity extends Activity {
 
     private void saveIni() {
         for (int i = 0; i < opts.length; i++) writeIni(OPT_KEYS[i], opts[i].isChecked() ? "1" : "0");
-        try {
-            String v = opacity.getText().toString().trim();
-            if (!v.isEmpty()) {
-                int n = Integer.parseInt(v);
-                if (n >= 1 && n <= 100) writeIni("IA3_TOUCH_OPACITY", String.valueOf(n));
-            }
-        } catch (NumberFormatException ignored) { }
-        try {
-            String v = rsScale.getText().toString().trim();
-            if (v.isEmpty()) writeIni("RSX_SCALE", null);      // removed: the runtime default (1.0) stands
-            else {
-                float f = Float.parseFloat(v);
-                if (f >= 0.5f && f <= 8f) writeIni("RSX_SCALE", v);
-            }
-        } catch (NumberFormatException ignored) { }
-        try {
-            String v = audioBuf.getText().toString().trim();
-            if (v.isEmpty()) writeIni("PS3_AUDIO_BUF_MS", null);
-            else {
-                int n = Integer.parseInt(v);
-                if (n >= 20 && n <= 500) writeIni("PS3_AUDIO_BUF_MS", String.valueOf(n));
-            }
-        } catch (NumberFormatException ignored) { }
     }
-
     /** iceage3.ini: KEY=VALUE lines; unknown lines survive, android_main.cpp's
      *  apply_ini reads the same file before its own defaults. */
     private String readIni(String key, String fallback) {

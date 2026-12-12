@@ -131,19 +131,31 @@ void* rss_thread(void*) {
 static volatile unsigned s_touch_btns;
 static volatile unsigned s_touch_sticks = 0x80808080u;
 static volatile int s_ia3_fps;
+static volatile int s_ia3_ftms;            /* mean frame interval x10 ms */
 
 static int touch_host_input(void* user, int focused, CellPadHostInput* out)
 {
     (void)user; (void)focused;
-    /* FPS: polls per second over a 1-second window. */
+    /* FPS: polls per second over a 1-second window; the mean poll-to-poll
+     * interval over that window is the frame time the player feels (the
+     * pad poll is the game's main loop cadence). */
     static long long fps_sec = -1;
     static int fps_count = 0;
+    static long long fps_last_ns = 0, fps_acc_ns = 0;
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     const long long now = (long long)ts.tv_sec;
+    const long long ns = (long long)ts.tv_sec * 1000000000ll + ts.tv_nsec;
+    if (fps_last_ns > 0) fps_acc_ns += ns - fps_last_ns;
+    fps_last_ns = ns;
     if (now != fps_sec) {
-        if (fps_sec >= 0) s_ia3_fps = fps_count;
+        if (fps_sec >= 0) {
+            s_ia3_fps = fps_count;
+            s_ia3_ftms = fps_count > 0
+                ? (int)((double)fps_acc_ns / (double)fps_count / 1e5 + 0.5) : 0;
+        }
         fps_count = 0;
+        fps_acc_ns = 0;
         fps_sec = now;
     }
     fps_count++;
@@ -175,6 +187,62 @@ Java_kz_inurasi_iceage3_TouchControls_nativeFps(JNIEnv* env, jclass clazz)
 {
     (void)env; (void)clazz;
     return s_ia3_fps;
+}
+
+/* One diagnostics line a second for the overlay chip and the settings
+ * panel: RAM now, the internal render size (RSX_SCALE x the game's
+ * 1280x720, the same value eng_rescale rebuilds targets at), the frame
+ * interval. Everything here is measured or read from the live process --
+ * nothing is echoed back from the ini. */
+extern "C" JNIEXPORT jstring JNICALL
+Java_kz_inurasi_iceage3_TouchControls_nativeStats(JNIEnv* env, jclass clazz)
+{
+    (void)clazz;
+    long hwm, rss;
+    rss_kb(&hwm, &rss);
+    float f = 0.75f;
+    { const char* e = getenv("RSX_SCALE");
+      if (e && *e) f = strtof(e, nullptr); }
+    if (f < 0.5f || f > 8.0f) f = 0.75f;
+    char buf[128];
+    snprintf(buf, sizeof buf, "RAM %ld MB | %u x %u | %d ms",
+             rss / 1024, (unsigned)(1280 * f), (unsigned)(720 * f), s_ia3_ftms / 10);
+    return env->NewStringUTF(buf);
+}
+
+/* The settings panel's display rows apply at once: the value into the
+ * process environment (eng_read_scale / the vsync read re-parse it) and the
+ * engine's settings-page flag set -- the next pump calls eng_display_
+ * reload, which rebuilds the internal targets (RSX_SCALE) or the swap
+ * chain's present mode (RSX_VSYNC) on the presenting thread (the fork's own
+ * "the settings page changed" path). */
+extern volatile int g_rsx_display_reload;   /* rsx_draw_engine.c, same .so */
+
+extern "C" JNIEXPORT jint JNICALL
+Java_kz_inurasi_iceage3_TouchControls_nativeApplyDisplay(JNIEnv* env, jclass clazz,
+                                                         jstring key, jstring value)
+{
+    (void)clazz;
+    if (!key || !value) return 0;
+    const char* k = env->GetStringUTFChars(key, nullptr);
+    const char* v = env->GetStringUTFChars(value, nullptr);
+    jint ok = 0;
+    if (k && v) {
+        if (!strcmp(k, "RSX_SCALE")) {
+            const float f = strtof(v, nullptr);
+            if (f >= 0.5f && f <= 8.0f) ok = 1;
+        } else if (!strcmp(k, "RSX_VSYNC")) {
+            ok = !strcmp(v, "0") || !strcmp(v, "1");
+        }
+        if (ok) {
+            setenv(k, v, 1);
+            g_rsx_display_reload = 1;   /* the next present's pump picks it up */
+            fprintf(stderr, "[ia3] settings panel: %s=%s applied live (the engine rebuilds what it names)\n", k, v);
+        }
+    }
+    if (k) env->ReleaseStringUTFChars(key, k);
+    if (v) env->ReleaseStringUTFChars(value, v);
+    return ok;
 }
 
 extern "C" int SDL_main(int argc, char** argv)
@@ -287,6 +355,12 @@ extern "C" int SDL_main(int argc, char** argv)
     // counted Vulkan calls. Costs one atomic add per Vulkan call; the next
     // device log names where the frame actually goes. RSX_VK_STATS=0 off.
     def("RSX_VK_STATS", "60");   // "[vk-stats] a frame: ..." in last_run_err.txt
+    // Round-6 diagnosis: vk-stats put the whole Vulkan path at 1-7 ms of a
+    // 57 ms frame -- the rest is guest-side. The fork's wait profiler names
+    // it: time inside lv2 syscalls and HLE calls per thread, call and guest
+    // call site every 5 s; =2 also prints the most frequent calls. PPU_
+    // WAITPROF=0 turns it off.
+    def("PPU_WAITPROF", "2");
     // Landscape only.
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 

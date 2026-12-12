@@ -42,6 +42,8 @@ import java.util.List;
 public class TouchControls extends View implements InputManager.InputDeviceListener {
     static native void nativeTouchPad(int buttons, int sticks);
     static native int nativeFps();
+    static native String nativeStats();
+    static native int nativeApplyDisplay(String key, String value);
 
     // CELL_PAD_CTRL_* (libs/input/cellPad.h)
     static final int SELECT = 1, L3 = 1 << 1, R3 = 1 << 2, START = 1 << 3, UP = 1 << 4, RIGHT = 1 << 5,
@@ -151,6 +153,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         ui.postDelayed(tick, 500);
     }
 
+    private String stats = null;           // RAM | internal res | frame ms, from nativeStats()
+
     /** nativeFps() lives in libmain.so, loaded when the game activity starts;
      *  before that the call would throw, so latch the first success once. */
     private void pollFps() {
@@ -158,7 +162,11 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         try {
             int v = nativeFps();
             fpsNativeUp = true;
-            if (v != fps) { fps = v; invalidate(); }
+            if (v != fps || panelOpen) {
+                fps = v;
+                stats = nativeStats();   // "RAM .. MB | W x H | .. ms"
+                invalidate();
+            }
         } catch (UnsatisfiedLinkError notLoadedYet) {
             fpsNativeUp = false;
         }
@@ -296,12 +304,49 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         return "1920x1080";
     }
 
+    /** What the graphics row honestly does: the internal render size
+     * changes at once (the engine rebuilds its targets, g_rsx_display_
+     * reload); the on-screen window size does not change. FPS follows only
+     * while the GPU is the bottleneck -- the vk-stats/waitprof round put
+     * this game's frame on the CPU, so the row says so plainly. */
+    private void applyGraphics(String scale) {
+        iniWrite("RSX_SCALE", scale);
+        try { nativeApplyDisplay("RSX_SCALE", scale); } catch (UnsatisfiedLinkError notLoadedYet) { }
+        rebuildRows();
+    }
+
+    private String vsyncName() {
+        return "0".equals(iniValue("RSX_VSYNC", "1")) ? "Выкл" : "Вкл";
+    }
+
+    private void applyVsync(String v) {
+        iniWrite("RSX_VSYNC", v);
+        try { nativeApplyDisplay("RSX_VSYNC", v); } catch (UnsatisfiedLinkError notLoadedYet) { }
+        rebuildRows();
+    }
+
     private void rebuildRows() {
         rowLabels.clear(); rowActions.clear();
-        rowLabels.add("Графика: " + graphicsName() + "  (640x360 → 1280x720 → 1920x1080, со следующего запуска)");
+        rowLabels.add("Графика (внутренний рендер): " + graphicsName()
+                + "  — применяется сразу; окно не меняется");
         rowActions.add(() -> {
             String next = graphicsName().equals("640x360") ? "1.0" : graphicsName().equals("1280x720") ? "1.5" : "0.5";
-            iniWrite("RSX_SCALE", next);
+            applyGraphics(next);
+        });
+        rowLabels.add("Пресет: " + (graphicsName().equals("640x360") ? "Низкий"
+                : graphicsName().equals("1280x720") ? "Средний" : "Высокий")
+                + "  (графика + анизотропия 1/2/4)");
+        rowActions.add(() -> {
+            if (graphicsName().equals("640x360")) {
+                applyGraphics("1.0");
+                iniWrite("RSX_ANISO", "2");
+            } else if (graphicsName().equals("1280x720")) {
+                applyGraphics("1.5");
+                iniWrite("RSX_ANISO", "4");
+            } else {
+                applyGraphics("0.5");
+                iniWrite("RSX_ANISO", "1");
+            }
             rebuildRows();
         });
         rowLabels.add("Звук: буфер " + iniValue("PS3_AUDIO_BUF_MS", "40") + " мс  (40 → 80 → 160, со следующего запуска)");
@@ -310,6 +355,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             String next = cur.equals("40") ? "80" : cur.equals("80") ? "160" : "40";
             iniWrite("PS3_AUDIO_BUF_MS", next);
             rebuildRows();
+        });
+        rowLabels.add("Вертикальная синхронизация: " + vsyncName() + "  — применяется сразу");
+        rowActions.add(() -> {
+            applyVsync(vsyncName().equals("Вкл") ? "0" : "1");
         });
         rowLabels.add("Управление: настроить раскладку");
         rowActions.add(() -> {
@@ -320,13 +369,17 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             editMode = true;
             invalidate();
         });
-        rowLabels.add("Прозрачность кнопок: " + opacity + "%  (30 → 50 → 70 → 100)");
+        rowLabels.add("Прозрачность кнопок: " + opacity + "%  (30 → 50 → 70 → 100, сразу)");
         rowActions.add(() -> {
             opacity = opacity >= 100 ? 30 : opacity >= 70 ? 100 : opacity >= 50 ? 70 : 50;
             iniWrite("IA3_TOUCH_OPACITY", String.valueOf(opacity));
             rebuildRows();
         });
-        rowLabels.add("Журнал: отправить последнему запуску лог");
+        rowLabels.add(stats != null ? "Диагностика: " + stats.replace("|", "·") + " · Vulkan" : "Диагностика: …");
+        rowActions.add(() -> { stats = pollStats(); rebuildRows(); });
+        rowLabels.add("Экспорт диагностики (ZIP: лог + ini + устройство)");
+        rowActions.add(this::exportZip);
+        rowLabels.add("Журнал: отправить лог текстом");
         rowActions.add(this::sendLog);
         rowLabels.add("Выход: применить настройки при новом запуске");
         rowActions.add(() -> {
@@ -336,6 +389,75 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         });
         rowLabels.add("Закрыть");
         rowActions.add(() -> { panelOpen = false; invalidate(); });
+    }
+
+    private String pollStats() {
+        try { return nativeStats(); } catch (UnsatisfiedLinkError e) { return null; }
+    }
+
+    /** The whole diagnostics bundle as one zip: both log tails, the ini, the
+     * layout and the device constants (model, Android, cores, RAM) -- one
+     * tap shares it through DiagProvider, no storage permission. */
+    private void exportZip() {
+        panelOpen = false;
+        File out = kz.inurasi.iceage3.DiagProvider.diagZip();
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(
+                new java.io.FileOutputStream(out))) {
+            java.util.zip.ZipEntry dev = new java.util.zip.ZipEntry("device.txt");
+            z.putNextEntry(dev);
+            z.write(("model=" + android.os.Build.MODEL
+                    + "\nandroid=" + android.os.Build.VERSION.RELEASE
+                    + "\nsdk=" + android.os.Build.VERSION.SDK_INT
+                    + "\nhardware=" + android.os.Build.HARDWARE
+                    + "\ncores=" + Runtime.getRuntime().availableProcessors()
+                    + "\nmemTotalMB=" + totalMemMb()
+                    + "\n").getBytes(StandardCharsets.UTF_8));
+            z.closeEntry();
+            zipOne(z, iniFile, "iceage3.ini");
+            File dir = iniFile.getParentFile();
+            zipOne(z, new File(dir, "touch_layout.json"), "touch_layout.json");
+            File logs = new File(dir, "logs");
+            zipOne(z, new File(logs, "last_run_err.txt"), "logs/last_run_err_tail.txt");
+            zipOne(z, new File(logs, "last_run_out.txt"), "logs/last_run_out_tail.txt");
+        } catch (Exception e) {
+            android.widget.Toast.makeText(getContext(),
+                    "Не удалось собрать архив: " + e, android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("application/zip");
+            i.putExtra(Intent.EXTRA_SUBJECT, "Ice Age 3 recomp diagnostics");
+            i.putExtra(Intent.EXTRA_STREAM, kz.inurasi.iceage3.DiagProvider.shareUri());
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getContext().startActivity(Intent.createChooser(i, "Отправить диагностику"));
+        } catch (Exception e) {
+            android.widget.Toast.makeText(getContext(),
+                    "Архив: " + out.getAbsolutePath(), android.widget.Toast.LENGTH_LONG).show();
+        }
+        invalidate();
+    }
+
+    private long totalMemMb() {
+        android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+        ((android.app.ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE))
+                .getMemoryInfo(mi);
+        return mi.totalMem / (1024 * 1024);
+    }
+
+    /** The log tail only: the files run to megabytes, and the zip should
+     * carry what a report needs, not everything ever printed. */
+    private void zipOne(java.util.zip.ZipOutputStream z, File f, String name) {
+        if (!f.isFile()) return;
+        try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(f, "r")) {
+            long len = r.length();
+            r.seek(Math.max(0, len - 400000));
+            byte[] buf = new byte[400000];
+            int n = r.read(buf);
+            z.putNextEntry(new java.util.zip.ZipEntry(name));
+            z.write(buf, 0, Math.max(0, n));
+            z.closeEntry();
+        } catch (Exception ignored) { }
     }
 
     /** The log tail as a share intent (a FileProvider would need a manifest
@@ -653,7 +775,15 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     @Override
     protected void onDraw(Canvas c) {
         if (showFps && fpsNativeUp) {
-            String s = fps >= 0 ? "FPS " + fps : "FPS …";
+            String ms = "";
+            if (stats != null) {
+                int bar = stats.lastIndexOf('|');
+                if (bar >= 0) {
+                    try { ms = " · " + Integer.parseInt(stats.substring(bar + 1).trim()) + " ms"; }
+                    catch (NumberFormatException nf) { }
+                }
+            }
+            String s = (fps >= 0 ? "FPS " + fps : "FPS …") + ms;
             text.getTextBounds(s, 0, s.length(), chipText);
             float tw = chipText.width(), pad = 0.14f * u;
             chip.set(0.12f * u, 0.12f * u, 0.12f * u + tw + 2 * pad,

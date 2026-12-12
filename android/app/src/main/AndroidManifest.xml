@@ -40,5 +40,12 @@
             android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:preferMinimalPostProcessing="true"
             android:exported="false" />
+
+        <!-- In-game "Export diagnostics (ZIP)": the zip written into files/
+             is shared through this provider (no storage permission). -->
+        <provider android:name=".DiagProvider"
+            android:authorities="kz.inurasi.iceage3.diag"
+            android:grantUriPermissions="true"
+            android:exported="false" />
     </application>
 </manifest>
