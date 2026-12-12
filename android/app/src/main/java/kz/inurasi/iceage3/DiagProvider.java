@@ -35,7 +35,7 @@ public class DiagProvider extends ContentProvider {
     public ParcelFileDescriptor openFile(Uri uri, String mode) {
         if (uri == null || !TextUtils.equals(uri.getPath(), "/ia3-diag.zip")
                 || !"r".equals(mode.substring(0, 1))) return null;
-        return ParcelFileDescriptor.open(diagZip(),
+        return ParcelFileDescriptor.open(diagZip(getContext()),
                 ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
