@@ -362,6 +362,21 @@ extern "C" int SDL_main(int argc, char** argv)
     def("PS3RECOMP_VK_FULLSCREEN", "1");
     def("PS3RECOMP_SPIRV_CACHE", (F + "/cache/spirv").c_str());
     if (getenv("PS3RECOMP_SPIRV_CACHE")) mkdirs(getenv("PS3RECOMP_SPIRV_CACHE"));
+    // g13: the phone's one-second hitches (and the audio freezing under them)
+    // were Vulkan pipeline compiles -- frame 4119 spent 1052 ms, draws waited
+    // 310-350 ms each for their shaders, and the game's threads piled up on
+    // guest mutexes behind the walker. The fork already has the cure: it
+    // records every pipeline the title shows into <GUEST_DIR>/guest_
+    // pipelines.txt, and RSX_GUEST_PREWARM=<dir> rebuilds that whole list
+    // through 6 async workers while the game boots, so gameplay draws hit a
+    // ready pipeline. Until now neither env existed on Android, so the list
+    // was never written (and prewarm had nothing to read). First session
+    // records it; from the second session on, boot prewarms. The driver's
+    // own VkPipelineCache file (vkpipelines.bin, PS3RECOMP_SPIRV_CACHE) makes
+    // even the fresh compiles of repeat runs several times cheaper.
+    def("PS3RECOMP_GUEST_DIR", (F + "/cache/guest").c_str());
+    if (getenv("PS3RECOMP_GUEST_DIR")) mkdirs(getenv("PS3RECOMP_GUEST_DIR"));
+    def("RSX_GUEST_PREWARM", (F + "/cache/guest").c_str());
     // Per-second [RSX FPS] lines in last_run_err.txt (device QA asked for the
     // FPS counter; the overlay also shows one, this backs it in the log).
     def("PS3RECOMP_VK_FPS", "1");

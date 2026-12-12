@@ -588,6 +588,13 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         if (panelScroll < 0) panelScroll = 0;
 
         final float baseText = text.getTextSize();
+        final Paint.Align baseAlign = text.getTextAlign();
+        /* g13 screenshot root cause: the shared paint is CENTER-aligned (the
+         * FPS chip and the gear want that), so a label anchored at the left
+         * padding was CENTERED on its anchor -- half of it drawn LEFT of the
+         * panel and clipped ("Графика: 640x360" showed as "ика: 640x360").
+         * Panel text is left-aligned from here on. */
+        text.setTextAlign(Paint.Align.LEFT);
         c.save();
         c.clipRect(panelR.left, viewTop, panelR.right, viewBot);
         float y = viewTop - panelScroll;
@@ -610,12 +617,15 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                                panelR.width() - 2 * padX - 0.5f * u, 0xFFE8EDF4);
                     text.setTextSize(Math.min(0.4f * u, rh * 0.5f));  /* every actionable row points right */
                     text.setColor(0xFF6E829B);
+                    text.setTextAlign(Paint.Align.CENTER);
                     c.drawText("\u203a", panelR.right - padX - 0.3f * u, y + rh / 2f + text.getTextSize() * 0.35f, text);
+                    text.setTextAlign(Paint.Align.LEFT);
                 }
             }
             y += rh;
         }
         c.restore();
+        text.setTextAlign(baseAlign);
         if (panelScrollMax > 0) {
             float barH = Math.max(0.6f * u, (viewBot - viewTop) * (viewBot - viewTop) / contentH);
             float barY = viewTop + (viewBot - viewTop - barH) * (panelScroll / panelScrollMax);
