@@ -92,6 +92,10 @@ jobs:
           echo "PKG_CONFIG_PATH=$HOME/sdl3/lib/pkgconfig" >> "$GITHUB_ENV"
           echo "LD_LIBRARY_PATH=$HOME/sdl3/lib" >> "$GITHUB_ENV"
 
+      - name: Аудио-самотест (звук доказан без устройства: громкость + пауза→самовосстановление)
+        run: |
+          bash tools/ci_audio_selftest.sh "$HOME/sdl3"
+
       - name: Configure (Vulkan-движок с guest programs — путь устройства)
         working-directory: deps/ps3recomp-runtime
         run: |

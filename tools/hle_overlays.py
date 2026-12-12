@@ -2396,7 +2396,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACH
 AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
     path="libs/audio/cellAudio.c",
     base_sha256="58b026308ed925e5a7894387b2fc2accaf66dd5b48579509625db708b5db6f52",
-    patched_sha256="24078aad450a657b87ca7d6a9ad7cd3284b3c92dd89ec9008f1a6ae660ea736e",
+    patched_sha256="f1a3c073043e03830beb6b044b454640b5f8933344b4bf15296bade00b35292a",
     compile=False,   # compiled inside the runtime build; the sha check is the gate here
     replacements=(
         (
@@ -2438,6 +2438,14 @@ AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
         (
 '                fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples\\n",\n                        rn / el, dry, audio_backend_queued_samples());',
 '#if AUDIO_BACKEND_SDL\n                fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples, dev %u paused %d\\n",\n                        rn / el, dry, audio_backend_queued_samples(),\n                        SDL_GetAudioStreamDevice(s_sdl_audio_stream),\n                        s_sdl_audio_stream ? (int)SDL_AudioStreamDevicePaused(s_sdl_audio_stream) : -1);\n#else\n                fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples\\n",\n                        rn / el, dry, audio_backend_queued_samples());\n#endif',
+        ),
+        (
+'static void audio_backend_wait(void) { SDL_Delay(1); }',
+"static void audio_backend_wait(void) { SDL_Delay(1); }\n\n/* Test hook (audio_selftest / CI): the harness must pause the LOGICAL\n * device behind our stream the way Android's focus loss does -- physical\n * ids cannot be paused, and the stream is private. Returns the SDL3 audio\n * stream the SDL backend mixed into, or NULL (other backends). */\nvoid* cellAudio_test_stream(void)\n{\n#if AUDIO_BACKEND_SDL\n    return (void*)s_sdl_audio_stream;\n#else\n    return NULL;\n#endif\n}",
+        ),
+        (
+'        { static int pk_on = -1; if (pk_on < 0) pk_on = getenv("AUDIO_PEAK") ? 1 : 0;\n          if (pk_on) {\n              const float pk = audio_mix_peak(); if (pk > peak) peak = pk;\n              if (++peak_blocks % 188 == 0) { fprintf(stderr, "[audio-peak] %lu s: peak %.4f\\n", peak_blocks / 188, peak); peak = 0.0f; }\n          } }',
+'        { static int pk_on = -1;\n          if (pk_on < 0) { const char* e = getenv("AUDIO_PEAK"); if (e) pk_on = (e[0] == \'0\') ? 0 : 1;\n#if defined(__ANDROID__)\n            else pk_on = 1;   /* the loudness meter is how a device log proves the game still produces audio */\n#endif\n            if (pk_on < 0) pk_on = 0; }\n          if (pk_on) {\n              const float pk = audio_mix_peak(); if (pk > peak) peak = pk;\n              if (++peak_blocks % 188 == 0) { fprintf(stderr, "[audio-peak] %lu s: peak %.4f\\n", peak_blocks / 188, peak); peak = 0.0f; }\n          } }',
         ),
     ),
 )
