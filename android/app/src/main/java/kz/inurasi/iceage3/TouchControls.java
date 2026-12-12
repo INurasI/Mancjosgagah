@@ -105,18 +105,21 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private final RectF gearR = new RectF();
     private final RectF panelR = new RectF();
 
-    /* One row of the settings list. Headers group it; items carry a main
-     * line, an optional grey sub line under it (what the row honestly does
-     * and when it applies) and an optional right-aligned value. */
+    /* One row of the settings list. Headers group it; items carry one main
+     * line only -- the round-9 grey sub lines doubled the list height and the
+     * menu stopped fitting in-game (round 10), so every row is single-line
+     * like the other ports' menus. */
     private static final class Row {
         final boolean header;
-        final String label, sub;      /* the value lives in the label, like the other ports' one-line menus */
+        final String label;           /* the value lives in the label */
         final Runnable action;
-        Row(boolean h, String l) { header = h; label = l; sub = null; action = null; }
-        Row(String l, String sub2, Runnable a) { header = false; label = l; sub = sub2; action = a; }
+        Row(boolean h, String l) { header = h; label = l; action = null; }
+        Row(String l, Runnable a) { header = false; label = l; action = a; }
     }
     private final java.util.ArrayList<Row> rows = new java.util.ArrayList<>();
     private float panelScroll, panelScrollMax;      /* the list scrolls like the other ports' menus */
+    private float panelFit = 1f;                    /* vertical shrink factor, see drawPanel() */
+    private float btnScale = 1f;                    /* global УПРАВЛЕНИЕ size multiplier, persisted */
     private int pPointer = -1;                      /* the finger on the list */
     private float pDownY, pScroll0;
     private boolean pMoved;
@@ -215,6 +218,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             int n = in.read(b);
             JSONObject root = new JSONObject(new String(b, 0, Math.max(0, n), StandardCharsets.UTF_8));
             opacity = Math.max(1, Math.min(100, root.optInt("opacity", opacity)));
+            btnScale = Math.max(0.5f, Math.min(2f, (float) root.optDouble("buttonScale", 1.0)));
             JSONObject ctl = root.optJSONObject("controls");
             if (ctl != null)
                 for (Btn bt : btns) {
@@ -239,6 +243,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         try {
             JSONObject root = new JSONObject();
             root.put("opacity", opacity);
+            root.put("buttonScale", btnScale);
             JSONObject ctl = new JSONObject();
             for (Btn bt : btns) {
                 JSONObject j = new JSONObject();
@@ -381,29 +386,29 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private void rebuildRows() {
         rows.clear();
         rows.add(new Row(true, "ГРАФИКА"));
-        rows.add(new Row("Графика: " + graphicsName(), "применяется сразу", () -> {
+        rows.add(new Row("Графика: " + graphicsName(), () -> {
             String g = graphicsName();
             applyGraphics(g.equals("640x360") ? "0.75" : g.equals("960x540") ? "1.0"
                         : g.equals("1280x720") ? "1.5" : "0.5");
         }));
-        rows.add(new Row("Пресет: " + presetName(), "640 → 960 → 720", () -> {
+        rows.add(new Row("Пресет: " + presetName(), () -> {
             String p = presetName();
             if (p.equals("Быстрая")) { applyGraphics("0.75"); iniWrite("RSX_ANISO", "2"); }
             else if (p.equals("Стандарт")) { applyGraphics("1.0"); iniWrite("RSX_ANISO", "4"); }
             else { applyGraphics("0.5"); iniWrite("RSX_ANISO", "1"); }
             rebuildRows();
         }));
-        rows.add(new Row("VSync: " + vsyncName(), "сразу", () -> {
+        rows.add(new Row("VSync: " + vsyncName(), () -> {
             applyVsync(vsyncName().equals("Вкл") ? "0" : "1");
         }));
-        rows.add(new Row("Поворот: " + rotationName(), "если кадр боком · сразу", this::applyRotation));
+        rows.add(new Row("Поворот: " + rotationName(), this::applyRotation));
         rows.add(new Row(true, "ЗВУК И УПРАВЛЕНИЕ"));
-        rows.add(new Row("Звук: " + iniValue("PS3_AUDIO_BUF_MS", "160") + " мс буфер", "против треска · со следующего запуска", () -> {
+        rows.add(new Row("Звук: " + iniValue("PS3_AUDIO_BUF_MS", "160") + " мс буфер", () -> {
             String cur = iniValue("PS3_AUDIO_BUF_MS", "160");
             iniWrite("PS3_AUDIO_BUF_MS", cur.equals("160") ? "80" : cur.equals("80") ? "40" : "160");
             rebuildRows();
         }));
-        rows.add(new Row("Раскладка", null, () -> {
+        rows.add(new Row("Раскладка", () -> {
             panelOpen = false;
             for (Btn b : btns) b.pointer = -1;   // the editor never presses the game's buttons
             letGo(ls); letGo(rs);
@@ -411,26 +416,34 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             editMode = true;
             invalidate();
         }));
-        rows.add(new Row("Прозрачность: " + opacity + "%", "сразу", () -> {
+        rows.add(new Row("Размер кнопок: " + Math.round(btnScale * 100) + "%", () -> {
+            btnScale = btnScale >= 1.29f ? 0.85f : btnScale >= 1.14f ? 1.3f
+                     : btnScale >= 0.99f ? 1.15f : 1f;
+            applyLayout(getWidth(), getHeight());
+            saveLayout();
+            rebuildRows();
+        }));
+        rows.add(new Row("Сброс раскладки", this::resetLayout));
+        rows.add(new Row("Прозрачность: " + opacity + "%", () -> {
             opacity = opacity >= 100 ? 30 : opacity >= 70 ? 100 : opacity >= 50 ? 70 : 50;
             iniWrite("IA3_TOUCH_OPACITY", String.valueOf(opacity));
             rebuildRows();
         }));
         rows.add(new Row(true, "СИСТЕМА"));
         rows.add(new Row("Диагностика: " + (stats != null ? stats.replace("|", " · ") : "…"),
-                "RAM · кадр · Vulkan", () -> { stats = pollStats(); rebuildRows(); }));
-        rows.add(new Row("Экспорт диагностики (ZIP)", "логи + ini + устройство", this::exportZip));
-        rows.add(new Row("Журнал текстом", null, this::sendLog));
-        rows.add(new Row("Подробный лог: " + verboseName(), "со следующего запуска", () -> {
+                () -> { stats = pollStats(); rebuildRows(); }));
+        rows.add(new Row("Экспорт диагностики (ZIP)", this::exportZip));
+        rows.add(new Row("Журнал текстом", this::sendLog));
+        rows.add(new Row("Подробный лог: " + verboseName(), () -> {
             iniWrite("PS3_VERBOSE", verboseName().equals("Вкл") ? "0" : "1");
             rebuildRows();
         }));
-        rows.add(new Row("Выход", null, () -> {
+        rows.add(new Row("Выход", () -> {
             panelOpen = false;
             ((Activity) getContext()).finishAndRemoveTask();
             android.os.Process.killProcess(android.os.Process.myPid());
         }));
-        rows.add(new Row("Закрыть", null, () -> { panelOpen = false; invalidate(); }));
+        rows.add(new Row("Закрыть", () -> { panelOpen = false; invalidate(); }));
         panelScroll = 0; panelScrollMax = 0;
     }
 
@@ -532,6 +545,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         getContext().startActivity(Intent.createChooser(i, "Отправить лог"));
     }
 
+    /** Height of one list row: base height × the fit factor. drawPanel and
+     * rowAt() both call this, so taps can never drift from what is drawn. */
+    private float rowH(Row r) { return (r.header ? 0.5f : 0.88f) * u * panelFit; }
+
     /** Draws one line, shrinking it until it fits the width -- the guarantee
      * that no menu text ever runs off the screen (the round-7 sub lines did
      * on every device wider than a tablet). */
@@ -552,12 +569,21 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         c.drawRoundRect(panelR, rad, rad, fill);
         c.drawRoundRect(panelR, rad, rad, line);
 
+        /* Round-10 vertical fit: at the base heights the 18-row list was
+         * ~14u tall against a 9u panel, so every menu visit opened mid-scroll
+         * and the user read it as "the menu does not fit the screen". Shrink
+         * the rows by exactly the factor that makes the WHOLE list fit, with
+         * a floor of 55% so rows stay tappable; only past that floor (very
+         * long lists) does the scrollbar return. drawPanel and rowAt share
+         * rowH() so taps can never drift from what is drawn. */
         final float pad = 0.3f * u, padX = 0.45f * u;
-        float contentH = 0;
-        for (Row r : rows) contentH += r.header ? 0.5f * u : 0.88f * u;
-        contentH += pad;
         final float viewTop = panelR.top + pad, viewBot = panelR.bottom - pad;
-        panelScrollMax = Math.max(0, contentH - (viewBot - viewTop));
+        final float viewH = viewBot - viewTop;
+        float baseH = pad;
+        for (Row r : rows) baseH += (r.header ? 0.5f : 0.88f) * u;
+        panelFit = baseH > viewH ? Math.max(0.55f, viewH / baseH) : 1f;
+        float contentH = baseH * panelFit;
+        panelScrollMax = Math.max(0, contentH - viewH);
         if (panelScroll > panelScrollMax) panelScroll = panelScrollMax;
         if (panelScroll < 0) panelScroll = 0;
 
@@ -567,10 +593,11 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         float y = viewTop - panelScroll;
         for (int i = 0; i < rows.size(); i++) {
             final Row r = rows.get(i);
-            final float rh = r.header ? 0.5f * u : 0.88f * u;
+            final float rh = rowH(r);
             if (y + rh >= viewTop && y <= viewBot) {
                 if (r.header) {
-                    drawFitted(c, r.label, panelR.left + padX, y + rh * 0.7f, 0.26f * u,
+                    float hs = Math.min(0.26f * u, rh * 0.62f);
+                    drawFitted(c, r.label, panelR.left + padX, y + rh / 2f + hs * 0.35f, hs,
                                panelR.width() - 2 * padX, 0xFF7C8A9C);
                 } else {
                     if (i == pPressed) {
@@ -578,14 +605,12 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                         c.drawRoundRect(panelR.left + 0.15f * u, y + 0.04f * u,
                                         panelR.right - 0.15f * u, y + rh - 0.04f * u, 0.18f * u, 0.18f * u, fill);
                     }
-                    drawFitted(c, r.label, panelR.left + padX, y + rh * 0.42f, 0.35f * u,
+                    float ls = Math.min(0.35f * u, rh * 0.52f);
+                    drawFitted(c, r.label, panelR.left + padX, y + rh / 2f + ls * 0.35f, ls,
                                panelR.width() - 2 * padX - 0.5f * u, 0xFFE8EDF4);
-                    if (r.sub != null)
-                        drawFitted(c, r.sub, panelR.left + padX, y + rh * 0.8f, 0.25f * u,
-                                   panelR.width() - 2 * padX - 0.5f * u, 0xFF8FA0B3);
-                    text.setTextSize(0.4f * u);            /* the chevron: every actionable row points right */
+                    text.setTextSize(Math.min(0.4f * u, rh * 0.5f));  /* every actionable row points right */
                     text.setColor(0xFF6E829B);
-                    c.drawText("\u203a", panelR.right - padX - 0.3f * u, y + rh * 0.45f, text);
+                    c.drawText("\u203a", panelR.right - padX - 0.3f * u, y + rh / 2f + text.getTextSize() * 0.35f, text);
                 }
             }
             y += rh;
@@ -608,7 +633,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         final float cy = y - (panelR.top + pad) + panelScroll;
         float acc = 0;
         for (int i = 0; i < rows.size(); i++) {
-            final float rh = rows.get(i).header ? 0.55f * u : 0.9f * u;
+            final float rh = rowH(rows.get(i));
             if (cy >= acc && cy < acc + rh) return i;
             acc += rh;
         }
@@ -624,6 +649,48 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
+        placeDefaults(w, h);                                       // built-in fractions first
+        loadLayout();                                              // saved layout over the defaults
+        applyLayout(w, h);
+        gearR.set(w - 1.2f * u, 0.2f * u, w - 0.2f * u, 1.2f * u);   // the settings gear, top right
+        text.setTextSize(0.38f * u);
+        line.setStrokeWidth(Math.max(2f, 0.04f * u));
+        toolText.setTextSize(0.3f * u);
+        toolFill.setStrokeWidth(Math.max(2f, 0.04f * u));
+        float tw = 1.5f * u, th = 0.7f * u;
+        for (int i = 0; i < tool.length; i++)
+            tool[i] = new RectF(w / 2f + (i - 2.5f) * (tw + 0.2f * u), 0.25f * u,
+                                w / 2f + (i - 1.5f) * (tw + 0.2f * u), 0.25f * u + th);
+    }
+
+    /** Re-derive the pixel rectangles from the persisted fractions and scales. */
+    private void applyLayout(int w, int h) {
+        for (Btn b : btns) {
+            float bw = defaultW(b), bh = defaultH(b);
+            bw *= b.scale * btnScale; bh *= b.scale * btnScale;
+            b.r.set(b.fx * w - bw / 2, b.fy * h - bh / 2, b.fx * w + bw / 2, b.fy * h + bh / 2);
+        }
+        ls.homeX = ls.fx * w; ls.homeY = ls.fy * h;
+        rs.homeX = rs.fx * w; rs.homeY = rs.fy * h;
+    }
+
+    /** УПРАВЛЕНИЕ → Сброс раскладки: drop the persisted layout and rebuild
+     * the built-in placement live, then persist that as the new baseline. */
+    private void resetLayout() {
+        layoutFile.delete();
+        for (Btn b : btns) b.scale = 1f;
+        btnScale = 1f;
+        placeDefaults(getWidth(), getHeight());
+        applyLayout(getWidth(), getHeight());
+        panelScroll = 0;
+        saveLayout();
+        rebuildRows();
+        invalidate();
+    }
+
+    /** The built-in placement: fractions and stick homes, before any
+     * persistence. onSizeChanged and Сброс раскладки both start here. */
+    private void placeDefaults(int w, int h) {
         u = h / 10f;
         stickR = 1.3f * u;
         float fb = 1.05f * u, fr = 1.1f * u;                       // face buttons: spacing, size
@@ -649,28 +716,6 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         ls.fx = ls.homeX / w; ls.fy = ls.homeY / h;
         rs.homeX = w - 5.6f * u; rs.homeY = h - 4.6f * u;
         rs.fx = rs.homeX / w; rs.fy = rs.homeY / h;
-        loadLayout();                                              // saved layout over the defaults
-        applyLayout(w, h);
-        gearR.set(w - 1.2f * u, 0.2f * u, w - 0.2f * u, 1.2f * u);   // the settings gear, top right
-        text.setTextSize(0.38f * u);
-        line.setStrokeWidth(Math.max(2f, 0.04f * u));
-        toolText.setTextSize(0.3f * u);
-        toolFill.setStrokeWidth(Math.max(2f, 0.04f * u));
-        float tw = 1.5f * u, th = 0.7f * u;
-        for (int i = 0; i < tool.length; i++)
-            tool[i] = new RectF(w / 2f + (i - 2.5f) * (tw + 0.2f * u), 0.25f * u,
-                                w / 2f + (i - 1.5f) * (tw + 0.2f * u), 0.25f * u + th);
-    }
-
-    /** Re-derive the pixel rectangles from the persisted fractions and scales. */
-    private void applyLayout(int w, int h) {
-        for (Btn b : btns) {
-            float bw = defaultW(b), bh = defaultH(b);
-            bw *= b.scale; bh *= b.scale;
-            b.r.set(b.fx * w - bw / 2, b.fy * h - bh / 2, b.fx * w + bw / 2, b.fy * h + bh / 2);
-        }
-        ls.homeX = ls.fx * w; ls.homeY = ls.fy * h;
-        rs.homeX = rs.fx * w; rs.homeY = rs.fy * h;
     }
 
     /** The default size each control had before the user's scale, in u units. */

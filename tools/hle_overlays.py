@@ -2427,6 +2427,52 @@ AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
 )
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, AUDIO_QUEUE_FILE_OVERLAY)
 
+SYS_WAIT_SEM_THROTTLE_FILE_OVERLAY = FileOverlay(
+    path="runtime/syscalls/sys_semaphore.c",
+    base_sha256="dc31a8e137169c2ca0ff04e69e0497a0d7f425fe8d11948aa91ccab2534bee65",
+    patched_sha256="beb8c2a7919bc6a48343bf8b3c688f3707a50b69d88f8e3a85d87d1a69990947",
+    compile=False,
+    replacements=(
+        (
+         """      else if (!st && ps3_log_verbose())
+        fprintf(stderr, "[WAIT] semaphore_wait(sem=%u timeout=%llu)\\n", sem_id, (unsigned long long)timeout_us); }""",
+         """      /* Verbose throttled to 30 prints: the mixer paces this call at 120 Hz
+         * and the audio path adds its own, so an hour of verbose logging
+         * here was tens of thousands of synchronous file writes -- g12
+         * measured hitches up to 139 ms and a phone-wide jank with the
+         * stamp on (the file is flushed every 50 ms). The first 30 keep
+         * the diagnostic; PS3_LOG_FIRST holds the counter. */
+      else if (!st && ps3_log_verbose() && PS3_LOG_FIRST(_n, 30))
+        fprintf(stderr, "[WAIT] semaphore_wait(sem=%u timeout=%llu)\\n", sem_id, (unsigned long long)timeout_us); }""",
+        ),
+    ),
+)
+
+SYS_WAIT_EVT_THROTTLE_FILE_OVERLAY = FileOverlay(
+    path="runtime/syscalls/sys_event.c",
+    base_sha256="834d10fef7df627826c289bc3a31d9123a2f1e16c412eb008f5c05f6008e70c6",
+    patched_sha256="1400b004032f935471fd63c188b6716baa800c7811059cc82414c9754738a029",
+    compile=False,
+    replacements=(
+        (
+         """    if (ps3_log_verbose())
+        fprintf(stderr, "[WAIT] event_queue_receive(q=%u timeout=%llu) tid=%llu cia=0x%08X lr=0x%08X\\n",
+                queue_id, (unsigned long long)timeout_us,
+                (unsigned long long)ctx->thread_id, (uint32_t)ctx->cia, (uint32_t)ctx->lr);""",
+         """    /* Verbose throttled to 30 prints: the audio mixer receives at 120 Hz
+         * here -- unthrottled verbose logging was a synchronous file write
+         * several times a frame (g12: 2462 [WAIT] lines in a 200 KB tail,
+         * hitches to 139 ms). The first 30 keep the diagnostic. */
+    { static int n = 0; if (ps3_log_verbose() && PS3_LOG_FIRST(n, 30))
+        fprintf(stderr, "[WAIT] event_queue_receive(q=%u timeout=%llu) tid=%llu cia=0x%08X lr=0x%08X\\n",
+                queue_id, (unsigned long long)timeout_us,
+                (unsigned long long)ctx->thread_id, (uint32_t)ctx->cia, (uint32_t)ctx->lr); }""",
+        ),
+    ),
+)
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, SYS_WAIT_SEM_THROTTLE_FILE_OVERLAY)
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, SYS_WAIT_EVT_THROTTLE_FILE_OVERLAY)
+
 
 
 
