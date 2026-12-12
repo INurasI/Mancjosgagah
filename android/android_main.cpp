@@ -213,9 +213,11 @@ Java_kz_inurasi_iceage3_TouchControls_nativeStats(JNIEnv* env, jclass clazz)
 /* The settings panel's display rows apply at once: the value into the
  * process environment (eng_read_scale / the vsync read re-parse it) and the
  * engine's settings-page flag set -- the next pump calls eng_display_
- * reload, which rebuilds the internal targets (RSX_SCALE) or the swap
- * chain's present mode (RSX_VSYNC) on the presenting thread (the fork's own
- * "the settings page changed" path). */
+ * reload, which rebuilds the internal targets (RSX_SCALE), the swap
+ * chain's present mode (RSX_VSYNC) or its pre-rotation (PS3RECOMP_VK_ROT)
+ * on the presenting thread (the fork's own "the settings page changed"
+ * path; the rotation change makes eng_display_reload remake the swap
+ * chain even when nothing else differs). An empty value unsets. */
 extern volatile int g_rsx_display_reload;   /* rsx_draw_engine.c, same .so */
 
 extern "C" JNIEXPORT jint JNICALL
@@ -233,16 +235,39 @@ Java_kz_inurasi_iceage3_TouchControls_nativeApplyDisplay(JNIEnv* env, jclass cla
             if (f >= 0.5f && f <= 8.0f) ok = 1;
         } else if (!strcmp(k, "RSX_VSYNC")) {
             ok = !strcmp(v, "0") || !strcmp(v, "1");
+        } else if (!strcmp(k, "PS3RECOMP_VK_ROT")) {
+            const int r = atoi(v);
+            ok = v[0] == 0 || r == 90 || r == 180 || r == 270;
         }
         if (ok) {
-            setenv(k, v, 1);
+            if (v[0]) setenv(k, v, 1);
+            else unsetenv(k);
             g_rsx_display_reload = 1;   /* the next present's pump picks it up */
-            fprintf(stderr, "[ia3] settings panel: %s=%s applied live (the engine rebuilds what it names)\n", k, v);
+            fprintf(stderr, "[ia3] settings panel: %s=%s applied live (the engine rebuilds what it names)\n",
+                    k, v[0] ? v : "(auto)");
         }
     }
     if (k) env->ReleaseStringUTFChars(key, k);
     if (v) env->ReleaseStringUTFChars(value, v);
     return ok;
+}
+
+/* PPU_WAITPROF records the time guest threads spend inside lv2 syscalls and
+ * HLE calls (per thread, call and guest call site); the fork exports
+ * ppu_waitprof_report for the host to print it on a clock -- no other caller
+ * exists, so without this thread the numbers are gathered and never shown
+ * (exactly what the round-6 log looked like). Five seconds matches the
+ * fork's own window. */
+extern "C" void ppu_waitprof_report(double window_s);
+
+static void* waitprof_timer(void* arg)
+{
+    (void)arg;
+    for (;;) {
+        usleep(5000000);
+        ppu_waitprof_report(5.0);
+    }
+    return nullptr;
 }
 
 extern "C" int SDL_main(int argc, char** argv)
@@ -272,6 +297,15 @@ extern "C" int SDL_main(int argc, char** argv)
     LOGI("files: %s; game log: %s/last_run_err.txt", F.c_str(), logs.c_str());
 
     apply_ini(F + "/iceage3.ini");
+
+    /* The wait profiler's printer: gatherers exist in the runtime, the
+     * clock lives here. Off entirely when PPU_WAITPROF is unset/0. */
+    { const char* wp = getenv("PPU_WAITPROF");
+      if (wp && *wp && strcmp(wp, "0")) {
+          pthread_t t;
+          if (pthread_create(&t, nullptr, waitprof_timer, nullptr) == 0)
+              pthread_detach(t);
+      } }
 
     const std::string eboot = F + "/game/PS3_GAME/USRDIR/EBOOT.elf";
     if (!exists(eboot)) {

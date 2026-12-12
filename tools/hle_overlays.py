@@ -2034,7 +2034,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ROTATION_FILE_
 VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
     path="libs/video/rsx_vulkan_encode.inc",
     base_sha256="e8182f4fea7aac7373f7fe04c3d9f874aab73655f6563e708565efa2a763e8f2",
-    patched_sha256="4fde2a3e71baf2eddb5afabb2a9645b1f9024ecf6a8c80be859231931eeef7b1",
+    patched_sha256="5d80c200b54cab6fd7e50c15608fba750850e2359bd26e30b8d471493d806d3d",
     compile=False,   # included by rsx_vulkan_engine.c (SDL3 + Vulkan headers); the NDK/host build is the compile gate
     replacements=(
         (
@@ -2053,10 +2053,12 @@ VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
      * (IDENTITY) and let the compositor rotate. PS3RECOMP_VK_ROT=90|270|180
      * forces a direction when a driver disagrees with the auto choice. */
     { u32 rot = 0;
+      const char* rotv = getenv("PS3RECOMP_VK_ROT");
       if (caps.currentTransform == VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR) rot = 90;
       if (caps.currentTransform == VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR) rot = 270;
-      { const char* rotv = getenv("PS3RECOMP_VK_ROT");
-        if (rotv && *rotv) { const int f = atoi(rotv); rot = (f == 90 || f == 180 || f == 270) ? (u32)f : 0; } }
+      if (rotv && *rotv) { const int f = atoi(rotv); rot = (f == 90 || f == 180 || f == 270) ? (u32)f : 0;
+                           s_rot_env = (f == 90 || f == 180 || f == 270) ? f : 0; }
+      else s_rot_env = 0;
       if ((rot == 90 || rot == 270) && caps.currentExtent.width > caps.currentExtent.height) rot = 0;
       s_swap_rot = (int)rot;
       ci.preTransform = rot ? caps.currentTransform : VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
@@ -2069,10 +2071,10 @@ VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
     s_swap_n = 8;
 """,
          """    s_swap_fmt = sf.format; s_swap_ext = caps.currentExtent;
-    { static int said = 0; if (!said++ && !s_headless)
+    if (!s_headless)   /* every create: a recreated chain may report a different transform -- that is what a suddenly sideways frame needs named */
         fprintf(stderr, "[rsx engine/vulkan] swap chain %ux%u, pre-rot %d (surface transform %d)%s\\n",
                 s_swap_ext.width, s_swap_ext.height, s_swap_rot, (int)caps.currentTransform,
-                s_swap_rot ? "" : " -- the compositor rotates"); }
+                s_swap_rot ? "" : " -- the compositor rotates");
     s_swap_n = 8;
 """,
         ),
@@ -2133,6 +2135,18 @@ VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
 """,
         ),
         (
+         """    if (s_display == od && s_win_w == ow && s_win_h == oh && s_vsync == ov && !hdr_new) return;""",
+         """    { /* The panel's rotation row: PS3RECOMP_VK_ROT changed -- the swap chain
+         * must be remade even though nothing else changed (the create below
+         * re-reads the value and the present maps through the new turn). */
+      const char* rotv = getenv("PS3RECOMP_VK_ROT");
+      const int f = (rotv && *rotv) ? atoi(rotv) : 0;
+      const int want = (f == 90 || f == 180 || f == 270) ? f : 0;
+      if (want != s_rot_env) s_rot_env = want;
+      else if (s_display == od && s_win_w == ow && s_win_h == oh && s_vsync == ov && !hdr_new) return;
+    }""",
+        ),
+        (
          """static int eng_swapchain_create(void);
 static void eng_dump_frame(u32 surface);""",
          """/* The pre-rotation the current swap chain was created with (0 = none): the
@@ -2141,6 +2155,7 @@ static void eng_dump_frame(u32 surface);""",
  * the forward declaration, ABOVE eng_submit's use -- the definition of
  * eng_swapchain_create comes only after it. */
 static int s_swap_rot;
+static int s_rot_env;   /* the PS3RECOMP_VK_ROT value the current swap chain was created with (0 = auto) */
 static int eng_swapchain_create(void);
 static void eng_dump_frame(u32 surface);""",
         ),
