@@ -326,7 +326,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         float f;
         try { f = Float.parseFloat(iniValue("RSX_SCALE", "0.5")); } catch (Exception e) { f = 0.5f; }
         if (f <= 0.6f) return "Быстрая";
-        if (f <= 1.2f) return "Стандарт";
+        if (f <= 0.9f) return "Стандарт";
         return "Красивая";
     }
 
@@ -386,7 +386,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             applyGraphics(g.equals("640x360") ? "0.75" : g.equals("960x540") ? "1.0"
                         : g.equals("1280x720") ? "1.5" : "0.5");
         }));
-        rows.add(new Row("Пресет: " + presetName(), "640 / 960 / 720", () -> {
+        rows.add(new Row("Пресет: " + presetName(), "640 → 960 → 720", () -> {
             String p = presetName();
             if (p.equals("Быстрая")) { applyGraphics("0.75"); iniWrite("RSX_ANISO", "2"); }
             else if (p.equals("Стандарт")) { applyGraphics("1.0"); iniWrite("RSX_ANISO", "4"); }
@@ -398,9 +398,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         }));
         rows.add(new Row("Поворот: " + rotationName(), "если кадр боком · сразу", this::applyRotation));
         rows.add(new Row(true, "ЗВУК И УПРАВЛЕНИЕ"));
-        rows.add(new Row("Звук: " + iniValue("PS3_AUDIO_BUF_MS", "40") + " мс", "со следующего запуска", () -> {
-            String cur = iniValue("PS3_AUDIO_BUF_MS", "40");
-            iniWrite("PS3_AUDIO_BUF_MS", cur.equals("40") ? "80" : cur.equals("80") ? "160" : "40");
+        rows.add(new Row("Звук: " + iniValue("PS3_AUDIO_BUF_MS", "160") + " мс буфер", "против треска · со следующего запуска", () -> {
+            String cur = iniValue("PS3_AUDIO_BUF_MS", "160");
+            iniWrite("PS3_AUDIO_BUF_MS", cur.equals("160") ? "80" : cur.equals("80") ? "40" : "160");
             rebuildRows();
         }));
         rows.add(new Row("Раскладка", null, () -> {

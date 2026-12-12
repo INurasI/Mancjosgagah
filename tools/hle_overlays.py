@@ -2393,6 +2393,40 @@ static VkQueue s_queue; static u32 s_qfam;
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_ROTATION_FILE_OVERLAY)
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACHE_FILE_OVERLAY)
 
+AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
+    path="libs/audio/cellAudio.c",
+    base_sha256="58b026308ed925e5a7894387b2fc2accaf66dd5b48579509625db708b5db6f52",
+    patched_sha256="ce58c9490714df7985328e594f04293935b93d23ebac900be60f646635c9ae9f",
+    compile=False,   # compiled inside the runtime build; the sha check is the gate here
+    replacements=(
+        (
+         """    int target = 8;
+    { const char* e = getenv("AUDIO_QUEUE_BLOCKS"); if (e && atoi(e) > 0) target = atoi(e); }""",
+         """    int target = 8;
+    { const char* e = getenv("AUDIO_QUEUE_BLOCKS"); if (e && atoi(e) > 0) target = atoi(e); }
+    /* PS3_AUDIO_BUF_MS is real on this path too: the queue depth in ms
+     * (5.33 ms a block). The 8-block default ran dry on Android whenever
+     * the guest hitched past ~43 ms -- g11 measured frame worsts at 110 ms
+     * in game -- and that is heard as the frozen, crackling sound the
+     * round-9 report names. 160 ms (30 blocks) swallows them. */
+    { const char* e = getenv("PS3_AUDIO_BUF_MS"); const long ms = e ? atol(e) : 0;
+      if (ms >= 20 && ms <= 500)
+          target = (int)((long long)ms * CELL_AUDIO_SAMPLE_RATE / (1000ll * CELL_AUDIO_BLOCK_SAMPLES)); }""",
+        ),
+        (
+         """    int rate_on = getenv("AUDIO_RATE") ? 1 : 0;""",
+         """    int rate_on = getenv("AUDIO_RATE") ? 1 : 0;
+    { const char* e = getenv("AUDIO_RATE");
+      if (e && e[0] == '0') rate_on = 0;
+#if defined(__ANDROID__)
+      else if (!e) rate_on = 1;   /* the dry counter is how a device log proves the audio fix */
+#endif
+    }""",
+        ),
+    ),
+)
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, AUDIO_QUEUE_FILE_OVERLAY)
+
 
 
 

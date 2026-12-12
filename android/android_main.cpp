@@ -373,6 +373,9 @@ extern "C" int SDL_main(int argc, char** argv)
     // engine's unset default is 16x, which costs real texture bandwidth on
     // these GPUs; the console's own filtering was trilinear (dod3's "1").
     def("RSX_SCALE", "0.5");            // GPU-proven: 6 ms/frame at 640x360 vs 28 ms at 960x540, 70 ms at 1080
+    def("PS3_AUDIO_BUF_MS", "160");     // the mixer queue in ms (the SDL path honours it since the
+                                        // audio overlay): 43 ms ran dry on every >43 ms guest hitch
+                                        // -- the frozen, crackling sound. ini/panel may override.
     def("RSX_ANISO", "2");
     // Round-4 diagnosis: the fork's per-frame breakdown for every frame over
     // 34 ms -- walker's GPU wait, texture uploads (create/decode/stage),
