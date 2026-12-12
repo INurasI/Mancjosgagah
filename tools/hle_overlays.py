@@ -2396,7 +2396,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACH
 AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
     path="libs/audio/cellAudio.c",
     base_sha256="58b026308ed925e5a7894387b2fc2accaf66dd5b48579509625db708b5db6f52",
-    patched_sha256="ce58c9490714df7985328e594f04293935b93d23ebac900be60f646635c9ae9f",
+    patched_sha256="24078aad450a657b87ca7d6a9ad7cd3284b3c92dd89ec9008f1a6ae660ea736e",
     compile=False,   # compiled inside the runtime build; the sha check is the gate here
     replacements=(
         (
@@ -2422,6 +2422,22 @@ AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
       else if (!e) rate_on = 1;   /* the dry counter is how a device log proves the audio fix */
 #endif
     }""",
+        ),
+        (
+'    struct timespec r0 = t0; unsigned rn = 0, dry = 0;',
+"    struct timespec r0 = t0; unsigned rn = 0, dry = 0;\n    /* g14 follow-up: the phone reports the sound dying completely after a\n     * while, yet the exported log ends healthy -- blocks/s exact, dry 0,\n     * the queue at its 160 ms target. Everything up to the SDL stream is\n     * alive; what stopped is the DEVICE taking from it. That happens when\n     * Android pauses the stream (the app lost focus for one of the\n     * reported millisecond screen flashes) or the AAudio device goes away\n     * and SDL's reopen lands paused: the queue sits full forever, nothing\n     * in the old code ever nudged it, and the phone stays silent. Track\n     * how long the device has taken nothing and kick it. */\n    int stall_ms = 0, stall_healed = 0;",
+        ),
+        (
+'        } else if (audio_backend_room() >= 0) {   /* a device is open */\n            const u32 queued = audio_backend_queued_samples();\n            if (queued >= (u32)target * CELL_AUDIO_BLOCK_SAMPLES) { usleep(1000); continue; }\n            if (queued == 0 && blocks > (unsigned long long)target) dry++;',
+'        } else if (audio_backend_room() >= 0) {   /* a device is open */\n            const u32 queued = audio_backend_queued_samples();\n            if (queued >= (u32)target * CELL_AUDIO_BLOCK_SAMPLES) {\n                stall_ms += 1;\n#if AUDIO_BACKEND_SDL\n                /* 1.5 s of a full queue: the system paused us -- resume.\n                 * 5 s and every 5 s after: the stream itself is rotten\n                 * (a dead AAudio device, a reopen that landed paused) --\n                 * build a fresh one, same format, resumed. Each step\n                 * logs, so the next device log names the exact sickness. */\n                if (stall_ms == 1500) {\n                    fprintf(stderr, "[audio-dev] output stalled %.1f s (queued %u, dev %u, paused %d) -- resume\\n",\n                            stall_ms / 1000.0, queued,\n                            SDL_GetAudioStreamDevice(s_sdl_audio_stream),\n                            s_sdl_audio_stream ? (int)SDL_AudioStreamDevicePaused(s_sdl_audio_stream) : -1);\n                    SDL_ResumeAudioStreamDevice(s_sdl_audio_stream);\n                    stall_healed = 1;\n                } else if (stall_ms >= 5000 && stall_ms % 5000 == 0) {\n                    fprintf(stderr, "[audio-dev] output still stalled %d ms -- rebuilding the stream\\n", stall_ms);\n                    SDL_DestroyAudioStream(s_sdl_audio_stream);\n                    s_sdl_audio_stream = NULL;\n                    if (audio_backend_init() != 0)\n                        fprintf(stderr, "[audio-dev] rebuild failed: %s\\n", SDL_GetError());\n                    stall_healed = 1;\n                }\n#endif\n                usleep(1000);\n                continue;\n            }\n#if AUDIO_BACKEND_SDL\n            if (stall_ms) {\n                if (stall_healed)\n                    fprintf(stderr, "[audio-dev] output recovered after %d ms (queued %u, dev %u, paused %d)\\n",\n                            stall_ms, queued, SDL_GetAudioStreamDevice(s_sdl_audio_stream),\n                            s_sdl_audio_stream ? (int)SDL_AudioStreamDevicePaused(s_sdl_audio_stream) : -1);\n                stall_ms = 0; stall_healed = 0;\n            }\n#endif\n            if (queued == 0 && blocks > (unsigned long long)target) dry++;',
+        ),
+        (
+'        } else {\n            struct timespec now; clock_gettime(CLOCK_MONOTONIC, &now);',
+'        } else {\n#if AUDIO_BACKEND_SDL\n            /* No device at all: a stream that failed to open or a rebuild\n             * that did. Keep mixing on the clock (the game runs) and try\n             * the stream again every 5 s instead of staying silent. */\n            { static int retry_ms = 0;\n              if (++retry_ms >= 5000) { retry_ms = 0;\n                  fprintf(stderr, "[audio-dev] no output device -- retrying the stream\\n");\n                  audio_backend_init(); } }\n#endif\n            struct timespec now; clock_gettime(CLOCK_MONOTONIC, &now);',
+        ),
+        (
+'                fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples\\n",\n                        rn / el, dry, audio_backend_queued_samples());',
+'#if AUDIO_BACKEND_SDL\n                fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples, dev %u paused %d\\n",\n                        rn / el, dry, audio_backend_queued_samples(),\n                        SDL_GetAudioStreamDevice(s_sdl_audio_stream),\n                        s_sdl_audio_stream ? (int)SDL_AudioStreamDevicePaused(s_sdl_audio_stream) : -1);\n#else\n                fprintf(stderr, "[audio-rate] %.1f blocks/s (real time 187.5), queue ran dry %u times, queued %u samples\\n",\n                        rn / el, dry, audio_backend_queued_samples());\n#endif',
         ),
     ),
 )
