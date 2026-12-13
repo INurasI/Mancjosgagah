@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import traceback
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -142,8 +143,32 @@ def _run_mega_py(url: str, out: Path, filename: str) -> Path:
         details = _safe_exception_details(exc)
         raise RuntimeError(f"ошибка инициализации модуля mega.py ({details})") from None
     try:
-        result = Mega().download_url(url, dest_path=str(out), dest_filename=filename)
-    except Exception as exc:  # library exceptions include HTTP and MEGA API errors
+        result = None
+        for attempt in range(1, 4):
+            try:
+                result = Mega().download_url(url, dest_path=str(out), dest_filename=filename)
+                break
+            except Exception as exc:  # library exceptions include HTTP and MEGA API errors
+                details = _safe_exception_details(exc)
+                # Частый транзиент: обрыв потока → в mega.py 1.0.8 это
+                # UnboundLocalError в _download_file (пустой chunk при раннем
+                # EOF). Ретраи помогают; обрезки megapy_* убираем, чтобы не
+                # копить недокачанные гигабайты.
+                for stale in out.glob("megapy_*"):
+                    try:
+                        stale.unlink()
+                    except OSError:
+                        pass
+                if attempt == 3:
+                    raise RuntimeError(
+                        f"mega.py не смог загрузить/проверить файл ({details})"
+                    ) from None
+                print(f"[mega] попытка {attempt} не удалась ({details}); "
+                      f"повтор через {15 * attempt} с", flush=True)
+                time.sleep(15 * attempt)
+    except RuntimeError:
+        raise
+    except Exception as exc:
         details = _safe_exception_details(exc)
         raise RuntimeError(f"mega.py не смог загрузить/проверить файл ({details})") from None
     downloaded = Path(result) if result else out / filename
