@@ -131,19 +131,36 @@ jobs:
         if: steps.iso.outcome == 'success'
         run: |
           umask 077
-          ISO_FILE=$(ls "$RUN_DIR"/game/*.iso "$RUN_DIR"/game/*.ISO 2>/dev/null | head -1)
+          ISO_FILE=""
+          for g in "$RUN_DIR"/game/*.iso "$RUN_DIR"/game/*.ISO; do [ -f "$g" ] && ISO_FILE="$g" && break; done || true
           USRDIR=""
-          if command -v 7z >/dev/null 2>&1 && [ -n "$ISO_FILE" ]; then
-            # iso_analyzer extracts only the EBOOT; the hash reference needs the
-            # whole USRDIR tree, so unpack the full ISO (runner-local, deleted in
-            # the cleanup step) and hash that.
-            7z x -y -o"$RUN_DIR/isofull" "$ISO_FILE" > /dev/null
-            USRDIR=$(find "$RUN_DIR/isofull" -type d -name USRDIR | head -1)
-            echo "источник: 7z-полное извлечение"
+          TOOL="none"
+          # iso_analyzer extracts only the EBOOT; the hash reference needs the
+          # whole USRDIR tree. Unpack the full ISO runner-locally (removed by
+          # the cleanup step) with whatever ISO reader exists; every tool is
+          # guarded -- the step must never die on an unpack quirk.
+          if [ -n "$ISO_FILE" ] && command -v 7z >/dev/null 2>&1; then
+            if 7z x -y -o"$RUN_DIR/isofull" "$ISO_FILE" > /dev/null 2>&1; then
+              TOOL="7z"
+            else
+              echo "::warning::7z не смог распаковать ISO"
+            fi
+          fi
+          if [ -z "$USRDIR" ] && [ "$TOOL" = "none" ] && [ -n "$ISO_FILE" ] && command -v bsdtar >/dev/null 2>&1; then
+            mkdir -p "$RUN_DIR/isofull"
+            if bsdtar -C "$RUN_DIR/isofull" -xf "$ISO_FILE" > /dev/null 2>&1; then
+              TOOL="bsdtar"
+            else
+              echo "::warning::bsdtar не смог распаковать ISO"
+            fi
           fi
           if [ -z "$USRDIR" ]; then
-            USRDIR=$(find "$RUN_DIR/extracted" -type d -name USRDIR | head -1)
-            echo "источник: extracted (7z недоступен или ISO не найден)"
+            USRDIR=$(find "$RUN_DIR/isofull" -type d -name USRDIR 2>/dev/null | head -1 || true)
+            [ -n "$USRDIR" ] && TOOL="$TOOL(unpacked)" || true
+          fi
+          if [ -z "$USRDIR" ]; then
+            USRDIR=$(find "$RUN_DIR/extracted" -type d -name USRDIR 2>/dev/null | head -1 || true)
+            [ -n "$USRDIR" ] && TOOL="extracted" || true
           fi
           if [ -z "$USRDIR" ]; then
             echo "::warning::USRDIR не найден в извлечённом ISO — хэш-список пропущен"
@@ -176,14 +193,15 @@ jobs:
           cp "$LIST" "$GITHUB_WORKSPACE/iso-bank-sha256.txt"
           # Артефакт хостится на blob-хосте, недоступном из песочницы анализа,
           # поэтому список дублируется в check-аннотации (читаются через API).
-          LIST="$LIST" USRDIR="$USRDIR" python3 - <<'PY'
+          LIST="$LIST" USRDIR="$USRDIR" TOOL="$TOOL" python3 - <<'PY'
           import os
           rows = open(os.environ['LIST'], encoding='utf-8').read().strip().splitlines()
           def emit(title, text):
               msg = text.replace(chr(37), '%25').replace(chr(13), '%0D').replace(chr(10), '%0A')
               print("::notice title={}::{}".format(title, msg))
-          emit("ISO hash diag", "rows={} bytes={} usrdir={}".format(
-              len(rows), os.path.getsize(os.environ['LIST']), os.environ['USRDIR']))
+          emit("ISO hash diag", "rows={} bytes={} tool={} usrdir={}".format(
+              len(rows), os.path.getsize(os.environ['LIST']),
+              os.environ.get('TOOL', '?'), os.environ['USRDIR']))
           chunks, cur = [], ''
           for r in rows:
               if len(cur) + len(r) + 1 > 900:
