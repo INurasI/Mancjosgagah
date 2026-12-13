@@ -290,6 +290,8 @@ jobs:
           if ! python3 tools/audio_func_audit.py \
             --dir "$RUN_DIR/recompiled" --elf "$ELF" \
             --disasm-tool deps/ps3recomp/tools \
+            --functions-json "$(find "$RUN_DIR/recompiled" -name 'EBOOT.functions.json' 2>/dev/null | head -1)" \
+            --max-disasm-lines 160 \
             --out "$GITHUB_WORKSPACE/audio-func-audit.json" \
             >"$AUDLOG" 2>&1; then
           echo "::warning::аудит аудио-функций упал (не гейт)"
@@ -308,19 +310,37 @@ jobs:
               msg = text.replace(chr(37), '%25').replace(chr(13), '%0D').replace(chr(10), '%0A')
               print("::notice title={}::{}".format(title, msg))
           writers = r['writers']
-          emit("B-022 audit writers", "{}: {}".format(len(writers), "; ".join(sorted(writers))[:700]))
+          emit("B-022 audit writers", "{} bounds={}: {}".format(
+              len(writers), r.get('bounds_source'), "; ".join(sorted(writers))[:650]))
+          # per-writer сводка: адрес-размер-инструкции + подозрительные мнемоники
+          INTEREST = ['.word', 'fnmadd.', 'fnmadds', 'fnmsub.', 'fmadd.', 'fmadds',
+                      'frsp', 'lfs', 'stfs', 'lvx', 'stvx', 'vaddfp', 'vmaddfp',
+                      'tdi', 'bl', 'bctrl']
+          rows = []
+          for fn, fc in sorted(r['per_function'].items()):
+              if fn.endswith('(callee)'):
+                  continue
+              tot = sum(fc.values())
+              sel = ' '.join('{}={}'.format(k.strip('.'), fc[k]) for k in INTEREST if fc.get(k))
+              rows.append("{} ins={} {}".format(fn, tot, sel))
+          for i in range(0, len(rows), 9):
+              emit("B-022 per-writer {}/{}".format(i // 9 + 1,
+                   -(-len(rows) // 9)), chr(10).join(rows[i:i + 9]))
           h = list(r['histogram'].items())[:40]
           emit("B-022 audit hist writers", " ".join("{}={}".format(a, b) for a, b in h)[:900])
           c = list(r.get('callee_histogram', {}).items())[:40]
           if c:
               emit("B-022 audit hist callees", " ".join("{}={}".format(a, b) for a, b in c)[:900])
-          n = 0
-          for fn, lines in sorted(r.get('disasm_head', {}).items()):
-              body = chr(10).join(lines)
-              if len(body) > 850:
-                  body = body[:850]
-              emit("B-022 disasm {} #{}".format(fn, n), body)
-              n += 1
+          # полные дизасмы топ-3 писателей по числу инструкций
+          def keyfn(fn):
+              return sum(r['per_function'].get(fn, {}).values())
+          top = sorted([f for f in r['disasm_head'] if not f.endswith('(callee)')], key=keyfn, reverse=True)[:3]
+          for fn in top:
+              body_lines = r['disasm_head'][fn][:120]
+              nchunks = -(-len(body_lines) // 16)
+              for j in range(0, len(body_lines), 16):
+                  emit("B-022 disasm {} {}/{}".format(fn, j // 16 + 1, nchunks),
+                       chr(10).join(body_lines[j:j + 16]))
           PY
 
       - name: Копирование только JSON-отчёта в workspace

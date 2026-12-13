@@ -140,6 +140,24 @@ def disasm_census(segs, addr: int, size: int, decode, cap_bytes=0x8000):
     return fc, lines
 
 
+def load_function_bounds(json_path: Path) -> dict[int, int]:
+    """{start: end} из loader/*.functions.json ([{start,end,toc,opd}])."""
+    bounds: dict[int, int] = {}
+    try:
+        rows = json.loads(json_path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return bounds
+    for row in rows:
+        try:
+            s = int(str(row.get('start')), 16)
+            e = int(str(row.get('end')), 16)
+        except (TypeError, ValueError):
+            continue
+        if e > s:
+            bounds[s] = e
+    return bounds
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument('--dir', default='recompiled', help='каталог сгенерированного C')
@@ -148,6 +166,8 @@ def main(argv=None) -> int:
                    help='EA порта (повторяемо); по умолчанию 0x58000000 и 0x58100000')
     p.add_argument('--disasm-tool', default='', help='каталог tools пина ps3recomp')
     p.add_argument('--out', default='audio-func-audit.json', help='полный JSON-отчёт')
+    p.add_argument('--functions-json', default='',
+                   help='loader/EBOOT.functions.json (точные границы функций)')
     p.add_argument('--max-disasm-lines', type=int, default=24,
                    help='строк дизасма на функцию в JSON-отчёте')
     args = p.parse_args(argv)
@@ -173,6 +193,7 @@ def main(argv=None) -> int:
                         for f in iter_c_sources(recomp_root)
                         for m in FUNC_RE.finditer(f.read_text(encoding='utf-8', errors='replace'))})
     nxt_map = {a: min([b for b in all_addrs if b > a] or [a + 0x1000]) for a in all_addrs}
+    bounds = load_function_bounds(Path(args.functions_json)) if args.functions_json else {}
 
     hist: Counter = Counter()
     callee_hist: Counter = Counter()
@@ -180,7 +201,8 @@ def main(argv=None) -> int:
     disasm_out: dict[str, list] = {}
     for name, info in sorted(writers.items()):
         addr = int(name[5:], 16)
-        size = nxt_map.get(addr, addr + 0x1000) - addr
+        size = bounds.get(addr) or nxt_map.get(addr, addr + 0x1000)
+        size -= addr
         fc, lines = disasm_census(segs, addr, size, disasm.decode)
         per_func[name] = fc
         hist.update(fc)
@@ -200,6 +222,7 @@ def main(argv=None) -> int:
         'scan': {'files': nfiles, 'func_defs': ndefs,
                  'top_0x58_literals': dict(lit.most_common(20))},
         'writers': {k: v['eas'] for k, v in writers.items()},
+        'bounds_source': 'functions.json' if bounds else 'c-next-addr',
         'histogram': dict(hist.most_common()),
         'callee_histogram': dict(callee_hist.most_common()),
         'per_function': {k: dict(v.most_common()) for k, v in per_func.items()},
