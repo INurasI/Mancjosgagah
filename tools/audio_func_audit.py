@@ -64,6 +64,23 @@ def find_writers(recomp_dir: Path, eas: list[int]):
     return writers
 
 
+def scan_stats(recomp_root: Path) -> tuple[int, int, Counter]:
+    """Сколько файлов/определений функций и какие 0x58xxxxxx-литералы вообще
+    есть в generated-C — нужно, чтобы понять, тот ли адрес порта мы ищем."""
+    files = [p for p in recomp_root.rglob('*.c')]
+    ndefs = 0
+    lit: Counter = Counter()
+    for p in files:
+        try:
+            t = p.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        ndefs += len(FUNC_RE.findall(t))
+        for m in re.finditer(r'0[xX]58[0-9A-Fa-f]{6}', t):
+            lit['0x' + m.group(0)[2:].lower()] += 1
+    return len(files), ndefs, lit
+
+
 def load_elf_segments(elf_path: Path) -> list[tuple[int, int, bytes]]:
     data = elf_path.read_bytes()
     if data[:4] != b'\x7fELF':
@@ -135,9 +152,14 @@ def main(argv=None) -> int:
 
     eas = [int(x, 0) for x in args.ea] or [0x58000000, 0x58100000]
     recomp_root = Path(args.dir)
+    nfiles, ndefs, lit = scan_stats(recomp_root)
+    top_lit = ', '.join(f'{k}x{v}' for k, v in lit.most_common(10)) or 'нет'
+    print(f'[audit] files={nfiles} func_defs={ndefs} top_0x58_literals=[{top_lit}]',
+          flush=True)
     writers = find_writers(recomp_root, eas)
     if not writers:
-        print('Писатели EA не найдены — проверьте generated-C и EA', file=sys.stderr)
+        print(f'Писатели EA {[hex(e) for e in eas]} не найдены — проверьте '
+              f'generated-C, статистика выше', file=sys.stderr)
         return 2
 
     segs = load_elf_segments(Path(args.elf))
@@ -169,6 +191,8 @@ def main(argv=None) -> int:
             per_func[cn + ' (callee)'] = cfc
 
     report = {
+        'scan': {'files': nfiles, 'func_defs': ndefs,
+                 'top_0x58_literals': dict(lit.most_common(20))},
         'writers': {k: v['eas'] for k, v in writers.items()},
         'histogram': dict(hist.most_common()),
         'callee_histogram': dict(callee_hist.most_common()),
