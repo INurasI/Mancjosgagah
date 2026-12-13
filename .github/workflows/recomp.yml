@@ -273,10 +273,12 @@ jobs:
           # дизассемблируем их из дешифрованного ELF пин-дизасмом и публикуем
           # гистограммы + дизасм голов в аннотациях (артефакт из песочницы
           # анализа недоступен). Шаг диагностический: гейт не ломает.
-          ELF=$(find "$RUN_DIR" -type f \( -name '*.elf' -o -name '*.ELF' \) 2>/dev/null | head -1 || true)
+          # Дешифрованный EBOOT пайплайна: recompiled/modules/<slug>/source/EBOOT.elf.
+          # Слепой find ловит чужие .elf (не BE64) — сначала точный путь.
+          ELF=$(find "$RUN_DIR/recompiled" -path '*/modules/*/source/EBOOT.elf' -type f 2>/dev/null | head -1 || true)
           if [ -z "$ELF" ]; then
-            ELF=$(find "$RUN_DIR" -type f -size +4M 2>/dev/null | head -40 | while read -r f; do
-              [ "$(head -c 4 "$f" | base64)" = "f0VMRg==" ] && echo "$f" && break || true
+            ELF=$(find "$RUN_DIR/recompiled" -type f -name '*.elf' 2>/dev/null | while read -r f; do
+              [ "$(head -c 5 "$f" | od -An -tx1 | tr -d ' \n')" = "7f454c4602" ] && echo "$f" && break || true
             done | head -1 || true)
           fi
           if [ -z "$ELF" ]; then

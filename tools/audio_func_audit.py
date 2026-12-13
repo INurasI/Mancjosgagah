@@ -64,10 +64,16 @@ def find_writers(recomp_dir: Path, eas: list[int]):
     return writers
 
 
+def iter_c_sources(recomp_root: Path) -> list[Path]:
+    """generated-C лифтера — это *.cpp (ppu/), не *.c; *.c тоже берём."""
+    files = sorted(set(recomp_root.rglob('*.c')) | set(recomp_root.rglob('*.cpp')))
+    return files
+
+
 def scan_stats(recomp_root: Path) -> tuple[int, int, Counter]:
     """Сколько файлов/определений функций и какие 0x58xxxxxx-литералы вообще
     есть в generated-C — нужно, чтобы понять, тот ли адрес порта мы ищем."""
-    files = [p for p in recomp_root.rglob('*.c')]
+    files = iter_c_sources(recomp_root)
     ndefs = 0
     lit: Counter = Counter()
     for p in files:
@@ -164,7 +170,7 @@ def main(argv=None) -> int:
 
     segs = load_elf_segments(Path(args.elf))
     all_addrs = sorted({int(m.group(1), 16)
-                        for f in recomp_root.rglob('*.c')
+                        for f in iter_c_sources(recomp_root)
                         for m in FUNC_RE.finditer(f.read_text(encoding='utf-8', errors='replace'))})
     nxt_map = {a: min([b for b in all_addrs if b > a] or [a + 0x1000]) for a in all_addrs}
 
