@@ -162,7 +162,7 @@ jobs:
           cp "$LIST" "$GITHUB_WORKSPACE/iso-bank-sha256.txt"
           # Артефакт хостится на blob-хосте, недоступном из песочницы анализа,
           # поэтому список дублируется в check-аннотации (читаются через API).
-          python3 - <<'PY'
+          LIST="$LIST" python3 - <<'PY'
           import os
           rows = open(os.environ['LIST'], encoding='utf-8').read().strip().splitlines()
           chunks, cur = [], ''
