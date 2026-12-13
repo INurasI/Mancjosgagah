@@ -21,7 +21,7 @@ on:
       - "config/game.json"
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   PS3RECOMP_REF: e85647a33ce5f9391788f0e3f52ab395a7fe6a89
@@ -332,7 +332,37 @@ jobs:
                    -(-len(disp) // 4)), chr(10).join(parts)[:1800])
           h = list(r['histogram'].items())[:40]
           emit("B-022 audit hist writers", " ".join("{}={}".format(a, b) for a, b in h)[:900])
+          # проба float-данных (гигант-писатель vs кодовые контролы)
+          for fn, pr in r.get('probes', {}).items():
+              if 'windows' in pr:
+                  rows = ["{}: fin={}% sane={}% zero={}%".format(
+                      w['off'], w['finite_pct'], w['sane_pct'], w['zero_pct'])
+                      for w in pr['windows'][:16]]
+                  emit("B-022 probe {} ext={} opd={}".format(fn, pr.get('extent_hint'),
+                       pr.get('opd_end')), chr(10).join(rows)[:1800])
+              else:
+                  w0 = pr.get('window0', {})
+                  emit("B-022 probe {}".format(fn),
+                       "fin={}% sane={}% sample={}".format(
+                           w0.get('finite_pct'), w0.get('sane_pct'), w0.get('sample')))
+          for fn, callers in r.get('callers_of', {}).items():
+              emit("B-022 callers of {}".format(fn), "; ".join(callers)[:900] or "НЕТ")
+          for fn, lines in list(r.get('fp_snippets', {}).items())[:2]:
+              emit("B-022 fpsrc {} 1/1".format(fn), chr(10).join(lines)[:1800])
           PY
+
+      - name: Выгрузка полного аудита в релиз diag (качаемый канал вместо артефакта)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f "$GITHUB_WORKSPACE/audio-func-audit.json" ]; then
+            gh release create "diag-r21-audit" --prerelease --title "B-022 audit r21" \
+              --notes "audio-func-audit.json: FP-census, probes, snippets (diag, не игра)" \
+              "$GITHUB_WORKSPACE/audio-func-audit.json" --clobber 2>/dev/null \
+            || gh release upload "diag-r21-audit" "$GITHUB_WORKSPACE/audio-func-audit.json" --clobber \
+            || echo "::warning::release upload не удался"
+          fi
 
       - name: Копирование только JSON-отчёта в workspace
         if: always()

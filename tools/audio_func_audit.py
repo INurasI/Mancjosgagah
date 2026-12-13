@@ -88,36 +88,45 @@ def scan_stats(recomp_root: Path) -> tuple[int, int, Counter]:
     return len(files), ndefs, lit
 
 
-def fp_census(recomp_root: Path, writer_names: set[str]):
+def fp_census(recomp_root: Path, writer_names: set[str], keep_fp_min: int = 30):
     """Стриминговый проход по generated-C:
-    возвращает (census, edges, writer_bodies) где
-      census: {name: {'ins': N, 'fma': .., 'fps': .., 'frsp': .., 'f2i': ..,
-                      'vmxfp': .., 'mul32': ..}} — все функции;
-      edges: {caller: set(callee)} — все call-рёбра (для BFS);
-      writer_bodies: {name: body} — тела писателей.
+    возвращает (census, edges, bodies, module_of) где
+      census: {name: {'ins': N, 'fma': .., ...}} — все функции;
+      edges: {caller: set(callee)} — все call-рёбра (для BFS и реверса);
+      bodies: тела писателей + всех функций с fp_total >= keep_fp_min;
+      module_of: {name: module_slug} (модуль = каталог modules/<slug>).
     """
     census: dict[str, dict] = {}
     edges: dict[str, set] = {}
-    writer_bodies: dict[str, str] = {}
+    bodies: dict[str, str] = {}
+    module_of: dict[str, str] = {}
     for f in iter_c_sources(recomp_root):
         try:
             text = f.read_text(encoding='utf-8', errors='replace')
         except OSError:
             continue
+        parts = f.parts
+        slug = ''
+        if 'modules' in parts:
+            i = parts.index('modules')
+            if i + 1 < len(parts):
+                slug = parts[i + 1]
         for name, body in iter_functions(text):
             c = census.get(name)
             if c is None:
                 c = census[name] = {'ins': 0, 'fma': 0, 'fps': 0, 'frsp': 0,
                                     'f2i': 0, 'vmxfp': 0, 'mul32': 0}
+            module_of.setdefault(name, slug)
             c['ins'] += body.count('\n')
             for key, rx in FP_PATTERNS.items():
                 c[key] += len(rx.findall(body))
             callees = edges.setdefault(name, set())
             for cm in CALL_RE.finditer(body):
                 callees.add('func_' + cm.group(1).upper())
-            if name in writer_names:
-                writer_bodies[name] = body
-    return census, edges, writer_bodies
+            if name in writer_names or sum(c[k] for k in ('fma', 'fps', 'frsp',
+                                                          'f2i', 'vmxfp', 'mul32')) >= keep_fp_min:
+                bodies[name] = body
+    return census, edges, bodies, module_of
 
 
 def reachable(edges: dict[str, set], roots: set[str], levels: int = 3) -> set[str]:
@@ -186,6 +195,45 @@ def disasm_census(segs, addr: int, size: int, decode, cap_bytes=0x8000):
         fc[mn] += 1
         lines.append((addr + off, mn))
     return fc, lines
+
+
+def probe_float_region(segs, addr: int, nbytes: int = 0x1000) -> dict:
+    """Данные-vs-код: если окно — таблица float-констант (FMOD/Vorbis), почти
+    все BE-слова декодируются в конечные float'ы разумного диапазона; в коде
+    таких слов мало."""
+    code = read_code(segs, addr, nbytes)
+    n = len(code) // 4
+    finite = sane = zero = 0
+    vals = []
+    for i in range(n):
+        (f,) = struct.unpack_from('>f', code, i * 4)
+        if f == f and f not in (float('inf'), float('-inf')):
+            finite += 1
+            if 1e-4 <= abs(f) <= 64.0:
+                sane += 1
+                vals.append(f)
+            elif f == 0.0:
+                zero += 1
+    return {'words': n, 'finite_pct': round(100.0 * finite / max(n, 1), 1),
+            'sane_pct': round(100.0 * sane / max(n, 1), 1),
+            'zero_pct': round(100.0 * zero / max(n, 1), 1),
+            'sample': [round(v, 5) for v in vals[:8]]}
+
+
+def reverse_callers(edges: dict[str, set], target: str) -> list[str]:
+    return sorted(c for c, callees in edges.items() if target in callees)
+
+
+def fp_lines_from_body(body: str, max_lines: int = 12, width: int = 150) -> list[str]:
+    """FP-содержащие строки тела (для ручного аудита lowering'а)."""
+    out = []
+    for line in body.splitlines():
+        s = line.strip()
+        if FP_LINE_RE.search(s):
+            out.append(s[:width])
+            if len(out) >= max_lines:
+                break
+    return out
 
 
 def load_function_bounds(json_path: Path) -> dict[int, int]:
@@ -261,7 +309,7 @@ def main(argv=None) -> int:
 
     # FP-census всех функций + call-рёбра + ричабл-сет аудио-кластера
     wnames = set(writers)
-    census, edges, _ = fp_census(recomp_root, wnames)
+    census, edges, bodies, module_of = fp_census(recomp_root, wnames)
     aud_set = reachable(edges, wnames, levels=3)
     print(f'[audit] writers={len(wnames)} reachable3={len(aud_set)} '
           f'census_funcs={len(census)}', flush=True)
@@ -290,18 +338,55 @@ def main(argv=None) -> int:
         fc, _ = disasm_census(segs, addr, size, disasm.decode)
         dism[name] = fc
 
+    # 660B64-подобные гиганты: проба float-данных по 4КБ-окнам их диапазона.
+    # extent = max(OPD-конец, оценка по числу строк C: строка ≈ 1 инструкция)
+    top_writers_by_ins = sorted(wnames, key=lambda n: census.get(n, {}).get('ins', 0),
+                                reverse=True)[:2]
+    probes: dict[str, dict] = {}
+    for name in top_writers_by_ins:
+        addr = int(name[5:], 16)
+        opd_end = bounds.get(addr) or addr
+        ins_est = census.get(name, {}).get('ins', 0) * 4
+        end = max(opd_end, addr + min(ins_est, 0x40000), addr + 0x4000)
+        extent = end - addr
+        wins = []
+        for off in range(0, min(extent, 0x20000), 0x1000):
+            wins.append({'off': hex(off), **probe_float_region(segs, addr + off)})
+        probes[name] = {'extent_hint': hex(extent), 'opd_end': hex(opd_end),
+                        'ins_est': ins_est, 'windows': wins}
+    # контроль: реальные кодовые функции (топ FP не-писатели) — туда же
+    for name in top_fp[:2]:
+        addr = int(name[5:], 16)
+        probes[name] = {'window0': probe_float_region(segs, addr)}
+
+    # реверс-рёбра: кто вызывает гигантов-писателей
+    callers_of = {n: reverse_callers(edges, n) for n in top_writers_by_ins}
+
+    # C-сниппеты декодеров-кандидатов: скалярный FP-профиль (мало vmx) у не-писателей
+    scalar_cands = [n for n in nonwriters
+                    if census[n]['vmxfp'] < 10 and fp_total(n) >= 25]
+    scalar_cands = sorted(scalar_cands, key=fp_total, reverse=True)[:4]
+    snippets = {n: fp_lines_from_body(bodies[n]) for n in scalar_cands if n in bodies}
+
+    mods: Counter = Counter(module_of.get(n, '?') for n in census)
     report = {
         'scan': {'files': nfiles, 'func_defs': ndefs,
-                 'top_0x58_literals': dict(lit.most_common(20))},
+                 'top_0x58_literals': dict(lit.most_common(20)),
+                 'modules': dict(mods.most_common())},
         'writers': {k: v['eas'] for k, v in writers.items()},
         'bounds_source': 'functions.json' if bounds else 'c-next-addr',
         'reachable3': len(aud_set),
         'histogram': dict(hist.most_common()),
         'fp_census_top': [
-            {'name': n, **census[n], 'reach': n in aud_set}
+            {'name': n, 'mod': module_of.get(n, '?'), **census[n],
+             'reach': n in aud_set and n not in wnames}
             for n in sorted(census, key=fp_total, reverse=True)[:40]
         ],
         'fp_disasm_top': {n: dict(fc.most_common()) for n, fc in dism.items()},
+        'probes': probes,
+        'callers_of': callers_of,
+        'fp_snippets': snippets,
+        'scalar_candidates': scalar_cands,
     }
     Path(args.out).write_text(json.dumps(report, ensure_ascii=False, indent=1),
                               encoding='utf-8')
