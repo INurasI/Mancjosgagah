@@ -309,3 +309,11 @@ GitHub Actions run `48238380060`, workflow `CI (инструменты)` — suc
 |---|---|---|---|---|---|
 | 2026-12-13 | r20 CI | аудит писателей порта 0x58000000/0x58100000 в generated-C (run 49120516448, b931fcd) | 27 писателей; миксер 0x9C160–0xA2F98 FP/VMX-норма; fnmadd-масса = данные (func_00660B64); TODO=0 | не применимо (статический аудит) | check-аннотации job 151100532022; /home/user/ia3-logs/g20/audit_annotations_full.txt |
 | 2026-12-13 | r20 local | pytest tools/test_tools.py (78: +2 аудита) | 78/78 PASS | — | локальный прогон |
+
+## 2026-12-13 — раунд 21: FP-census + верификация lowering (B-022)
+
+| Дата | Этап | Что проверялось | Результат | FPS / Frame Time / CPU / RAM | Ссылка на лог/артефакт |
+|---|---|---|---|---|---|
+| 2026-12-13 | r21 CI | FP-census + probes + callers (run 49128298136, d6fcd21) | 660B64 = данные (callers НЕТ); декодер-кандидаты 0x3E-0x4E (не reach от писателей); lowering stvexx/бит-опы чист | не применимо (статика) | check-аннотации; /home/user/ia3-logs/g20/r21v4_annotations.txt |
+| 2026-12-13 | r21 local | pytest (78: census + snippets + reach) | 78/78 PASS | — | локальный прогон |
+| 2026-12-13 | r21 local | capture_spectral.py на синтетике (луп 300мс + зеркало 660Гц) | луп r=0.978 найден; mirror-corr=1.000 найден | — | /tmp/fake_capture.raw (ephemeral) |
