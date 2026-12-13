@@ -1470,9 +1470,15 @@ def _mk_synthetic(tmp_path):
         "void func_00100000(ppu_context* ctx) {\n"
         "    uint32_t* out = (uint32_t*)(0x58000000u);\n"
         "    volatile uint32_t* rid = (volatile uint32_t*)(0x58100000u);\n"
-        "    func_00100040(ctx);\n"
+        "    func_001000C0(ctx);\n"
         "    out[0] = ctx->gpr[3]; *rid = 1u; }\n"
-        "void func_00100080(ppu_context* ctx) { ctx->gpr[3] = 22528 << 16; }\n",
+        "void func_00100080(ppu_context* ctx) { ctx->gpr[3] = 22528 << 16; }\n"
+        "void func_001000C0(ppu_context* ctx) {\n"
+        "    ctx->fpr[1] = ppu_fmadd_core(ctx->fpr[1], ctx->fpr[2], ctx->fpr[3], 0, 0);\n"
+        "    ctx->fpr[1] = ppu_fp_single(ctx->fpr[1]);\n"
+        "    ctx->fpr[2] = ppu_fmadd_core(ctx->fpr[4], ctx->fpr[5], ctx->fpr[6], 0, 0);\n"
+        "    ctx->fpr[2] = ppu_fp_single(ctx->fpr[2]);\n"
+        "}\n",
         encoding="utf-8")
     return elf, c.parent
 
@@ -1500,6 +1506,13 @@ def test_audio_func_audit_census(tmp_path, capsys):
     rep = json.loads(out.read_text(encoding="utf-8"))
     assert "func_00100000" in rep["writers"]
     assert "blr" in rep["histogram"]
+    # r21: FP-census видит fake-декодер и считает его FP-операции
+    top = {row["name"]: row for row in rep["fp_census_top"]}
+    assert top["func_001000C0"]["fma"] == 2
+    assert top["func_001000C0"]["fps"] == 2
+    assert top["func_001000C0"]["reach"] is True   # вызывается из писателя
+    assert "func_001000C0" in rep["fp_disasm_top"] # попал в топ дизасма
+    assert rep["reachable3"] >= 2
 
 
 def _pin_tools():

@@ -1,16 +1,16 @@
-"""Аудит аудио-пути guest'а (B-022, раунд 20).
+"""Аудит аудио-пути guest'а (B-022, раунды 20-21).
 
 Сгенерированный лифтёром C использует func_XXXXXXXX(ctx) с адресом функции в
-имени, а адрес порта 0 (0x58000000) и его счётчика (0x58100000) входят в код
-как константы. Этот скрипт:
-  1) находит в generated-C функции, упоминающие заданные EA (писатели порта),
-     и захватывает их тела (до следующей функции),
-  2) вычисляет адреса и границы (до следующей функции по всему дереву C),
-  3) дизассемблирует диапазоны из дешифрованного ELF пин-дизасмом
-     (ps3recomp tools/ppu_disasm.py),
-  4) считает гистограмму мнемоник писателей и их прямых вызовов (1 уровень —
-     математика DSP обычно в callee),
-  5) пишет JSON-отчёт (гистограммы + дизасм тел) и печатает сводку.
+имени. Этот скрипт:
+  1) находит в generated-C функции, упоминающие EA порта 0 (0x58000000) и его
+     счётчика (0x58100000) — «писатели» (литералы или addis-форма 22528<<16),
+  2) строит ричабл-сет вызовов от писателей (call-рёбра CALL_RE, 3 уровня),
+  3) считает FP-census по ВСЕМ функциям generated-C (ppu_fmadd_core /
+     ppu_fp_single / ppu_frsp / ppu_f2i* / vmx_*fp / mullw-паттерн) — декодер
+     порт не пишет, поэтому ищем его по плотности FP-операций и достижимости,
+  4) дизассемблирует писателей и топ FP-dense функций из дешифрованного ELF
+     пин-дизасмом (ps3recomp tools/ppu_disasm.py), границы из functions.json,
+  5) пишет JSON-отчёт и печатает сводку.
 """
 from __future__ import annotations
 
@@ -30,44 +30,45 @@ EA_RE = re.compile(r'0[xX][0-9A-Fa-f]{8}')
 # десятичная форма. Линия считается «аудио», если совпал любой токен.
 AUDIO_TOKENS = ('0x5800', '0x5810', '22528', '22544', '0x58000000', '0x58100000')
 
+DECL_RE = re.compile(
+    r'(?:static\s+)?(?:void|int|s32|u32|s64|u64|bool|float|double)\s+'
+    r'func_([0-9A-Fa-f]{8})\s*\(\s*ppu_context')
 
-def find_writers(recomp_dir: Path, eas: list[int]):
-    """{name: {'eas': [hex...], 'body': str}} для функций, трогающих EA-страницы."""
-    writers: dict[str, dict] = {}
-    pages = [ea & ~0xFFFFF for ea in eas]
-    for f in sorted(recomp_dir.rglob('*.c')) + sorted(recomp_dir.rglob('*.cpp')):
-        try:
-            text = f.read_text(encoding='utf-8', errors='replace')
-        except OSError:
-            continue
-        # позиции всех определений функций в файле
-        decl = (r'(?:static\s+)?(?:void|int|s32|u32|s64|u64|bool|float|double)\s+'
-                r'func_{}\s*\(\s*ppu_context')
-        defs = []
-        for m in FUNC_RE.finditer(text):
-            window = text[max(0, m.start() - 80):m.start() + 120]
-            if re.search(decl.format(m.group(1)), window):
-                defs.append((m.start(), 'func_' + m.group(1).upper()))
-        defs.sort()
-        for i, (pos, name) in enumerate(defs):
-            end = defs[i + 1][0] if i + 1 < len(defs) else min(len(text), pos + 60000)
-            body = text[pos:end]
-            found = []
-            for hm in EA_RE.finditer(body):
-                val = int(hm.group(0), 16)
-                if (val & ~0xFFFFF) in pages and val not in found:
-                    found.append(val)
-            if not found and any(tok in body for tok in AUDIO_TOKENS):
-                found = [-1]   # addis-форма: точный EA неизвестен, но функция аудио
-            if found and name not in writers:
-                writers[name] = {'eas': [hex(v) if v >= 0 else 'addis' for v in found], 'body': body}
-    return writers
+# FP-census паттерны по C-тексту (помощники лифтёра — inline-эмиссии в census
+# не видны, поэтому топ функций дополнительно дизассемблируется из ELF).
+FP_PATTERNS = {
+    'fma': re.compile(r'ppu_fmadd_core'),
+    'fps': re.compile(r'ppu_fp_single'),
+    'frsp': re.compile(r'ppu_frsp'),
+    'f2i': re.compile(r'ppu_f2i(?:32|64)'),
+    'vmxfp': re.compile(r'vmx_(?:vaddfp|vsubfp|vmaxfp|vminfp|vmaddfp|vnmsubfp|'
+                        r'vrefp|vrsqrtefp|vexptefp|vlogefp|vrfin|vrfiz|vrfip|'
+                        r'vrfim|vcfsx|vctuxs|vctsxs|vcfux)'),
+    'mul32': re.compile(r'\(int64_t\)\(int32_t\)ctx->gpr\[\d+\] \* '
+                        r'\(int64_t\)\(int32_t\)ctx->gpr\[\d+\]'),
+}
+
+FP_LINE_RE = re.compile(
+    r'ppu_fmadd_core|ppu_fp_single|ppu_frsp|ppu_f2i(?:32|64)|'
+    r'vmx_(?:vaddfp|vsubfp|vmaxfp|vminfp|vmaddfp|vnmsubfp|vrefp|vrsqrtefp|'
+    r'vexptefp|vlogefp|vrfin|vrfiz|vrfip|vrfim|vcfsx|vctuxs|vctsxs|vcfux)|'
+    r'\(int64_t\)\(int32_t\)ctx->gpr\[\d+\] \* ')
+
+
+def iter_functions(text: str):
+    """Yield (name, body) по всем определениям func_XXXXXXXX(ppu_context*)."""
+    defs = []
+    for m in DECL_RE.finditer(text):
+        defs.append((m.start(), 'func_' + m.group(1).upper()))
+    defs.sort()
+    for i, (pos, name) in enumerate(defs):
+        end = defs[i + 1][0] if i + 1 < len(defs) else min(len(text), pos + 60000)
+        yield name, text[pos:end]
 
 
 def iter_c_sources(recomp_root: Path) -> list[Path]:
     """generated-C лифтера — это *.cpp (ppu/), не *.c; *.c тоже берём."""
-    files = sorted(set(recomp_root.rglob('*.c')) | set(recomp_root.rglob('*.cpp')))
-    return files
+    return sorted(set(recomp_root.rglob('*.c')) | set(recomp_root.rglob('*.cpp')))
 
 
 def scan_stats(recomp_root: Path) -> tuple[int, int, Counter]:
@@ -85,6 +86,53 @@ def scan_stats(recomp_root: Path) -> tuple[int, int, Counter]:
         for m in re.finditer(r'0[xX]58[0-9A-Fa-f]{6}', t):
             lit['0x' + m.group(0)[2:].lower()] += 1
     return len(files), ndefs, lit
+
+
+def fp_census(recomp_root: Path, writer_names: set[str]):
+    """Стриминговый проход по generated-C:
+    возвращает (census, edges, writer_bodies) где
+      census: {name: {'ins': N, 'fma': .., 'fps': .., 'frsp': .., 'f2i': ..,
+                      'vmxfp': .., 'mul32': ..}} — все функции;
+      edges: {caller: set(callee)} — все call-рёбра (для BFS);
+      writer_bodies: {name: body} — тела писателей.
+    """
+    census: dict[str, dict] = {}
+    edges: dict[str, set] = {}
+    writer_bodies: dict[str, str] = {}
+    for f in iter_c_sources(recomp_root):
+        try:
+            text = f.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        for name, body in iter_functions(text):
+            c = census.get(name)
+            if c is None:
+                c = census[name] = {'ins': 0, 'fma': 0, 'fps': 0, 'frsp': 0,
+                                    'f2i': 0, 'vmxfp': 0, 'mul32': 0}
+            c['ins'] += body.count('\n')
+            for key, rx in FP_PATTERNS.items():
+                c[key] += len(rx.findall(body))
+            callees = edges.setdefault(name, set())
+            for cm in CALL_RE.finditer(body):
+                callees.add('func_' + cm.group(1).upper())
+            if name in writer_names:
+                writer_bodies[name] = body
+    return census, edges, writer_bodies
+
+
+def reachable(edges: dict[str, set], roots: set[str], levels: int = 3) -> set[str]:
+    seen = set(roots)
+    frontier = set(roots)
+    for _ in range(levels):
+        nxt = set()
+        for n in frontier:
+            nxt |= edges.get(n, set())
+        nxt -= seen
+        seen |= nxt
+        frontier = nxt
+        if not frontier:
+            break
+    return seen
 
 
 def load_elf_segments(elf_path: Path) -> list[tuple[int, int, bytes]]:
@@ -158,6 +206,29 @@ def load_function_bounds(json_path: Path) -> dict[int, int]:
     return bounds
 
 
+def find_writers(recomp_root: Path, eas: list[int]):
+    """{name: {'eas': [hex...], 'body': str}} для функций, трогающих EA-страницы."""
+    writers: dict[str, dict] = {}
+    pages = [ea & ~0xFFFFF for ea in eas]
+    for f in iter_c_sources(recomp_root):
+        try:
+            text = f.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        for name, body in iter_functions(text):
+            found = []
+            for hm in EA_RE.finditer(body):
+                val = int(hm.group(0), 16)
+                if (val & ~0xFFFFF) in pages and val not in found:
+                    found.append(val)
+            if not found and any(tok in body for tok in AUDIO_TOKENS):
+                found = [-1]   # addis-форма: точный EA неизвестен, но функция аудио
+            if found and name not in writers:
+                writers[name] = {'eas': [hex(v) if v >= 0 else 'addis' for v in found],
+                                 'body': body}
+    return writers
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument('--dir', default='recompiled', help='каталог сгенерированного C')
@@ -188,59 +259,65 @@ def main(argv=None) -> int:
               f'generated-C, статистика выше', file=sys.stderr)
         return 2
 
+    # FP-census всех функций + call-рёбра + ричабл-сет аудио-кластера
+    wnames = set(writers)
+    census, edges, _ = fp_census(recomp_root, wnames)
+    aud_set = reachable(edges, wnames, levels=3)
+    print(f'[audit] writers={len(wnames)} reachable3={len(aud_set)} '
+          f'census_funcs={len(census)}', flush=True)
+
     segs = load_elf_segments(Path(args.elf))
-    all_addrs = sorted({int(m.group(1), 16)
-                        for f in iter_c_sources(recomp_root)
-                        for m in FUNC_RE.finditer(f.read_text(encoding='utf-8', errors='replace'))})
-    nxt_map = {a: min([b for b in all_addrs if b > a] or [a + 0x1000]) for a in all_addrs}
     bounds = load_function_bounds(Path(args.functions_json)) if args.functions_json else {}
 
+    # гистограмма писателей (как в r20) + дизасм топ FP-dense НЕ-писателей
     hist: Counter = Counter()
-    callee_hist: Counter = Counter()
-    per_func: dict[str, Counter] = {}
-    disasm_out: dict[str, list] = {}
-    for name, info in sorted(writers.items()):
+    for name in sorted(wnames):
         addr = int(name[5:], 16)
-        size = bounds.get(addr) or nxt_map.get(addr, addr + 0x1000)
-        size -= addr
-        fc, lines = disasm_census(segs, addr, size, disasm.decode)
-        per_func[name] = fc
+        size = (bounds.get(addr) or addr + 0x1000) - addr
+        fc, _ = disasm_census(segs, addr, size, disasm.decode)
         hist.update(fc)
-        disasm_out[name] = [f'{a:08X} {mn}' for a, mn in lines[:args.max_disasm_lines]]
-        # прямые вызовы из тела (1 уровень)
-        for cm in CALL_RE.finditer(info['body']):
-            cn = 'func_' + cm.group(1).upper()
-            if cn in writers:
-                continue
-            ca = int(cm.group(1), 16)
-            csize = nxt_map.get(ca, ca + 0x1000) - ca
-            cfc, _ = disasm_census(segs, ca, csize, disasm.decode, cap_bytes=0x4000)
-            callee_hist.update(cfc)
-            per_func[cn + ' (callee)'] = cfc
+
+    def fp_total(name: str) -> int:
+        c = census.get(name)
+        return sum(c[k] for k in ('fma', 'fps', 'frsp', 'f2i', 'vmxfp', 'mul32')) if c else 0
+
+    nonwriters = [n for n in census if n not in wnames]
+    top_fp = sorted(nonwriters, key=fp_total, reverse=True)[:10]
+    dism: dict[str, Counter] = {}
+    for name in top_fp:
+        addr = int(name[5:], 16)
+        size = (bounds.get(addr) or addr + 0x1000) - addr
+        fc, _ = disasm_census(segs, addr, size, disasm.decode)
+        dism[name] = fc
 
     report = {
         'scan': {'files': nfiles, 'func_defs': ndefs,
                  'top_0x58_literals': dict(lit.most_common(20))},
         'writers': {k: v['eas'] for k, v in writers.items()},
         'bounds_source': 'functions.json' if bounds else 'c-next-addr',
+        'reachable3': len(aud_set),
         'histogram': dict(hist.most_common()),
-        'callee_histogram': dict(callee_hist.most_common()),
-        'per_function': {k: dict(v.most_common()) for k, v in per_func.items()},
-        'disasm_head': disasm_out,
+        'fp_census_top': [
+            {'name': n, **census[n], 'reach': n in aud_set}
+            for n in sorted(census, key=fp_total, reverse=True)[:40]
+        ],
+        'fp_disasm_top': {n: dict(fc.most_common()) for n, fc in dism.items()},
     }
     Path(args.out).write_text(json.dumps(report, ensure_ascii=False, indent=1),
                               encoding='utf-8')
 
-    print(f'Писатели ({len(writers)}):')
-    for name, info in sorted(writers.items()):
-        print(f'  {name}  ea={info["eas"]}')
-    print('\nГистограмма писателей (top-30):')
-    for mn, cnt in hist.most_common(30):
-        print(f'  {mn:<14} {cnt}')
-    if callee_hist:
-        print('\nГистограмма callees (top-30):')
-        for mn, cnt in callee_hist.most_common(30):
-            print(f'  {mn:<14} {cnt}')
+    print(f'Писатели ({len(wnames)}), ричабл-3={len(aud_set)}:')
+    for name in sorted(wnames):
+        print(f'  {name}  ea={writers[name]["eas"]}')
+    print('\nFP-census топ-20 (декодер ищем здесь):')
+    for n in sorted(census, key=fp_total, reverse=True)[:20]:
+        c = census[n]
+        print(f'  {n}  ins={c["ins"]} fma={c["fma"]} fps={c["fps"]} frsp={c["frsp"]} '
+              f'f2i={c["f2i"]} vmxfp={c["vmxfp"]} mul32={c["mul32"]} '
+              f'{"reach" if n in aud_set else "-"}')
+    print('\nДизасм-гистограммы топ-FP не-писателей:')
+    for n, fc in dism.items():
+        print(f'  {n}: ' + ' '.join(f'{k}={v}' for k, v in fc.most_common(14)))
     return 0
 
 
