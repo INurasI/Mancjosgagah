@@ -534,9 +534,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             for (int i = 0; i < files.size(); i++)
                 byRel.put(root.toPath().relativize(files.get(i).toPath()).toString().replace('\\', '/'), files.get(i));
             fcTotal = byRel.size();
-            StringBuilder sb = new StringBuilder();
             try (java.io.PrintWriter pw = new java.io.PrintWriter(
-                    new java.io.BufferedOutputStream(new FileOutputStream(out), 1 << 16), false, "UTF-8")) {
+                    new java.io.OutputStreamWriter(
+                            new java.io.BufferedOutputStream(new FileOutputStream(out), 1 << 16),
+                            StandardCharsets.UTF_8), false)) {
                 for (java.util.Map.Entry<String, File> e : byRel.entrySet()) {
                     fcCur = e.getKey();
                     java.security.MessageDigest md;
