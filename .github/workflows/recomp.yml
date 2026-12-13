@@ -357,11 +357,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -f "$GITHUB_WORKSPACE/audio-func-audit.json" ]; then
-            gh release create "diag-r21-audit" --prerelease --title "B-022 audit r21" \
-              --notes "audio-func-audit.json: FP-census, probes, snippets (diag, не игра)" \
-              "$GITHUB_WORKSPACE/audio-func-audit.json" --clobber 2>/dev/null \
-            || gh release upload "diag-r21-audit" "$GITHUB_WORKSPACE/audio-func-audit.json" --clobber \
-            || echo "::warning::release upload не удался"
+            REPO="${{ github.repository }}"
+            TAG="diag-r21-audit"
+            RESP=$(curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/releases" \
+              -d '{"tag_name":"'"$TAG"'","prerelease":true,"name":"B-022 audit r21"}') || true
+            RID=$(printf '%s' "$RESP" | grep -o '"id": *[0-9]*' | head -1 | grep -o '[0-9]*') || true
+            if [ -z "$RID" ]; then
+              printf '::warning title=release create failed::%.700s\n' "$RESP"
+              RID=$(gh api "repos/$REPO/releases/tags/$TAG" -q .id 2>/dev/null) || true
+            fi
+            if [ -n "$RID" ]; then
+              UP=$(curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Content-Type: application/octet-stream" \
+                "https://api.github.com/repos/$REPO/releases/$RID/assets?name=audio-func-audit.json" \
+                --data-binary @"$GITHUB_WORKSPACE/audio-func-audit.json") || true
+              printf '%s' "$UP" | grep -q '"state": *"uploaded"' \
+                || printf '::warning title=release asset failed::%.700s\n' "$UP"
+            fi
           fi
 
       - name: Копирование только JSON-отчёта в workspace
