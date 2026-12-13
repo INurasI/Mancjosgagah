@@ -160,6 +160,22 @@ jobs:
           echo "Файлов: $(wc -l < "$LIST")"
           head -50 "$LIST"
           cp "$LIST" "$GITHUB_WORKSPACE/iso-bank-sha256.txt"
+          # Артефакт хостится на blob-хосте, недоступном из песочницы анализа,
+          # поэтому список дублируется в check-аннотации (читаются через API).
+          python3 - <<'PY'
+          import os
+          rows = open(os.environ['LIST'], encoding='utf-8').read().strip().splitlines()
+          chunks, cur = [], ''
+          for r in rows:
+              if len(cur) + len(r) + 1 > 3200:
+                  chunks.append(cur); cur = ''
+              cur += r + '\n'
+          if cur.strip():
+              chunks.append(cur)
+          for i, c in enumerate(chunks, 1):
+              msg = c.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f"::notice title=ISO bank hashes {i}/{len(chunks)}::{msg}")
+          PY
 
       - name: Проверка SELF-дешифратора
         if: steps.iso.outcome == 'success'
