@@ -312,71 +312,41 @@ jobs:
           writers = r['writers']
           emit("B-022 audit writers", "{} reach3={}: {}".format(
               len(writers), r.get('reachable3'), "; ".join(sorted(writers))[:640]))
-          # FP-census: топ функций по плотности FP-операций — кандидат-декодер
+          # 1) C-сниппеты декодеров-кандидатов (скалярный FP-профиль)
+          for fn, lines in list(r.get('fp_snippets', {}).items())[:2]:
+              emit("B-022 fpsrc {}".format(fn), chr(10).join(lines)[:1800])
+          # 2) реверс-рёбра кандидатов (линк к аудио-тракту); пустые — одной строкой
+          nonempty = {fn: c for fn, c in r.get('callers_of', {}).items()
+                      if c and fn not in writers}
+          for fn, c in list(nonempty.items())[:3]:
+              emit("B-022 callers of {}".format(fn), "; ".join(c)[:900])
+          if not nonempty:
+              emit("B-022 callers", "все callers_of пусты: "
+                   + "; ".join(r.get('callers_of', {}))[:700])
+          # 3) FP-census: топ функций по плотности FP-операций
           rows = []
           for row in r['fp_census_top'][:24]:
-              rows.append("{} f={} s={} v={} m={} i={} {}".format(
+              rows.append("{} f={} s={} v={} m={} i={} {} {}".format(
                   row['name'], row['fma'], row['frsp'], row['vmxfp'],
-                  row['mul32'], row['ins'], 'R' if row.get('reach') else '-'))
+                  row['mul32'], row['ins'], 'R' if row.get('reach') else '-',
+                  row.get('mod', '?')))
           for i in range(0, len(rows), 12):
               emit("B-022 fp-census {}/{}".format(i // 12 + 1,
                    -(-len(rows) // 12)), chr(10).join(rows[i:i + 12]))
-          # дизасм-гистограммы топ-10 FP-dense не-писателей (4 на аннотацию)
-          disp = list(r['fp_disasm_top'].items())
-          for i in range(0, len(disp), 4):
-              parts = []
-              for fn, fc in disp[i:i + 4]:
-                  h = " ".join("{}={}".format(k, v) for k, v in list(fc.items())[:12])
-                  parts.append(fn + ": " + h)
-              emit("B-022 fp-disasm {}/{}".format(i // 4 + 1,
-                   -(-len(disp) // 4)), chr(10).join(parts)[:1800])
-          h = list(r['histogram'].items())[:40]
-          emit("B-022 audit hist writers", " ".join("{}={}".format(a, b) for a, b in h)[:900])
-          # проба float-данных (гигант-писатель vs кодовые контролы)
-          for fn, pr in r.get('probes', {}).items():
+          # 4) проба float-данных гиганта (данные vs код)
+          for fn, pr in list(r.get('probes', {}).items())[:2]:
               if 'windows' in pr:
                   rows = ["{}: fin={}% sane={}% zero={}%".format(
                       w['off'], w['finite_pct'], w['sane_pct'], w['zero_pct'])
-                      for w in pr['windows'][:16]]
-                  emit("B-022 probe {} ext={} opd={}".format(fn, pr.get('extent_hint'),
-                       pr.get('opd_end')), chr(10).join(rows)[:1800])
+                      for w in pr['windows'][:8]]
+                  emit("B-022 probe {} ext={}".format(fn, pr.get('extent_hint')),
+                       chr(10).join(rows)[:1200])
               else:
                   w0 = pr.get('window0', {})
                   emit("B-022 probe {}".format(fn),
                        "fin={}% sane={}% sample={}".format(
                            w0.get('finite_pct'), w0.get('sane_pct'), w0.get('sample')))
-          for fn, callers in r.get('callers_of', {}).items():
-              emit("B-022 callers of {}".format(fn), "; ".join(callers)[:900] or "НЕТ")
-          for fn, lines in list(r.get('fp_snippets', {}).items())[:2]:
-              emit("B-022 fpsrc {} 1/1".format(fn), chr(10).join(lines)[:1800])
           PY
-
-      - name: Выгрузка полного аудита в релиз diag (качаемый канал вместо артефакта)
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ -f "$GITHUB_WORKSPACE/audio-func-audit.json" ]; then
-            REPO="${{ github.repository }}"
-            TAG="diag-r21-audit"
-            RESP=$(curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/$REPO/releases" \
-              -d '{"tag_name":"'"$TAG"'","prerelease":true,"name":"B-022 audit r21"}') || true
-            RID=$(printf '%s' "$RESP" | grep -o '"id": *[0-9]*' | head -1 | grep -o '[0-9]*') || true
-            if [ -z "$RID" ]; then
-              printf '::warning title=release create failed::%.700s\n' "$RESP"
-              RID=$(gh api "repos/$REPO/releases/tags/$TAG" -q .id 2>/dev/null) || true
-            fi
-            if [ -n "$RID" ]; then
-              UP=$(curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" \
-                -H "Content-Type: application/octet-stream" \
-                "https://api.github.com/repos/$REPO/releases/$RID/assets?name=audio-func-audit.json" \
-                --data-binary @"$GITHUB_WORKSPACE/audio-func-audit.json") || true
-              printf '%s' "$UP" | grep -q '"state": *"uploaded"' \
-                || printf '::warning title=release asset failed::%.700s\n' "$UP"
-            fi
-          fi
 
       - name: Копирование только JSON-отчёта в workspace
         if: always()

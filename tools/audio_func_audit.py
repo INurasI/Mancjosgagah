@@ -359,7 +359,7 @@ def main(argv=None) -> int:
         addr = int(name[5:], 16)
         probes[name] = {'window0': probe_float_region(segs, addr)}
 
-    # реверс-рёбра: кто вызывает гигантов-писателей
+    # реверс-рёбра: кто вызывает гигантов-писателей и декодеров-кандидатов
     callers_of = {n: reverse_callers(edges, n) for n in top_writers_by_ins}
 
     # C-сниппеты декодеров-кандидатов: скалярный FP-профиль (мало vmx) у не-писателей
@@ -367,6 +367,8 @@ def main(argv=None) -> int:
                     if census[n]['vmxfp'] < 10 and fp_total(n) >= 25]
     scalar_cands = sorted(scalar_cands, key=fp_total, reverse=True)[:4]
     snippets = {n: fp_lines_from_body(bodies[n]) for n in scalar_cands if n in bodies}
+    for n in scalar_cands:
+        callers_of[n] = reverse_callers(edges, n)
 
     mods: Counter = Counter(module_of.get(n, '?') for n in census)
     report = {
