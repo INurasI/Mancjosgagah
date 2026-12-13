@@ -265,6 +265,52 @@ jobs:
             --dir "$RECOMP_DIR" \
             --out recomp-stats.json || true
 
+      - name: "Аудит аудио-функций guest (B-022): census + дизасм писателей порта"
+        if: steps.iso.outcome == 'success'
+        run: |
+          # В generated-C адрес порта 0 (0x58000000) и его счётчика (0x58100000)
+          # сидят константами; func_XXXXXXXX = адрес функции. Находим писателей,
+          # дизассемблируем их из дешифрованного ELF пин-дизасмом и публикуем
+          # гистограммы + дизасм голов в аннотациях (артефакт из песочницы
+          # анализа недоступен). Шаг диагностический: гейт не ломает.
+          ELF=$(find "$RUN_DIR" -type f \( -name '*.elf' -o -name '*.ELF' \) 2>/dev/null | head -1 || true)
+          if [ -z "$ELF" ]; then
+            ELF=$(find "$RUN_DIR" -type f -size +4M 2>/dev/null | head -40 | while read -r f; do
+              [ "$(head -c 4 "$f" | base64)" = "f0VMRg==" ] && echo "$f" && break || true
+            done | head -1 || true)
+          fi
+          if [ -z "$ELF" ]; then
+            echo "::warning::дешифрованный ELF не найден — аудит пропущен"
+            exit 0
+          fi
+          echo "ELF: $ELF ($(stat -c%s "$ELF") B)"
+          python3 tools/audio_func_audit.py \
+            --dir "$RUN_DIR/recompiled" --elf "$ELF" \
+            --disasm-tool deps/ps3recomp/tools \
+            --out "$GITHUB_WORKSPACE/audio-func-audit.json" \
+            || { echo "::warning::аудит аудио-функций упал (не гейт)"; exit 0; }
+          AUDIT="$GITHUB_WORKSPACE/audio-func-audit.json" python3 - <<'PY'
+          import json, os
+          r = json.load(open(os.environ['AUDIT'], encoding='utf-8'))
+          def emit(title, text):
+              msg = text.replace(chr(37), '%25').replace(chr(13), '%0D').replace(chr(10), '%0A')
+              print("::notice title={}::{}".format(title, msg))
+          writers = r['writers']
+          emit("B-022 audit writers", "{}: {}".format(len(writers), "; ".join(sorted(writers))[:700]))
+          h = list(r['histogram'].items())[:40]
+          emit("B-022 audit hist writers", " ".join("{}={}".format(a, b) for a, b in h)[:900])
+          c = list(r.get('callee_histogram', {}).items())[:40]
+          if c:
+              emit("B-022 audit hist callees", " ".join("{}={}".format(a, b) for a, b in c)[:900])
+          n = 0
+          for fn, lines in sorted(r.get('disasm_head', {}).items()):
+              body = chr(10).join(lines)
+              if len(body) > 850:
+                  body = body[:850]
+              emit("B-022 disasm {} #{}".format(fn, n), body)
+              n += 1
+          PY
+
       - name: Копирование только JSON-отчёта в workspace
         if: always()
         run: |
@@ -284,6 +330,7 @@ jobs:
             recomp-stats.json
             recompile-manifest.json
             iso-bank-sha256.txt
+            audio-func-audit.json
           if-no-files-found: warn
           retention-days: 7
 

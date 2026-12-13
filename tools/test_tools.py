@@ -1447,3 +1447,65 @@ def test_fs_digest_compare_device_list_mode(tmp_path, capsys):
 def test_fs_digest_compare_requires_a_source():
     with pytest.raises(SystemExit):
         fdc.main(["--iso", "whatever.txt"])
+
+
+# ---------------------------------------------------------------- B-022 r20:
+# audio-func audit (writer discovery + disasm census)
+
+def _mk_synthetic(tmp_path):
+    """Мини-ELF64 BE + generated-C: writer func_00100000 (EA literals), callee
+    func_00100040, addis-писатель func_00100080."""
+    import struct as _s
+    insns = [0xF8030000, 0xC0230004, 0xD0230008, 0x38630010, 0x4E800020]  # stfd/lfs/stfs/addi/blr
+    data = b''.join(_s.pack('>I', w) for w in insns) + b'\0\0\0\0' * (0x80 // 4 - len(insns))
+    eh = b'\x7fELF' + bytes([2, 2, 1, 0]) + b'\0' * 8
+    eh += _s.pack('>HHIQQQIHHHHHH', 2, 0x15, 1, 0x100000, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+    ph = _s.pack('>IIQQQQQQ', 1, 4, 64 + 56, 0x100000, 0x100000, len(data), len(data), 5)
+    elf = tmp_path / "eboot.elf"
+    elf.write_bytes(eh + ph + data)
+    c = tmp_path / "mod" / "ppu_main.c"
+    c.parent.mkdir()
+    c.write_text(
+        "static void func_00100040(ppu_context* ctx) { (void)ctx; }\n"
+        "void func_00100000(ppu_context* ctx) {\n"
+        "    uint32_t* out = (uint32_t*)(0x58000000u);\n"
+        "    volatile uint32_t* rid = (volatile uint32_t*)(0x58100000u);\n"
+        "    func_00100040(ctx);\n"
+        "    out[0] = ctx->gpr[3]; *rid = 1u; }\n"
+        "void func_00100080(ppu_context* ctx) { ctx->gpr[3] = 22528 << 16; }\n",
+        encoding="utf-8")
+    return elf, c.parent
+
+
+def test_audio_func_audit_finds_writers(tmp_path, capsys):
+    import audio_func_audit as afa
+    elf, mod = _mk_synthetic(tmp_path)
+    writers = afa.find_writers(mod, [0x58000000, 0x58100000])
+    assert "func_00100000" in writers          # EA literals
+    assert "func_00100080" in writers          # addis form
+    assert "func_00100040" not in writers      # callee only
+
+
+def test_audio_func_audit_census(tmp_path, capsys):
+    import audio_func_audit as afa
+    elf, mod = _mk_synthetic(tmp_path)
+    segs = afa.load_elf_segments(elf)
+    code = afa.read_code(segs, 0x100000, 20)
+    assert code[:4] == b'\xf8\x03\x00\x00'     # stfd f1, 0(r3) — ELF read works
+    # full CLI: writers exist, report written, exit 0
+    out = tmp_path / "audit.json"
+    rc = afa.main(["--dir", str(mod), "--elf", str(elf),
+                   "--disasm-tool", str(_pin_tools()), "--out", str(out)])
+    assert rc == 0
+    rep = json.loads(out.read_text(encoding="utf-8"))
+    assert "func_00100000" in rep["writers"]
+    assert "blr" in rep["histogram"]
+
+
+def _pin_tools():
+    # the pin's ppu_disasm is vendored through the pinned commit in CI; for the
+    # local suite, find a checkout or skip if absent
+    for cand in (Path("/tmp/pin/tools"), Path.home() / "pin/tools"):
+        if (cand / "ppu_disasm.py").exists():
+            return cand
+    pytest.skip("pin's ppu_disasm.py not available locally")
