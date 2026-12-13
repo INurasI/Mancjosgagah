@@ -356,6 +356,43 @@ jobs:
               "$GITHUB_WORKSPACE/recompile-manifest.json"
           fi
 
+      - name: Извлечение C писателей порта и декодеров-кандидатов (в артефакт)
+        if: always()
+        run: |
+          # B-022 r22: в данных порта найдены детерминированные 2-сэмпловые
+          # фейды [0, x/2, x] на стыках блоков -> нужен сгенерированный C
+          # писателей (кластер 0x9C160-0xA2F98) и кандидатов-декодеров.
+          # Артефакт пользователь может скачать браузером (blob-хост мёртв
+          # только для песочницы).
+          mkdir -p writers_c
+          AUDJ="$GITHUB_WORKSPACE/audio-func-audit.json" python3 - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, 'tools')
+          import audio_func_audit as afa
+          root = os.environ.get('RUN_DIR', '') + '/recompiled'
+          if not os.path.isdir(root):
+              print('::warning::recompiled нет, writers_c пропущен'); raise SystemExit(0)
+          writers = afa.find_writers(afa.Path(root), [0x58000000, 0x58100000])
+          names = set(writers)
+          # декодеры-кандидаты из отчёта (если есть)
+          try:
+              rep = json.load(open(os.environ['AUDJ'], encoding='utf-8'))
+              names.update(rep.get('scalar_candidates', [])[:4])
+          except Exception:
+              pass
+          out = open('writers_c/annotation.txt', 'w', encoding='utf-8')
+          n = 0
+          for f in afa.iter_c_sources(afa.Path(root)):
+              text = f.read_text(encoding='utf-8', errors='replace')
+              for name, body in afa.iter_functions(text):
+                  if name in names:
+                      out.write(f"\n/* ===== {name}  ({f.name}) ===== */\n")
+                      out.write(body)
+                      n += 1
+          out.close()
+          print(f"writers_c: {n} функций")
+          PY
+
       - name: Загрузка только отчётов (без ISO, SELF, PRX или C/C++ игры)
         if: always()
         uses: actions/upload-artifact@v7
@@ -368,6 +405,7 @@ jobs:
             recompile-manifest.json
             iso-bank-sha256.txt
             audio-func-audit.json
+            writers_c/annotation.txt
           if-no-files-found: warn
           retention-days: 7
 
