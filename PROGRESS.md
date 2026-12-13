@@ -407,3 +407,17 @@
   песочницы). Диагностика через аннотации (rows/bytes/tool/usrdir) была ключом к rows=1-проблему.
 - Сверка fs_digest_compare: 9/9 файлов устройства = ISO (0 CORRUPT), двойная валидация
   (C-close-дайджесты = Java filelist на 4 общих). Данные безупречны → B-022 = guest-код.
+
+## 2026-12-13 — раунд 20 (аудит писателей аудио-порта: lowering миксера чист, масса fnmadd = регион данных)
+
+- tools/audio_func_audit.py + шаг в recomp.yml (аннотации, кап ~50 учтён): 5 CI-прогонов — итерации
+  инфраструктуры (mega.py 1.0.8 UnboundLocalError при обрыве потока → retry ×3; *.cpp вместо *.c;
+  ELF = modules/*/source/EBOOT.elf по magic; границы из loader/EBOOT.functions.json).
+- Вердикт: 27 писателей 0x58xxxxxx; реальный FMOD-миксер = кластер 0x9C160–0xA2F98 (FP/VMX-норма);
+  fnmadd.(279)/tdi(117)/.word(347) — целиком из 4КБ региона ДАННЫХ func_00660B64 (false positive).
+- Lowering (пин e85647a) верифицирован: fmadd-семейство/frsp/FP-record-CR1/stvx&lvx(EA&~0xF) — чисто.
+- Следствие: зззз не в миксере; приоритет — декодер (MDCT/Vorbis, не пишет порт → не был в аудите).
+  План r21 в BUGS.md (B-022 r20 addendum).
+- Инцидент и исправлен: soft-reset на stale-.git дал коммит-удаление 86 файлов (e699dc4) →
+  восстановлен force-with-lease на 89bfd1a (дифф = ровно 3 файла, +304/−0). Выучено: после
+  пересоздания .git коммитить только с явными путями.
