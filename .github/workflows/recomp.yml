@@ -137,6 +137,7 @@ jobs:
             exit 0
           fi
           echo "USRDIR: $USRDIR"
+          echo "Все USRDIR-совпадения:"; find "$RUN_DIR/extracted" -type d -name USRDIR
           LIST="$RUN_DIR/iso-bank-sha256.txt"
           USRDIR="$USRDIR" LIST="$LIST" python3 - <<'PY'
           import hashlib, os
@@ -162,19 +163,23 @@ jobs:
           cp "$LIST" "$GITHUB_WORKSPACE/iso-bank-sha256.txt"
           # Артефакт хостится на blob-хосте, недоступном из песочницы анализа,
           # поэтому список дублируется в check-аннотации (читаются через API).
-          LIST="$LIST" python3 - <<'PY'
+          LIST="$LIST" USRDIR="$USRDIR" python3 - <<'PY'
           import os
           rows = open(os.environ['LIST'], encoding='utf-8').read().strip().splitlines()
+          def emit(title, text):
+              msg = text.replace(chr(37), '%25').replace(chr(13), '%0D').replace(chr(10), '%0A')
+              print("::notice title={}::{}".format(title, msg))
+          emit("ISO hash diag", "rows={} bytes={} usrdir={}".format(
+              len(rows), os.path.getsize(os.environ['LIST']), os.environ['USRDIR']))
           chunks, cur = [], ''
           for r in rows:
-              if len(cur) + len(r) + 1 > 3200:
+              if len(cur) + len(r) + 1 > 900:
                   chunks.append(cur); cur = ''
-              cur += r + '\n'
+              cur += r + chr(10)
           if cur.strip():
               chunks.append(cur)
           for i, c in enumerate(chunks, 1):
-              msg = c.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
-              print(f"::notice title=ISO bank hashes {i}/{len(chunks)}::{msg}")
+              emit("ISO bank hashes {}/{}".format(i, len(chunks)), c)
           PY
 
       - name: Проверка SELF-дешифратора
