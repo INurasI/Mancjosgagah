@@ -121,7 +121,15 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private float panelScroll, panelScrollMax;      /* the list scrolls like the other ports' menus */
     private float panelFit = 1f;                    /* vertical shrink factor, see drawPanel() */
     private float btnScale = 1f;                    /* global УПРАВЛЕНИЕ size multiplier, persisted */
+    private final java.util.HashSet<String> hidden = new java.util.HashSet<>();
     private int captureLeft;                        /* B-022: seconds left of the running audio capture */
+    /* «Проверка файлов» (B-022): hash every game file on the device and write
+     * filelist-sha256.txt next to the ini; «Отправить отчёт разработчику» carries
+     * it, and tools/fs_digest_compare.py matches it against the ISO's own hashes. */
+    private volatile int fcDone, fcTotal;
+    private volatile String fcCur;
+    private volatile boolean fcRun;
+    private String fcResult;
     private int pPointer = -1;                      /* the finger on the list */
     private float pDownY, pScroll0;
     private boolean pMoved;
@@ -237,6 +245,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 JSONObject r = sticks.optJSONObject("rs");
                 if (r != null) { rs.fx = (float) r.optDouble("cx", rs.fx); rs.fy = (float) r.optDouble("cy", rs.fy); }
             }
+            org.json.JSONArray ha = root.optJSONArray("hidden");
+            hidden.clear();
+            if (ha != null)
+                for (int i = 0; i < ha.length(); i++) hidden.add(ha.optString(i));
         } catch (Exception ignored) { }   // no saved layout yet: the defaults stand
     }
 
@@ -258,6 +270,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             JSONObject r = new JSONObject(); r.put("cx", rs.fx); r.put("cy", rs.fy);
             sticks.put("ls", l); sticks.put("rs", r);
             root.put("sticks", sticks);
+            root.put("hidden", new org.json.JSONArray(new java.util.ArrayList<>(hidden)));
             try (FileOutputStream out = new FileOutputStream(layoutFile)) {
                 out.write(root.toString().getBytes(StandardCharsets.UTF_8));
             }
@@ -426,6 +439,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             rebuildRows();
         }));
         rows.add(new Row("Сброс раскладки", this::resetLayout));
+        rows.add(new Row(layoutModeLabel(), this::toggleLayoutMode));
         rows.add(new Row("Прозрачность: " + opacity + "%", () -> {
             opacity = opacity >= 100 ? 30 : opacity >= 70 ? 100 : opacity >= 50 ? 70 : 50;
             iniWrite("IA3_TOUCH_OPACITY", String.valueOf(opacity));
@@ -450,8 +464,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         }));
         rows.add(new Row("Диагностика: " + (stats != null ? stats.replace("|", " · ") : "…"),
                 () -> { stats = pollStats(); rebuildRows(); }));
-        rows.add(new Row("Экспорт диагностики (ZIP)", this::exportZip));
-        rows.add(new Row("Журнал текстом", this::sendLog));
+        rows.add(new Row(fileCheckLabel(), this::startFileCheck));
+        rows.add(new Row("Отправить отчёт разработчику", this::exportZip));
+        rows.add(new Row("Лог текстом", this::sendLog));
         rows.add(new Row("Подробный лог: " + verboseName(), () -> {
             iniWrite("PS3_VERBOSE", verboseName().equals("Вкл") ? "0" : "1");
             rebuildRows();
@@ -469,6 +484,93 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private String captureLabel() {
         return captureLeft > 0 ? "Захват звука: идёт (" + captureLeft + " с)"
                                : "Захват звука: 15 с";
+    }
+
+    /** УПРАВЛЕНИЕ: «простая» keeps only what a platformer uses (D-pad, face
+     * buttons, left stick) so the screen stops being a cockpit; one tap
+     * switches back to «полная». */
+    private String layoutModeLabel() {
+        return hidden.isEmpty() ? "Раскладка: полная"
+                                : "Раскладка: простая (крупнее кнопки)";
+    }
+
+    private void toggleLayoutMode() {
+        if (hidden.isEmpty()) {
+            for (String id : new String[] {"l1", "l2", "r1", "r2", "select", "start", "r3", "rs"})
+                hidden.add(id);
+        } else {
+            hidden.clear();
+        }
+        for (Btn b : btns)
+            if (hidden.contains(b.id) && b.pointer >= 0) b.pointer = -1;
+        if (hidden.contains("rs") && rs.pointer >= 0) letGo(rs);
+        send();   // the released controls must not stay pressed in the game
+        applyLayout(getWidth(), getHeight());
+        saveLayout();
+        rebuildRows();
+        invalidate();
+    }
+
+    /** СИСТЕМА → «Проверка файлов»: SHA-256 of every game file on the device,
+     * written to files/filelist-sha256.txt in the same format the CI's
+     * iso-bank-sha256.txt uses — tools/fs_digest_compare.py then says per file
+     * whether the device copy matches the ISO (B-022 data-vs-code, decisive). */
+    private String fileCheckLabel() {
+        if (fcRun) return "Проверка файлов: " + fcDone + "/" + fcTotal
+                          + (fcCur != null ? " (" + fcCur + ")" : "");
+        return fcResult != null ? fcResult : "Проверка файлов игры";
+    }
+
+    private void startFileCheck() {
+        if (fcRun) return;
+        fcRun = true; fcDone = 0; fcTotal = 0; fcCur = null;
+        File ext = iniFile.getParentFile();
+        final File root = new File(ext, "game/PS3_GAME/USRDIR");
+        final File out = new File(ext, "filelist-sha256.txt");
+        new Thread(() -> {
+            java.util.ArrayList<File> files = new java.util.ArrayList<>();
+            collect(root, files);
+            java.util.TreeMap<String, File> byRel = new java.util.TreeMap<>();
+            for (int i = 0; i < files.size(); i++)
+                byRel.put(root.toPath().relativize(files.get(i).toPath()).toString().replace('\\', '/'), files.get(i));
+            fcTotal = byRel.size();
+            StringBuilder sb = new StringBuilder();
+            try (java.io.PrintWriter pw = new java.io.PrintWriter(
+                    new java.io.BufferedOutputStream(new FileOutputStream(out), 1 << 16), false, "UTF-8")) {
+                for (java.util.Map.Entry<String, File> e : byRel.entrySet()) {
+                    fcCur = e.getKey();
+                    java.security.MessageDigest md;
+                    try { md = java.security.MessageDigest.getInstance("SHA-256"); }
+                    catch (Exception x) { fcRun = false; return; }
+                    long size = 0;
+                    try (FileInputStream in = new FileInputStream(e.getValue())) {
+                        byte[] buf = new byte[1 << 18];
+                        int n;
+                        while ((n = in.read(buf)) > 0) { md.update(buf, 0, n); size += n; }
+                    } catch (Exception x) {
+                        continue;   // unreadable file: skip, the size 0 will show it
+                    }
+                    StringBuilder hex = new StringBuilder(64);
+                    for (byte b : md.digest())
+                        hex.append("0123456789abcdef".charAt((b >> 4) & 15)).append("0123456789abcdef".charAt(b & 15));
+                    pw.print(hex + "  " + size + "  " + e.getKey() + "\n");
+                    fcDone++;
+                }
+            } catch (Exception ignored) { }
+            fcCur = null; fcRun = false;
+            fcResult = "Проверка файлов: готово (" + fcDone + "/" + fcTotal + ") — отправьте отчёт";
+            rebuildRowsLater();
+        }, "file-check").start();
+        rebuildRows();
+    }
+
+    private void collect(File dir, java.util.ArrayList<File> out) {
+        File[] ls = dir.listFiles();
+        if (ls == null) return;
+        for (File f : ls) {
+            if (f.isDirectory()) collect(f, out);
+            else out.add(f);
+        }
     }
 
     /** rebuildRows() from a non-UI thread (the capture countdown). */
@@ -512,6 +614,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             // bounded (15 s ≈ 5.7 MB each) and only exist after a capture.
             zipFull(z, new File(dir, "audio_capture_mix.raw"), "audio_capture_mix.raw");
             zipFull(z, new File(dir, "audio_capture_port0.raw"), "audio_capture_port0.raw");
+            // B-022: the device-side file digests («Проверка файлов»), when taken.
+            zipFull(z, new File(dir, "filelist-sha256.txt"), "filelist-sha256.txt");
         } catch (Exception e) {
             android.widget.Toast.makeText(getContext(),
                     "Не удалось собрать архив: " + e, android.widget.Toast.LENGTH_LONG).show();
@@ -523,7 +627,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             i.putExtra(Intent.EXTRA_SUBJECT, "Ice Age 3 recomp diagnostics");
             i.putExtra(Intent.EXTRA_STREAM, kz.inurasi.iceage3.DiagProvider.shareUri());
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            getContext().startActivity(Intent.createChooser(i, "Отправить диагностику"));
+            getContext().startActivity(Intent.createChooser(i, "Отправить отчёт"));
         } catch (Exception e) {
             android.widget.Toast.makeText(getContext(),
                     "Архив: " + out.getAbsolutePath(), android.widget.Toast.LENGTH_LONG).show();
@@ -796,9 +900,11 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     private Btn hit(float x, float y) {
         float slack = 0.15f * u;
-        for (Btn b : btns)
+        for (Btn b : btns) {
+            if (hidden.contains(b.id)) continue;   // «Раскладка: простая» hides it
             if (x >= b.r.left - slack && x <= b.r.right + slack && y >= b.r.top - slack && y <= b.r.bottom + slack)
                 return b;
+        }
         return null;
     }
 
@@ -861,8 +967,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                     selected = -1; selectedStickL = false;   // empty space: nothing selected
                     break;
                 }
-                if (x < getWidth() * 0.45f && y > getHeight() * 0.45f && ls.pointer < 0) grab(ls, id, x, y);
-                else if (x >= getWidth() * 0.45f && rs.pointer < 0) grab(rs, id, x, y);
+                if (x < getWidth() * 0.45f && y > getHeight() * 0.45f && ls.pointer < 0 && !hidden.contains("ls"))
+                    grab(ls, id, x, y);
+                else if (x >= getWidth() * 0.45f && rs.pointer < 0 && !hidden.contains("rs")) grab(rs, id, x, y);
                 break;
             }
             case MotionEvent.ACTION_MOVE:
@@ -1048,6 +1155,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         text.setAlpha(255);
         if (panelOpen) { drawPanel(c); return; }
         for (Btn b : btns) {
+            if (hidden.contains(b.id)) continue;   // «Раскладка: простая» hides it
             boolean on = b.pointer >= 0;
             /* Two-layer control: a dark slate base under a light ring, so a
              * button reads against any scene; pressed lights the whole one. */
@@ -1070,7 +1178,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 c.drawOval(b.r, line);   // the selection outline
         }
         drawStick(c, ls);
-        drawStick(c, rs);
+        if (!hidden.contains("rs")) drawStick(c, rs);
         if (editMode) {
             for (int i = 0; i < tool.length; i++) {
                 toolFill.setColor(alpha(0xB0141A22));

@@ -205,7 +205,7 @@ public class LauncherActivity extends Activity {
         savesBox.addView(savesInfo);
         LinearLayout savesRow = new LinearLayout(this);
         savesRow.setOrientation(LinearLayout.HORIZONTAL);
-        backupBtn = rowButton(savesRow, "Бэкап", v -> { Saves.backupNow(ext); refresh(); });
+        backupBtn = rowButton(savesRow, "Сохранить копию", v -> { Saves.backupNow(ext); refresh(); });
         restoreBtn = rowButton(savesRow, "Восстановить последний", v -> {
             String last = Saves.last(ext);
             if (!last.isEmpty()) Saves.restore(ext, last);
@@ -218,7 +218,7 @@ public class LauncherActivity extends Activity {
         });
         savesBox.addView(savesRow);
         TextView note = new TextView(this);
-        note.setText("Восстановление затирает текущие сохранения копией из бэкапа — запускать до «Играть», пока игра не работает.");
+        note.setText("«Восстановить последний» заменяет сохранения последней копией. Нажимайте, только если игра перестала работать.");
         note.setTextSize(12);
         styleText(note, true);
         savesBox.addView(note);
@@ -349,8 +349,8 @@ public class LauncherActivity extends Activity {
 
         String last = Saves.last(ext);
         savesInfo.setText(last.isEmpty()
-                ? "Бэкапов пока нет."
-                : "Последний бэкап: " + last + (Saves.list(ext).size() > 1
+                ? "Копий сохранений пока нет."
+                : "Последняя копия: " + last + (Saves.list(ext).size() > 1
                         ? " (всего: " + Saves.list(ext).size() + ")" : ""));
 
         StringBuilder log = new StringBuilder();

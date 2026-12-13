@@ -51,6 +51,18 @@ def parse_device_log(text: str) -> list[DeviceDigest]:
     return out
 
 
+def parse_digest_list(text: str) -> list[DeviceDigest]:
+    """The device's own filelist-sha256.txt («Проверка файлов» row) — the same
+    format the ISO list uses. Each line becomes a digest entry whose path is
+    the USRDIR-relative name, so compare() matches it one-to-one."""
+    out = []
+    for line in text.splitlines():
+        m = ISO_LINE.match(line.strip())
+        if m:
+            out.append(DeviceDigest(-1, m.group(3).strip(), int(m.group(2)), m.group(1)))
+    return out
+
+
 def parse_iso_list(text: str) -> list[IsoFile]:
     out = []
     for line in text.splitlines():
@@ -109,17 +121,23 @@ def compare(
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--iso", required=True, help="iso-bank-sha256.txt из прогона Recompilation")
-    p.add_argument("--device-log", nargs="+", required=True,
+    p.add_argument("--device-log", nargs="*", default=[],
                    help="err-лог(и) устройства со строками [fs] sha256")
+    p.add_argument("--device-list", nargs="*", default=[],
+                   help="файл(ы) filelist-sha256.txt с устройства («Проверка файлов», "
+                        "тот же формат, что и список ISO)")
     p.add_argument("--json-out", help="путь для JSON-отчёта")
     args = p.parse_args(argv)
 
+    if not args.device_log and not args.device_list:
+        p.error("нужен хотя бы один из --device-log / --device-list")
     iso_text = Path(args.iso).read_text(encoding="utf-8", errors="replace")
-    device_text = "\n".join(
-        Path(p).read_text(encoding="utf-8", errors="replace") for p in args.device_log
-    )
+    device = []
+    for p_ in args.device_log:
+        device.extend(parse_device_log(Path(p_).read_text(encoding="utf-8", errors="replace")))
+    for p_ in args.device_list:
+        device.extend(parse_digest_list(Path(p_).read_text(encoding="utf-8", errors="replace")))
     iso = parse_iso_list(iso_text)
-    device = parse_device_log(device_text)
     if not iso:
         print("В списке ISO не найдено ни одной строки — проверьте формат", file=sys.stderr)
         return 2

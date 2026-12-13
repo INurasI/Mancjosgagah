@@ -1421,3 +1421,29 @@ def test_fs_digest_compare_cli_exit_codes(tmp_path, capsys):
         f"bytes=1000 digest={'a' * 64}\n", encoding="utf-8")
     rc = fdc.main(["--iso", str(iso), "--device-log", str(ok_log)])
     assert rc == 0
+
+
+def test_fs_digest_compare_device_list_mode(tmp_path, capsys):
+    # The device's «Проверка файлов» output has the same format as the ISO list.
+    iso = tmp_path / "iso.txt"
+    iso.write_text(f"{'a' * 64}       26144  DATA/FILELIST.BIN\n"
+                   f"{'b' * 64}  4700000000  DATA/FILE_RUS.000\n", encoding="utf-8")
+    dev = tmp_path / "filelist-sha256.txt"
+    dev.write_text(f"{'a' * 64}       26144  DATA/FILELIST.BIN\n"
+                   f"{'b' * 64}  4700000000  DATA/FILE_RUS.000\n", encoding="utf-8")
+    rc = fdc.main(["--iso", str(iso), "--device-list", str(dev)])
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert "OK             DATA/FILELIST.BIN" in out
+    assert "OK             DATA/FILE_RUS.000" in out
+    # corrupt archive on the device -> CORRUPT, exit 1
+    dev.write_text(f"{'a' * 64}       26144  DATA/FILELIST.BIN\n"
+                   f"{'c' * 64}  4700000000  DATA/FILE_RUS.000\n", encoding="utf-8")
+    rc = fdc.main(["--iso", str(iso), "--device-list", str(dev)])
+    out = capsys.readouterr().out
+    assert rc == 1 and "CORRUPT" in out
+
+
+def test_fs_digest_compare_requires_a_source():
+    with pytest.raises(SystemExit):
+        fdc.main(["--iso", "whatever.txt"])
