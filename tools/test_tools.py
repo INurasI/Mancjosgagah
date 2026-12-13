@@ -1357,3 +1357,67 @@ def test_recomp_gate_fails_without_confirmed_spu_inventory(tmp_path):
 def test_recomp_gate_fails_without_actual_run_report(tmp_path):
     stats = recomp_stats.collect(tmp_path)
     assert recomp_stats.gate(stats)[0] is False
+
+
+# ---------------------------------------------------------------- B-022 r17:
+# device-vs-ISO digest comparison (fs_digest_compare)
+
+import fs_digest_compare as fdc
+
+
+def test_fs_digest_compare_parses_both_sides():
+    dev = "[fs] sha256 fd=3 path='/dev_bdvd/PS3_GAME/USRDIR/DATA/FILELIST.BIN' " \
+          "bytes=26144 digest=" + "a" * 64
+    parsed = fdc.parse_device_log(dev)
+    assert len(parsed) == 1
+    assert parsed[0].fd == 3 and parsed[0].bytes == 26144
+    iso = fdc.parse_iso_list(f"{'a' * 64}       26144  DATA/FILELIST.BIN\n")
+    assert len(iso) == 1 and iso[0].relpath == "DATA/FILELIST.BIN"
+
+
+def test_fs_digest_compare_ok_verdict():
+    iso = fdc.parse_iso_list(f"{'a' * 64}       26144  DATA/FILELIST.BIN\n")
+    dev = fdc.parse_device_log(
+        "[fs] sha256 fd=3 path='/dev_bdvd/PS3_GAME/USRDIR/DATA/FILELIST.BIN' "
+        f"bytes=26144 digest={'a' * 64}")
+    rows, corrupt = fdc.compare(iso, dev)
+    assert rows[0]["verdict"] == "OK" and corrupt == 0
+
+
+def test_fs_digest_compare_corrupt_verdict():
+    iso = fdc.parse_iso_list(f"{'a' * 64}       1000  DATA/FILE_RUS.BIN\n")
+    dev = fdc.parse_device_log(
+        "[fs] sha256 fd=4 path='/dev_bdvd/PS3_GAME/USRDIR/DATA/FILE_RUS.BIN' "
+        f"bytes=1000 digest={'b' * 64}")
+    rows, corrupt = fdc.compare(iso, dev)
+    assert rows[0]["verdict"] == "CORRUPT" and corrupt == 1
+
+
+def test_fs_digest_compare_partial_and_unknown():
+    iso = fdc.parse_iso_list(f"{'a' * 64}       5000  DATA/FILE_COM.BIN\n"
+                             f"{'c' * 64}       5000  DATA/FILELIST.000\n")
+    dev = fdc.parse_device_log(
+        "[fs] sha256 fd=5 path='/dev_bdvd/PS3_GAME/USRDIR/DATA/FILE_COM.BIN' "
+        f"bytes=4096 digest={'a' * 64}\n"
+        "[fs] sha256 fd=6 path='/dev_hdd0/OTHER/NOT_IN_ISO.BIN' "
+        f"bytes=10 digest={'d' * 64}")
+    rows, corrupt = fdc.compare(iso, dev)
+    assert [r["verdict"] for r in rows] == ["PARTIAL", "UNKNOWN"]
+    assert corrupt == 0
+
+
+def test_fs_digest_compare_cli_exit_codes(tmp_path, capsys):
+    iso = tmp_path / "iso.txt"
+    iso.write_text(f"{'a' * 64}       1000  DATA/FILE_RUS.BIN\n", encoding="utf-8")
+    log = tmp_path / "err.txt"
+    log.write_text(
+        "[fs] sha256 fd=4 path='/dev_bdvd/PS3_GAME/USRDIR/DATA/FILE_RUS.BIN' "
+        f"bytes=1000 digest={'b' * 64}\n", encoding="utf-8")
+    rc = fdc.main(["--iso", str(iso), "--device-log", str(log)])
+    assert rc == 1
+    ok_log = tmp_path / "ok.txt"
+    ok_log.write_text(
+        "[fs] sha256 fd=4 path='/dev_bdvd/PS3_GAME/USRDIR/DATA/FILE_RUS.BIN' "
+        f"bytes=1000 digest={'a' * 64}\n", encoding="utf-8")
+    rc = fdc.main(["--iso", str(iso), "--device-log", str(ok_log)])
+    assert rc == 0

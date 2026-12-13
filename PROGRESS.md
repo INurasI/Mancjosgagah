@@ -374,3 +374,18 @@
 6. Сенсорное управление — не начато.
 7. Сохранения — не начаты.
 8. Launcher/APK/QA — не начаты.
+
+## 2026-12-13 — раунд 17 (`SYS_FS_DIGEST` оверлей + ISO-хэш-шаг): B-022 — данные против кода
+
+- g18-анализ `ia3-diag.zip` (Device TECNO KL4, beta-118ff6a944): захват 15 с; порт 0 (8ch, L/R/C);
+  mix = ch0+0.707*ch2 поблочно точно (2789/2793, масштаб 1.000); кольцо переписывается (~98%, 0%
+  застывших); зззз = гармонический контент 130–400 Гц без PCM-лупа и без гребёнки; SPU пуст в
+  геймплее; файлы/паузы/клиппинг чисты → зззз пишет сам guest (FMOD/surMixer на PPU).
+- Код: `SYS_FS_DIGEST_FILE_OVERLAY` (runtime/ppu/ppu_fs.cpp, base dd16e7da → patched 46a20b9f):
+  SHA-256 всех чтений per-fd, дайджест на close; `AUDIO_FS_DIGEST` деф-on Android, '0' откл.
+  recomp.yml: шаг «SHA-256 банков ISO» (все файлы USRDIR, артефакт iso-bank-sha256.txt).
+  tools/fs_digest_compare.py: сверка устройства с ISO (OK/CORRUPT/PARTIAL/UNKNOWN), pytest +5.
+- Верификация: verify 21 файлов; pytest 74/74; g++ -fsyntax-only ppu_fs.cpp чист; sha-алгоритм
+  сверен с hashlib (abc/fox/пусто + 3 МБ блочный), harness обвязки: повторный close молчит,
+  never-read fd молчит, fd=999 безопасен.
+

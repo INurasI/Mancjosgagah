@@ -36,3 +36,6 @@ android/local.properties
 android/release.keystore
 android/.gradle/
 *.keystore
+# Диагностика с устройства (Drive/ZIP/дампы) — не коммитятся
+google_drive/
+iso-bank-sha256.txt

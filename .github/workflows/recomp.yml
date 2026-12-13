@@ -126,6 +126,40 @@ jobs:
             --extract-dir "$RUN_DIR/extracted"
           cat docs/ISO_ANALYSIS.md
 
+      - name: "SHA-256 банков ISO (B-022: эталон целостности данных устройства)"
+        if: steps.iso.outcome == 'success'
+        run: |
+          umask 077
+          USRDIR=$(find "$RUN_DIR/extracted" -type d -name USRDIR | head -1)
+          if [ -z "$USRDIR" ]; then
+            echo "::warning::USRDIR не найден в извлечённом ISO — хэш-список пропущен"
+            exit 0
+          fi
+          echo "USRDIR: $USRDIR"
+          LIST="$RUN_DIR/iso-bank-sha256.txt"
+          USRDIR="$USRDIR" LIST="$LIST" python3 - <<'PY'
+          import hashlib, os
+          root = os.environ['USRDIR']
+          rows = []
+          for dp, _, fns in os.walk(root):
+              for fn in fns:
+                  p = os.path.join(dp, fn)
+                  rel = os.path.relpath(p, root).replace('\\', '/')
+                  h = hashlib.sha256()
+                  with open(p, 'rb') as f:
+                      for chunk in iter(lambda: f.read(1 << 22), b''):
+                          h.update(chunk)
+                  rows.append((rel, os.path.getsize(p), h.hexdigest()))
+          rows.sort()
+          with open(os.environ['LIST'], 'w', encoding='utf-8') as f:
+              for rel, size, dig in rows:
+                  f.write(f"{dig}  {size:>12}  {rel}\n")
+          print(f"hashed {len(rows)} files under USRDIR")
+          PY
+          echo "Файлов: $(wc -l < "$LIST")"
+          head -50 "$LIST"
+          cp "$LIST" "$GITHUB_WORKSPACE/iso-bank-sha256.txt"
+
       - name: Проверка SELF-дешифратора
         if: steps.iso.outcome == 'success'
         run: python deps/demons-souls-recomp/tools/decrypt_self.py --selftest
@@ -196,6 +230,7 @@ jobs:
             iso-report.json
             recomp-stats.json
             recompile-manifest.json
+            iso-bank-sha256.txt
           if-no-files-found: warn
           retention-days: 7
 
