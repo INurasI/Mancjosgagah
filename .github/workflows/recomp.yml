@@ -131,7 +131,20 @@ jobs:
         if: steps.iso.outcome == 'success'
         run: |
           umask 077
-          USRDIR=$(find "$RUN_DIR/extracted" -type d -name USRDIR | head -1)
+          ISO_FILE=$(ls "$RUN_DIR"/game/*.iso "$RUN_DIR"/game/*.ISO 2>/dev/null | head -1)
+          USRDIR=""
+          if command -v 7z >/dev/null 2>&1 && [ -n "$ISO_FILE" ]; then
+            # iso_analyzer extracts only the EBOOT; the hash reference needs the
+            # whole USRDIR tree, so unpack the full ISO (runner-local, deleted in
+            # the cleanup step) and hash that.
+            7z x -y -o"$RUN_DIR/isofull" "$ISO_FILE" > /dev/null
+            USRDIR=$(find "$RUN_DIR/isofull" -type d -name USRDIR | head -1)
+            echo "источник: 7z-полное извлечение"
+          fi
+          if [ -z "$USRDIR" ]; then
+            USRDIR=$(find "$RUN_DIR/extracted" -type d -name USRDIR | head -1)
+            echo "источник: extracted (7z недоступен или ISO не найден)"
+          fi
           if [ -z "$USRDIR" ]; then
             echo "::warning::USRDIR не найден в извлечённом ISO — хэш-список пропущен"
             exit 0
