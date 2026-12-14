@@ -236,6 +236,21 @@
   workflow_dispatch 403 (интеграция без actions:write) → перезапуск = пуш по watched-пути;
   MEGA-загрузка ретраится ×3 (mega.py 1.0.8 UnboundLocalError при обрыве потока = транзиент).
 
+### B-022 r22-ф12 (2026-12-14): holdfix встроен в лифтер — APK-сборка получает фикс автоматически
+- **Механика APK:** build-android.yml лифтит ISO НЕЗАВИСИМО (свой MEGA-download + tools/recompile_game.py),
+  поэтому шаг holdfix из recomp.yml на него не влиял. Решение: хук `apply_ia3_holdfix()` ВНУТРИ
+  tools/recompile_game.py — вызывается в конце main() перед расчётом статуса; отчёт в
+  RUN_DIR/holdfix-report.json + манифест-ключ "holdfix"; отсутствие якоря = ошибка пайплайна
+  (fail-closed, статус incomplete). recomp.yml-шаг остаётся как двойная проверка (идемпотентно
+  видит MARK → skip → diag-отчёт = доказательство применения лифтером).
+- **Тесты:** +4 в tools/test_tools.py (81 passed, 2 skipped локально): патч всех копий (.c+.cpp),
+  идемпотентность, rc=1 при отсутствии якоря, хук лифтера (applied/skip/failed).
+- **D3-гейт Stage 3:** build-android триггится пушем в build-android.yml/android/**; сверка
+  lifting-путей требует ИДЕНТИЧНОСТИ recompile_game.py между commit последнего успешного Recomp-run
+  и сборкой. План: (A) push хука → Recomp run; (B) затем push шага holdfix в build-android.yml +
+  tools/ia3_holdfix.py в LIFTING_PATHS → APK-сборка с фиксом. Одним пушем нельзя: сборка стартует
+  параллельно Recomp и сверится со СТАРЫМ run → exit 2.
+
 ### B-022 r22-ф11 (2026-12-14): ФИКС РЕАЛИЗОВАН И ПРИМЕНЁН — ia3-holdfix v3, CI 49268171202 SUCCESS
 - **Проверка в CI:** run 49268171202 (commit c8a1f8a) — шаг holdfix вставил holdfill В
   modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_012.cpp (insertions=1, единственная

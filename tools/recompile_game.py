@@ -1415,6 +1415,47 @@ def _process_ppu_module(record: dict, module_kind: str, extracted_root: Path,
         return result, None
 
 
+def apply_ia3_holdfix(output_root: Path) -> dict:
+    """r22 (B-022): hold-last в pong-буфере — фикс «зззз» (carry=0 при коротком фиде).
+
+    Идемпотентно дополняет generated-C: перед bl 5133A0 в loc_0062BD64 вставляется
+    holdfill pong[nf..1140) = pong[nf-1] (см. tools/ia3_holdfix.py и BUGS.md r22-ф11).
+    Отчёт пишется в RUN_DIR/holdfix-report.json и в консоль.
+    """
+    report: dict = {"patched": [], "skipped_already": [], "anchor_not_found": [],
+                    "insertions": 0, "status": "applied"}
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        import ia3_holdfix
+    except ImportError as exc:
+        return {"status": "failed", "detail": f"import ia3_holdfix: {exc}"}
+    sources = sorted(set(output_root.rglob("*.c")) | set(output_root.rglob("*.cpp")))
+    if not sources:
+        return {"status": "failed", "detail": "нет *.c/*.cpp в recompiled/"}
+    report["files_scanned"] = len(sources)
+    for src in sources:
+        try:
+            text = src.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        new = ia3_holdfix.patch_source(text, str(src.relative_to(output_root)), report)
+        if new != text:
+            src.write_text(new, encoding="utf-8")
+    if not report["patched"] and not report["skipped_already"]:
+        report["status"] = "failed"
+        report["detail"] = ("якорь mode-1 (bl 5133A0 @ 62BD78) не найден в generated-C — "
+                            "сменился пин/эмиттер; фикс зззз не применён")
+    try:
+        (output_root.parent / "holdfix-report.json").write_text(
+            json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+    print(f"[recomp] ia3-holdfix: patched={len(report['patched'])} "
+          f"skipped={len(report['skipped_already'])} insertions={report['insertions']} "
+          f"status={report['status']}")
+    return report
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Лифтинг PPU/SPU для Ice Age 3")
     parser.add_argument("--iso-report", required=True)
@@ -1630,6 +1671,14 @@ def main() -> int:
                         for program in spu_result.get("programs", [])))
     if not ppu_complete:
         errors.append("не все ожидаемые PPU-модули прошли полную проверку лифтинга")
+    # r22 (B-022): hold-last в pong-буфере — фикс «зззз» (carry=0 при коротком
+    # фиде). Применяется сразу после лифтинга, чтобы патч гарантированно попал
+    # и в recomp-CI, и в APK-сборку (build-android лифтит независимо).
+    # Отсутствие якоря = ошибка пайплайна (fail-closed): сгенерированный C
+    # пина содержит якорь (проверено в CI 49268171202, ppu_recomp_012.cpp).
+    holdfix_report = apply_ia3_holdfix(output_root)
+    if holdfix_report.get("status") == "failed":
+        errors.append(f"ia3-holdfix: {holdfix_report.get('detail')}")
     status = "complete" if ppu_complete and spu_complete and not errors else "incomplete"
     manifest = {
         "schema_version": 1,
@@ -1656,6 +1705,7 @@ def main() -> int:
                 "imports_without_handler": len(unresolved_hle_imports),
                 "unresolved_nids_sample": unresolved_hle_imports[:100]},
         "errors": list(dict.fromkeys(errors)),
+        "holdfix": holdfix_report,
         "scope": "Статическая генерация C/C++; это не доказывает сборку Runtime, запуск, проходимость, корректность графики/звука или FPS.",
     }
     manifest_path = output_root / "recompile-manifest.json"
