@@ -466,10 +466,6 @@ jobs:
       - name: Охота за caller 62A8E0 v10 (OPD-дескриптор, указатели, lis/ori, bl)
         if: always()
         run: |
-          RUN_DIR=$(ls -td /tmp/iceage3-recomp-* 2>/dev/null | head -1 || true)
-          if [ -z "$RUN_DIR" ]; then
-            for d in "$GITHUB_WORKSPACE"/recomp-run-* /tmp/recomp-*; do [ -d "$d" ] && RUN_DIR="$d" && break; done
-          fi
           if [ -z "$RUN_DIR" ]; then echo "::warning::RUN_DIR не найден — охота пропущена"; exit 0; fi
           ELF=$(find "$RUN_DIR/recompiled" -path '*/modules/*/source/EBOOT.elf' -type f 2>/dev/null | head -1 || true)
           if [ -z "$ELF" ]; then
