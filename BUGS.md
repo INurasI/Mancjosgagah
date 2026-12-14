@@ -236,6 +236,30 @@
   workflow_dispatch 403 (интеграция без actions:write) → перезапуск = пуш по watched-пути;
   MEGA-загрузка ретраится ×3 (mega.py 1.0.8 UnboundLocalError при обрыве потока = транзиент).
 
+### B-022 r22-ф14 (2026-12-14): «БҮКІЛІН ІСТЕ» — трек A (фід) + трек B (CPU-оптимізація) паралельно
+- **Директива користувача:** робити ВСЕ; оптимізацію — паралельно («олда себеп болуы мүмкін»).
+  APK/Release — як і раніше НЕ збирати до 100% підтвердження (ф13).
+- **Трек A (фід, diag):** orig-disasm + 0x0055D0A0 (init із 507AA0 перед записом 6 буферних
+  вказівників; сам робить bl 0x55D0A0 і bl 0x65FF84 — трюк-стаб, довгий виклик) + 0x0065FF84;
+  hunt: bl-скан розширено до 62A8E0/4FF310/55D0A0 з маппінгом у func_* — ланцюг фіда стане
+  видимою у diag наступного Recomp-рану.
+- **Трек B (CPU, бенчмарк на CI):** linux-runtime.yml + крок «A/B бенчмарк прапорців пристрою»:
+  base -O2 (дзеркало NDK RelWithDebInfo) проти opt -O3+LTO (-flto у C/CXX + SHARED_LINKER),
+  обидва без ISO, draw-сцена рушія на lavapipe (guest=PS3 60 Гц-модель), frames=90, звіт у
+  $GITHUB_STEP_SUMMARY. Дельта = рівно те, що дав би патч build_so.sh.
+- **Готовий патч (інертний, НЕ застосований):** docs/opt-build-so.patch = build_so.sh →
+  Release + -O3 -ffp-contract=off -flto -g0 + CMAKE_SHARED_LINKER_FLAGS=-flto. НЕ застосовувати
+  і не правити android/** без дозволу: правка android/** триггерить Stage 3 (APK). LTO-лінк
+  гігантського lifted-C — ризик RAM runner'а; fallback = -O3 без -flto.
+- **Розвідка форку (soyjxck/ps3recomp e0d1f93 дефолт; пін 7c346c0a):** vm_* доступи УЖЕ
+  оптимізовані (always_inline + page-bits fast path + __builtin_expect + volatile; hot-ф-ція
+  func_00272F58 мала 242 out-of-line call sites — виправлено upstream). Прапорці компіляції —
+  головний залишковий важіль; [RSX FPS] формат: display/guest/avg_ms/p95_ms/max_ms.
+- **Інфра:** .git знову відкотило до бази посеред ходу (refs origin затерті; файли — мікс зі
+  старих знімків). Відновлення: git fetch + reset --hard origin (весь закомічений work цінний
+  на origin), живі uncommitted-правки пережили відкат у робочому дереві → збережено у /tmp →
+  повернуто. ПРАВИЛО: комміт+пуш одразу після кожного завершеного кроку.
+
 ### B-022 r22-ф13 (2026-12-14): HOLD-ФИКС ОТМЕНЁН — пользователь: «зззз ГРОМЧЕ» (beta-b79db5e17c)
 - **Эмпирика:** APK beta-b79db5e17c (Stage 3 run 49296929347) — зззз стал громче обычного.
   Holdfill (повтор pong[nf-1] в pong[nf..1140)) создаёт на каждом 512-стыке ШАГОВУЮ ошибку
