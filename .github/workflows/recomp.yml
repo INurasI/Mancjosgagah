@@ -475,7 +475,9 @@ jobs:
           fi
           if [ -z "$ELF" ]; then echo "::warning::ELF не найден — охота пропущена"; exit 0; fi
           mkdir -p writers_c
-          python3 - "$ELF" writers_c/caller_hunt.txt <<'PY'
+          FJSON=$(find "$RUN_DIR/recompiled" -name 'EBOOT.functions.json' 2>/dev/null | head -1 || true)
+          echo "functions.json: ${FJSON:-НЕТ}"
+          python3 - "$ELF" writers_c/caller_hunt.txt "$FJSON" 2>writers_c/hunt_err.txt <<'PY' || true
           import struct, sys, os, json, glob
           elf_path, out_path = sys.argv[1], sys.argv[2]
           buf = open(elf_path, 'rb').read()
@@ -499,25 +501,19 @@ jobs:
           # --- 0) functions.json: границы + opd 62A8E0 ---
           fj = None
           d0 = os.path.dirname(elf_path)
-          cands = [os.path.join(d0, 'EBOOT.functions.json'), os.path.join(d0, '..', 'EBOOT.functions.json'),
-                   os.path.join(d0, '..', 'loader', 'EBOOT.functions.json'),
-                   os.path.join(d0, '..', '..', '..', 'recompiled')]
-          g = []
-          for c in cands[:-1]:
-              if os.path.exists(c): fj = c; break
-          if fj is None and os.path.isdir(cands[-1]):
-              g = glob.glob(os.path.join(cands[-1], '**', 'EBOOT.functions.json'), recursive=True)
-              fj = g[0] if g else None
-          if fj is None:
-              g = glob.glob(os.path.join(d0, '..', '..', '**', '*functions.json'), recursive=True)
-              fj = g[0] if g else None
+          fj = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else None
           bounds = []; target_opd = None
           if fj:
               try:
                   entries = json.load(open(fj, encoding='utf-8'))
+                  def _i(v):
+                      return int(v, 16) if isinstance(v, str) else int(v)
                   for e in entries:
-                      st = e.get('start'); bounds.append((st, e.get('end', st)))
-                      if st == 0x62A8E0: target_opd = e.get('opd')
+                      st = _i(e.get('start')); en = e.get('end', e.get('start'))
+                      bounds.append((st, _i(en) if en else st))
+                      if st == 0x62A8E0:
+                          op = e.get('opd')
+                          target_opd = _i(op) if op else None
                   bounds.sort()
                   out.append(f"functions.json: {fj} ({len(bounds)} функций); opd(62A8E0) = {hex(target_opd) if target_opd else 'нет поля'}")
               except Exception as ex:
@@ -619,6 +615,7 @@ jobs:
           print("::notice title=caller hunt::" + f"строк={len(out)} opd={hex(opd_addr) if opd_addr else 'none'}")
           PY
           tail -50 writers_c/caller_hunt.txt || true
+          echo '--- stderr охоты:'; tail -25 writers_c/hunt_err.txt 2>/dev/null || true
 
       - name: Публикация diag/orig_ppc.txt в репозиторий (канал обхода мёртвого blob-хоста (v2))
         if: always()
@@ -635,6 +632,7 @@ jobs:
           cp audio-func-audit.json "diag/audio-func-audit-${GITHUB_RUN_ID}.json" 2>/dev/null || true
           cp writers_c/fmod_tree.txt "diag/fmod_tree-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           cp writers_c/caller_hunt.txt "diag/caller_hunt-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
+          cp writers_c/hunt_err.txt "diag/hunt_err-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           git config user.name "ia3-ci-bot"
           git config user.email "ia3-ci-bot@users.noreply.github.com"
           git add diag/
