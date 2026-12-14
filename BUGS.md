@@ -236,7 +236,16 @@
   workflow_dispatch 403 (интеграция без actions:write) → перезапуск = пуш по watched-пути;
   MEGA-загрузка ретраится ×3 (mega.py 1.0.8 UnboundLocalError при обрыве потока = транзиент).
 
-### B-022 r22-ф11 (2026-12-14): ФИКС РЕАЛИЗОВАН — ia3-holdfix v1 (hold-last в pong)
+### B-022 r22-ф11 (2026-12-14): ФИКС РЕАЛИЗОВАН И ПРИМЕНЁН — ia3-holdfix v3, CI 49268171202 SUCCESS
+- **Проверка в CI:** run 49268171202 (commit c8a1f8a) — шаг holdfix вставил holdfill В
+  modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_012.cpp (insertions=1, единственная
+  копия якоря; diag/holdfix_report-49268171202.json), строгий гейт пройден, diag-коммит 78142c1.
+- **Уточнение по layout generated-C:** файлы лифтера — modules/<mod>/ppu/ppu_recomp_NNN.cpp (НЕ
+  modules/*/source/*.c и не только монолит); scanner v3 = rglob('*.c')+rglob('*.cpp'), отступ-
+  агностичный якорь `ctx->lr = 0x0062BD78; func_005133A0(ctx); DRAIN_TRAMPOLINE(ctx);`, MARK-идемпотентность.
+- **APK:** build-android.yml (untracked, локальная копия в workspace) дополнен шагом ia3-holdfix
+  после «Лифтинга PPU/SPU (Этап 2)» — при сборке APK патч применится к тем же исходникам.
+  Ждём сборку APK и проверку звука пользователем.
 - **Механизм (ф6, финал):** ноль = y0 = lerp(carry=0, x0, fr0=0) на старте 512-чанка; carry =
   pong[(sample_idx mod 56)+consumed] читается на PPC 62AC08–62AC20 ПОСЛЕ interp; decode (5133A0)
   пишет pong[0..nf), nf=(len>>5)·56, len=struct+0x10 задаёт upstream; при np=4..5 (nf≤280)
