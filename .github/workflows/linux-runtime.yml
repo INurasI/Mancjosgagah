@@ -191,3 +191,13 @@ jobs:
             echo "| -O2 (як NDK зараз) | ${B:-н/д} |";
             echo "| -O3+LTO (кандидат) | ${O:-н/д} |"; } >> "$GITHUB_STEP_SUMMARY"
           grep '\[RSX FPS\]' fps-base.log fps-opt.log || true
+          mkdir -p diag
+          cp fps-base.log "diag/fps-ab-${GITHUB_RUN_ID}-base.txt"
+          cp fps-opt.log "diag/fps-ab-${GITHUB_RUN_ID}-opt.txt"
+          git config user.name "ia3-ci-bot"
+          git config user.email "ia3-ci-bot@users.noreply.github.com"
+          git add diag/
+          if ! git diff --cached --quiet; then
+            git commit -q -m "[skip ci] diag: fps-ab ${GITHUB_RUN_ID}"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" || true
+          fi
