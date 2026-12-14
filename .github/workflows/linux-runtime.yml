@@ -46,6 +46,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Повна історія: крок A/B-бенчмарку комітить diag/fps-ab-* і пушить
+          # у гілку (як recomp-діаг); shallow push дає non-fast-forward гонку
+          # з діаг-комітом Recomp-рану.
+          fetch-depth: 0
 
       - name: Checkout runtime SDK (soyjxck fork, pinned)
         uses: actions/checkout@v4
@@ -199,5 +204,6 @@ jobs:
           git add diag/
           if ! git diff --cached --quiet; then
             git commit -q -m "[skip ci] diag: fps-ab ${GITHUB_RUN_ID}"
-            git push -q origin "HEAD:$GITHUB_REF_NAME" || true
+            git pull --rebase -q origin "$GITHUB_REF_NAME" || true
+            git push -q origin "HEAD:$GITHUB_REF_NAME" || echo "::warning::diag fps-ab push не пройшов (гонка діаг-комітів)"
           fi
