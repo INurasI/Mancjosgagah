@@ -294,7 +294,7 @@ jobs:
             --disasm-tool deps/ps3recomp/tools \
             --functions-json "$(find "$RUN_DIR/recompiled" -name 'EBOOT.functions.json' 2>/dev/null | head -1)" \
             --max-disasm-lines 160 \
-            --orig-disasm 0x0062A8E0,0x005133A0,0x00513908,0x00517850,0x00516440,0x00413AD8 \
+            --orig-disasm 0x0062A8E0,0x005133A0,0x00513908,0x00517850,0x00516440,0x0053FA10,0x00413AD8 \
             --orig-disasm-out writers_c/orig_ppc.txt \
             --out "$GITHUB_WORKSPACE/audio-func-audit.json" \
             >"$AUDLOG" 2>&1; then
@@ -407,7 +407,7 @@ jobs:
                   if not frontier: break
               return seen
           # вверх от писателей: цепочка FMOD-вывода
-          ANCHORS = {'func_0062A8E0', 'func_005133A0', 'func_00513908', 'func_00517850', 'func_00516440', 'func_00413AD8',
+          ANCHORS = {'func_0062A8E0', 'func_005133A0', 'func_00513908', 'func_00517850', 'func_00516440', 'func_0053FA10', 'func_00413AD8',
                      'func_00427150', 'func_00412940', 'func_004DBFE8'}
           up = bfs(writers | ANCHORS, rev, 6)
           # прямые callers якорей - обязательно в выборку (даже без fp)
