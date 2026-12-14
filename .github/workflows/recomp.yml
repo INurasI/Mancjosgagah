@@ -294,7 +294,7 @@ jobs:
             --disasm-tool deps/ps3recomp/tools \
             --functions-json "$(find "$RUN_DIR/recompiled" -name 'EBOOT.functions.json' 2>/dev/null | head -1)" \
             --max-disasm-lines 160 \
-            --orig-disasm 0x0062A8E0,0x0062A8A0,0x0062A8D0,0x00507AA0,0x004FF310,0x0055D0A0,0x0065FF84,0x00507998,0x00507B30,0x00507B50,0x00507B68,0x00507B80,0x005133A0,0x00513908,0x00517850,0x00516440,0x0053FA10,0x00413AD8 \
+            --orig-disasm 0x0062A8E0,0x0062A8A0,0x0062A8D0,0x00507AA0,0x004FF310,0x0049C980,0x0055D0A0,0x0065FF84,0x00507998,0x00507B30,0x00507B50,0x00507B68,0x00507B80,0x005133A0,0x00513908,0x00517850,0x00516440,0x0053FA10,0x00413AD8 \
             --orig-disasm-out writers_c/orig_ppc.txt \
             --out "$GITHUB_WORKSPACE/audio-func-audit.json" \
             >"$AUDLOG" 2>&1; then
@@ -610,6 +610,27 @@ jobs:
                   tgt = (text['addr'] + i * 4 + li) & 0xFFFFFFFF
                   if tgt in bl_targets:
                       out.append(f"TEXT bl {bl_targets[tgt]} @0x{text['addr']+i*4:08X} (в {fn_of(text['addr']+i*4) or '?'})")
+          # --- 5) імпорт-слот 65FF84: r12=0x6B0000; lwz r12,0x14AC(r12) -> абс. адреса 0x6C14AC
+          def va_off(va):
+              for s in secs:
+                  if s['type'] == 1 and s['size'] and s['addr'] <= va < s['addr'] + s['size']:
+                      return s['off'] + (va - s['addr'])
+              return None
+          slot = 0x006C14AC
+          soff = va_off(slot)
+          if soff is not None:
+              w = word_at(soff)
+              out.append(f"IMPORT-SLOT VM 0x{slot:08X} = 0x{w:08X}")
+              if w:
+                  fo = va_off(w)
+                  if fo is not None:
+                      fnv, = struct.unpack_from('>I', buf, fo)
+                      tocv, = struct.unpack_from('>I', buf, fo + 4)
+                      out.append(f"  OPD 0x{w:08X} -> fn=0x{fnv:08X} toc=0x{tocv:08X} ({fn_of(fnv) or 'зовнішній/PRX'})")
+          else:
+              out.append(f"IMPORT-SLOT VM 0x{slot:08X}: не в жодній секції")
+          # --- 6) TOC-трамплін 55D0A0: перший вхід веде в 0x49C980 (інший модуль) ---
+          out.append(f"TRAMPOLINE 55D0A0[0] -> b 0x49C980 (модульний TOC = r2 - 0xFFCC)")
           out.append(f"размер отчёта: {len(out)} строк")
           open(out_path, 'w', encoding='utf-8').write("\n".join(out) + "\n")
           print("::notice title=caller hunt::" + f"строк={len(out)} opd={hex(opd_addr) if opd_addr else 'none'}")
