@@ -250,6 +250,13 @@
   и сборкой. План: (A) push хука → Recomp run; (B) затем push шага holdfix в build-android.yml +
   tools/ia3_holdfix.py в LIFTING_PATHS → APK-сборка с фиксом. Одним пушем нельзя: сборка стартует
   параллельно Recomp и сверится со СТАРЫМ run → exit 2.
+- **ИСПОЛНЕНО (двухфазно):** (A) push a216288 → Recomp 49295488440 SUCCESS: holdfix_report
+  skipped=1 = лифтер УЖЕ применил holdfill (MARK найден) → фикс вшит в generated-C; (B) push
+  b79db5e → Stage 3 run 49296929347 SUCCESS (~24 мин): D3-сверка lifting-путей ПРОЙДЕНА, строгий
+  гейт перевалидирован, лифтинг с хуком success, holdfix-шаг success, NDK libmain.so success,
+  **подписанный APK опубликован: Release beta-b79db5e17c** (app-release.apk, 105 МБ,
+  2026-12-14T13:57:56Z; артефакт ice-age3-apk-49296929347, 30.8 МБ). Ожидается проверка звука
+  пользователем: зззз (гудок ~94 Гц) должен исчезнуть → hold-сустейн на стыках 512-чанков.
 
 ### B-022 r22-ф11 (2026-12-14): ФИКС РЕАЛИЗОВАН И ПРИМЕНЁН — ia3-holdfix v3, CI 49268171202 SUCCESS
 - **Проверка в CI:** run 49268171202 (commit c8a1f8a) — шаг holdfix вставил holdfill В
