@@ -174,8 +174,11 @@ jobs:
           # голоду фіда (np=4–5 замість >=20). NDK-збірка зараз = RelWithDebInfo
           # (-O2, без LTO); тут міряємо саме цей дельта на draw-сцені рушія
           # (lavapipe, PS3RECOMP_VK_GUEST_PROGRAMS=1). guest=PS3 60 Гц-модель.
-          flags_base="-O2 -ffp-contract=off"
-          flags_opt="-O3 -ffp-contract=off -flto"
+          # -DNDEBUG обов'язковий: без нього (порожній CMAKE_BUILD_TYPE) у форку
+          # вмикається debug-шлях rsx_draw_engine.c:3396 з багом
+          # implicit-declaration pthread_setname_np.
+          flags_base="-O2 -ffp-contract=off -DNDEBUG"
+          flags_opt="-O3 -ffp-contract=off -flto -DNDEBUG"
           for v in base opt; do
             fvar="flags_$v"; f=${!fvar}
             extra=""
@@ -207,6 +210,11 @@ jobs:
           git -C "$WS" add diag/
           if ! git -C "$WS" diff --cached --quiet; then
             git -C "$WS" commit -q -m "[skip ci] diag: fps-ab ${GITHUB_RUN_ID}"
-            git -C "$WS" pull --rebase -q origin "$GITHUB_REF_NAME" || true
-            git -C "$WS" push -q origin "HEAD:$GITHUB_REF_NAME" || echo "::warning::diag fps-ab push не пройшов (гонка діаг-комітів)"
+            ok=0
+            for a in 1 2 3; do
+              git -C "$WS" pull --rebase -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
+              if git -C "$WS" push -q origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null; then ok=1; break; fi
+              sleep 5
+            done
+            [ "$ok" = 1 ] || echo "::warning::diag fps-ab push не пройшов (гонка діаг-комітів)"
           fi
