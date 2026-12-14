@@ -196,14 +196,17 @@ jobs:
             echo "| -O2 (як NDK зараз) | ${B:-н/д} |";
             echo "| -O3+LTO (кандидат) | ${O:-н/д} |"; } >> "$GITHUB_STEP_SUMMARY"
           grep '\[RSX FPS\]' fps-base.log fps-opt.log || true
-          mkdir -p diag
-          cp fps-base.log "diag/fps-ab-${GITHUB_RUN_ID}-base.txt"
-          cp fps-opt.log "diag/fps-ab-${GITHUB_RUN_ID}-opt.txt"
-          git config user.name "ia3-ci-bot"
-          git config user.email "ia3-ci-bot@users.noreply.github.com"
-          git add diag/
-          if ! git diff --cached --quiet; then
-            git commit -q -m "[skip ci] diag: fps-ab ${GITHUB_RUN_ID}"
-            git pull --rebase -q origin "$GITHUB_REF_NAME" || true
-            git push -q origin "HEAD:$GITHUB_REF_NAME" || echo "::warning::diag fps-ab push не пройшов (гонка діаг-комітів)"
+          # cp у корінь репозиторію: крок виконується у deps/ps3recomp-runtime,
+          # який є окремим git-клоном форку — комітити треба в OUR repo.
+          WS="$GITHUB_WORKSPACE"
+          mkdir -p "$WS/diag"
+          cp fps-base.log "$WS/diag/fps-ab-${GITHUB_RUN_ID}-base.txt"
+          cp fps-opt.log "$WS/diag/fps-ab-${GITHUB_RUN_ID}-opt.txt"
+          git -C "$WS" config user.name "ia3-ci-bot"
+          git -C "$WS" config user.email "ia3-ci-bot@users.noreply.github.com"
+          git -C "$WS" add diag/
+          if ! git -C "$WS" diff --cached --quiet; then
+            git -C "$WS" commit -q -m "[skip ci] diag: fps-ab ${GITHUB_RUN_ID}"
+            git -C "$WS" pull --rebase -q origin "$GITHUB_REF_NAME" || true
+            git -C "$WS" push -q origin "HEAD:$GITHUB_REF_NAME" || echo "::warning::diag fps-ab push не пройшов (гонка діаг-комітів)"
           fi
