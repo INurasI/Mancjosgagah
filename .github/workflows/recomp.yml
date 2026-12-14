@@ -601,6 +601,7 @@ jobs:
           cp writers_c/orig_ppc.txt "diag/orig_ppc-${GITHUB_RUN_ID}.txt"
           cp audio-func-audit.json "diag/audio-func-audit-${GITHUB_RUN_ID}.json" 2>/dev/null || true
           cp writers_c/fmod_tree.txt "diag/fmod_tree-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
+          cp writers_c/caller_hunt.txt "diag/caller_hunt-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           git config user.name "ia3-ci-bot"
           git config user.email "ia3-ci-bot@users.noreply.github.com"
           git add diag/
