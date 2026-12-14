@@ -463,7 +463,7 @@ jobs:
           print(f"::warning::writers_c up={len(up)} down={len(down)} sel={len(sel)} ctop={len(ctop)} state_pairs_in_sel={sp}")
           PY
 
-      - name: Охота за caller 62A8E0 (v10: OPD-дескриптор, указатели в данных, lis/ori, bl)
+      - name: Охота за caller 62A8E0 v10 (OPD-дескриптор, указатели, lis/ori, bl)
         if: always()
         run: |
           RUN_DIR=$(ls -td /tmp/iceage3-recomp-* 2>/dev/null | head -1 || true)
