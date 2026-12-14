@@ -356,41 +356,78 @@ jobs:
               "$GITHUB_WORKSPACE/recompile-manifest.json"
           fi
 
-      - name: Извлечение C писателей порта и декодеров-кандидатов (в артефакт)
+      - name: Извлечение C писателей порта и FMOD-DSP-дерева (в артефакт)
         if: always()
         run: |
-          # B-022 r22: в данных порта найдены детерминированные 2-сэмпловые
-          # фейды [0, x/2, x] на стыках блоков -> нужен сгенерированный C
-          # писателей (кластер 0x9C160-0xA2F98) и кандидатов-декодеров.
-          # Артефакт пользователь может скачать браузером (blob-хост мёртв
-          # только для песочницы).
+          # B-022 r22: в данных порта детерминированные 2-сэмпловые фейды
+          # [0, x/2, x] на стыках 512-кадровых чанков (ресемплер-профиль,
+          # prev-состояние = 0 на каждом чанке). Писатели порта кластера
+          # 0x9C-0xA3 - только огибающие; DSP-обработка в другом дереве.
+          # Собираем: BFS вверх от писателей (6 ур.) + вниз от callers-сидов
+          # (3 ур.), пересечение с FP-активными (>=3 fp-опов) -> writers_c.
           mkdir -p writers_c
           AUDJ="$GITHUB_WORKSPACE/audio-func-audit.json" python3 - <<'PY'
           import json, os, sys
+          from pathlib import Path
           sys.path.insert(0, 'tools')
           import audio_func_audit as afa
-          root = os.environ.get('RUN_DIR', '') + '/recompiled'
-          if not os.path.isdir(root):
+          root = None
+          for cand in (Path('recompiled'), Path(os.environ.get('RUN_DIR', '')) / 'recompiled'):
+              if cand.is_dir():
+                  root = cand
+                  break
+          if root is None:
               print('::warning::recompiled нет, writers_c пропущен'); raise SystemExit(0)
-          writers = afa.find_writers(afa.Path(root), [0x58000000, 0x58100000])
-          names = set(writers)
-          # декодеры-кандидаты из отчёта (если есть)
+          rep = {}
           try:
               rep = json.load(open(os.environ['AUDJ'], encoding='utf-8'))
-              names.update(rep.get('scalar_candidates', [])[:4])
           except Exception:
               pass
-          out = open('writers_c/annotation.txt', 'w', encoding='utf-8')
-          n = 0
-          for f in afa.iter_c_sources(afa.Path(root)):
-              text = f.read_text(encoding='utf-8', errors='replace')
-              for name, body in afa.iter_functions(text):
-                  if name in names:
-                      out.write(f"\n/* ===== {name}  ({f.name}) ===== */\n")
-                      out.write(body)
-                      n += 1
-          out.close()
-          print(f"writers_c: {n} функций")
+          writers = set(rep.get('writers', []))
+          if not writers:
+              writers = set(afa.find_writers(root, [0x58000000, 0x58100000]))
+          census, edges, bodies, module_of = afa.fp_census(root, writers, keep_fp_min=3)
+          rev = {}
+          for caller, callees in edges.items():
+              for c in callees:
+                  rev.setdefault(c, set()).add(caller)
+          # BFS вверх от писателей
+          up = set()
+          frontier = set(writers)
+          for _ in range(6):
+              nxt = set()
+              for n in frontier:
+                  for p in rev.get(n, ()):
+                      if p not in up:
+                          up.add(p); nxt.add(p)
+              frontier = nxt
+              if not frontier: break
+          # сиды: скалярные кандидаты + их callers (из отчёта)
+          seeds = set(rep.get('scalar_candidates', []))
+          for v in rep.get('callers_of', {}).values():
+              seeds.update(v)
+          down = set()
+          frontier = seeds
+          for _ in range(3):
+              nxt = set()
+              for n in frontier:
+                  for c in edges.get(n, ()):
+                      if c not in down:
+                          down.add(c); nxt.add(c)
+              frontier = nxt
+              if not frontier: break
+          def fp_total(name):
+              c = census.get(name, {})
+              return c.get('fma', 0) + c.get('fps', 0) + c.get('vmxfp', 0)
+          sel = [n for n in (up | down) if n in bodies and n not in writers]
+          sel.sort(key=fp_total, reverse=True)
+          sel = sel[:160]
+          with open('writers_c/fmod_tree.txt', 'w', encoding='utf-8') as out:
+              out.write(f"/* FMOD DSP tree: up-from-writers {len(up)}, down-from-seeds {len(down)}, selected {len(sel)} (fp>=3) */\n")
+              for name in sel:
+                  out.write(f"\n/* ===== {name}  mod={module_of.get(name,'?')}  ins={census[name]['ins']} fma={census[name]['fma']} fps={census[name]['fps']} vmxfp={census[name]['vmxfp']} ===== */\n")
+                  out.write(bodies[name])
+          print(f"writers_c: writers={len(writers)}, up={len(up)}, down={len(down)}, fmod_tree={len(sel)}, up={len(up)}, down={len(down)}")
           PY
 
       - name: Загрузка только отчётов (без ISO, SELF, PRX или C/C++ игры)
@@ -405,7 +442,7 @@ jobs:
             recompile-manifest.json
             iso-bank-sha256.txt
             audio-func-audit.json
-            writers_c/annotation.txt
+            writers_c/
           if-no-files-found: warn
           retention-days: 7
 
