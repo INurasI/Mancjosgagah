@@ -18,6 +18,7 @@ on:
       - "tools/fixtures/test_cell_pamf_type_index.c"
       - "tools/recomp_stats.py"
       - "tools/fs_digest_compare.py"
+      - "tools/ia3_holdfix.py"
       - "config/game.json"
 
 permissions:
