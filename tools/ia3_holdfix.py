@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ia3-holdfix v1 (r22): удержание последнего валидного сэмпла в pong-буфере.
+"""ia3-holdfix v3 (r22): удержание последнего валидного сэмпла в pong-буфере.
 
 Механизм зззз (доказан в r22, BUGS.md): ресемплер func_0062A8E0 на СТАРТЕ
 каждого 512-выходного чанка читает carry = pong[(sample_idx mod 56)+consumed]
@@ -15,10 +15,13 @@
 (последний валидный сэмпл предыдущего декода). Тогда carry читает hold вместо
 нулей. На реальном HW фид никогда не короче (np>=20), поэтому поведение
 идентично оригиналу; на нашем хосте hold вместо нуля (лёгкий сустейн вместо
-гудка). Режим mode-2 (IMA 513908) не патчится: границы его региона не
+гудка). np=0/короткий count<=511 идёт в memset-ветку (silence) — hold не
+включается. Mode-2 (IMA 513908) не патчится: границы его региона не
 подтверждены.
 
-Скрипт идемпотентен: повторный запуск изменений не вносит.
+Генератор (ps3recomp) пишет и монолит, и разбитые по файлам варианты (.c и
+.cpp под modules/*/source/) — якорь может встретиться в нескольких копиях;
+патчим ВСЕ копии. Скрипт идемпотентен: повторный запуск изменений не вносит.
 """
 from __future__ import annotations
 
@@ -28,17 +31,19 @@ import re
 import sys
 from pathlib import Path
 
-ANCHOR = "ctx->lr = 0x0062BD78; func_005133A0(ctx); DRAIN_TRAMPOLINE(ctx);"
-FUNC = re.compile(r"^void func_0062A8E0\(ppu_context\* ctx\) \{", re.M)
+ANCHOR_RE = re.compile(
+    r"^(?P<ind>[ \t]*)ctx->lr = 0x0062BD78; func_005133A0\(ctx\); DRAIN_TRAMPOLINE\(ctx\);[ \t]*$",
+    re.M,
+)
 MARK = "ia3-holdfix"
-HOLDFIX = (
-    "        { uint64_t _ia3_pong = ctx->gpr[3];"
+HOLDFIX_TMPL = (
+    "{ind}{{ uint64_t _ia3_pong = ctx->gpr[3];"
     " uint32_t _ia3_nf = ((uint32_t)ctx->gpr[5] >> 5) * 56u;"
     " if (_ia3_nf > 0u && _ia3_nf < 1140u)"
-    " { uint32_t _ia3_last = vm_read32(_ia3_pong + (uint64_t)(_ia3_nf - 1u) * 4u);"
+    " {{ uint32_t _ia3_last = vm_read32(_ia3_pong + (uint64_t)(_ia3_nf - 1u) * 4u);"
     " for (uint32_t _ia3_i = _ia3_nf; _ia3_i < 1140u; _ia3_i++)"
-    " { vm_write32(_ia3_pong + (uint64_t)_ia3_i * 4u, _ia3_last); } } }"
-    " /* ia3-holdfix v1: r22 carry reads unwritten pong on short feed; hold last sample */"
+    " {{ vm_write32(_ia3_pong + (uint64_t)_ia3_i * 4u, _ia3_last); }} }} }}"
+    " /* ia3-holdfix v3: r22 carry reads unwritten pong on short feed; hold last sample */"
 )
 
 
@@ -46,22 +51,21 @@ def patch_source(text: str, where: str, report: dict) -> str:
     if MARK in text:
         report["skipped_already"].append(where)
         return text
-    if not FUNC.search(text):
-        report["func_not_found"].append(where)
-        return text
-    hits = text.count(ANCHOR)
-    if hits == 0:
+    matches = list(ANCHOR_RE.finditer(text))
+    if not matches:
         report["anchor_not_found"].append(where)
         return text
-    if hits > 1:
-        report["anchor_ambiguous"].append(where)
-        return text
-    needle = "        " + ANCHOR
-    idx = text.index(needle)
-    patched = text[:idx] + HOLDFIX + "\n" + text[idx:]
+    out = []
+    last = 0
+    for m in matches:
+        out.append(text[last:m.start()])
+        out.append(HOLDFIX_TMPL.format(ind=m.group("ind")) + "\n")
+        out.append(m.group(0))
+        last = m.end()
+        report["insertions"] += 1
+    out.append(text[last:])
     report["patched"].append(where)
-    report["insertions"] += 1
-    return patched
+    return "".join(out)
 
 
 def main() -> int:
@@ -73,31 +77,39 @@ def main() -> int:
     root = Path(args.recompiled)
     if not root.is_dir():
         print(f"::error::ia3-holdfix: {root} не каталог")
+        Path(args.report or "holdfix_report.json").write_text(
+            json.dumps({"error": f"{root} не каталог"}, indent=1), encoding="utf-8")
         return 2
 
-    report: dict = {"patched": [], "skipped_already": [], "func_not_found": [],
-                    "anchor_not_found": [], "anchor_ambiguous": [], "insertions": 0}
-    cs = sorted(root.glob("modules/*/source/*.c"))
-    if not cs:
-        print("::error::ia3-holdfix: нет *.c в modules/*/source/")
+    report: dict = {"patched": [], "skipped_already": [], "anchor_not_found": [],
+                    "insertions": 0}
+    sources = sorted(set(root.rglob("*.c")) | set(root.rglob("*.cpp")))
+    report["files_scanned"] = len(sources)
+    if not sources:
+        print("::error::ia3-holdfix: нет *.c/*.cpp в recompiled/")
+        Path(args.report or "holdfix_report.json").write_text(
+            json.dumps(report, indent=1), encoding="utf-8")
         return 2
-    for c in cs:
-        text = c.read_text(encoding="utf-8", errors="replace")
+    for c in sources:
+        try:
+            text = c.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
         new = patch_source(text, str(c.relative_to(root)), report)
         if new != text:
             c.write_text(new, encoding="utf-8")
 
     ok = len(report["patched"]) >= 1 or len(report["skipped_already"]) >= 1
-    line = ("::notice title=ia3-holdfix::" if ok else "::warning title=ia3-holdfix::")
-    line += f"patched={len(report['patched'])} skipped={len(report['skipped_already'])} " \
-            f"func_missing={len(report['func_not_found'])} anchor_missing={len(report['anchor_not_found'])}"
-    print(line)
+    tag = "::notice title=ia3-holdfix::" if ok else "::warning title=ia3-holdfix::"
+    print(tag + f"patched={len(report['patched'])} skipped={len(report['skipped_already'])} "
+          f"anchor_missing={len(report['anchor_not_found'])} scanned={report['files_scanned']}")
     if args.report:
-        Path(args.report).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.report).write_text(json.dumps(report, indent=1), encoding="utf-8")
-    # строка для diag-канала
-    print(f"ia3-holdfix: patched={report['patched']} skipped={report['skipped_already']} "
-          f"func_missing={report['func_not_found']} anchor_missing={report['anchor_not_found']}")
+        rp = Path(args.report)
+        rp.parent.mkdir(parents=True, exist_ok=True)
+        rp.write_text(json.dumps(report, indent=1), encoding="utf-8")
+    print(f"ia3-holdfix: patched={report['patched']} skipped={len(report['skipped_already'])} "
+          f"anchor_missing={len(report['anchor_not_found'])} scanned={report['files_scanned']} "
+          f"insertions={report['insertions']}")
     return 0 if ok else 1
 
 
