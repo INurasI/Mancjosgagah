@@ -391,43 +391,41 @@ jobs:
           for caller, callees in edges.items():
               for c in callees:
                   rev.setdefault(c, set()).add(caller)
-          # BFS вверх от писателей
-          up = set()
-          frontier = set(writers)
-          for _ in range(6):
-              nxt = set()
-              for n in frontier:
-                  for p in rev.get(n, ()):
-                      if p not in up:
-                          up.add(p); nxt.add(p)
-              frontier = nxt
-              if not frontier: break
-          # сиды: скалярные кандидаты + их callers (из отчёта)
-          seeds = set(rep.get('scalar_candidates', []))
-          for v in rep.get('callers_of', {}).values():
-              seeds.update(v)
-          down = set()
-          frontier = seeds
-          for _ in range(3):
-              nxt = set()
-              for n in frontier:
-                  for c in edges.get(n, ()):
-                      if c not in down:
-                          down.add(c); nxt.add(c)
-              frontier = nxt
-              if not frontier: break
+          def bfs(start, table, depth):
+              seen = set(); frontier = set(start)
+              for _ in range(depth):
+                  nxt = set()
+                  for n in frontier:
+                      for p in table.get(n, ()):
+                          if p not in seen:
+                              seen.add(p); nxt.add(p)
+                  frontier = nxt
+                  if not frontier: break
+              return seen
+          # вверх от писателей: цепочка FMOD-вывода
+          up = bfs(writers, rev, 6)
+          # вниз от предков+писателей: сиблинги = DSP-дерево (микшер/ресемплер)
+          down = bfs(up | writers, edges, 4)
           def fp_total(name):
               c = census.get(name, {})
               return c.get('fma', 0) + c.get('fps', 0) + c.get('vmxfp', 0)
           sel = [n for n in (up | down) if n in bodies and n not in writers]
           sel.sort(key=fp_total, reverse=True)
           sel = sel[:160]
+          with open('writers_c/annotation.txt', 'w', encoding='utf-8') as out:
+              for name in sorted(writers):
+                  if name in bodies:
+                      out.write(f"\n/* ===== {name}  mod={module_of.get(name,'?')} ===== */\n")
+                      out.write(bodies[name])
           with open('writers_c/fmod_tree.txt', 'w', encoding='utf-8') as out:
-              out.write(f"/* FMOD DSP tree: up-from-writers {len(up)}, down-from-seeds {len(down)}, selected {len(sel)} (fp>=3) */\n")
+              out.write(f"/* FMOD tree: up={len(up)} down={len(down)} sel={len(sel)} (fp>=3) */\n")
               for name in sel:
-                  out.write(f"\n/* ===== {name}  mod={module_of.get(name,'?')}  ins={census[name]['ins']} fma={census[name]['fma']} fps={census[name]['fps']} vmxfp={census[name]['vmxfp']} ===== */\n")
+                  c = census[name]
+                  out.write(f"\n/* ===== {name}  mod={module_of.get(name,'?')}  ins={c['ins']} fma={c['fma']} fps={c['fps']} vmxfp={c['vmxfp']} ===== */\n")
                   out.write(bodies[name])
-          print(f"writers_c: writers={len(writers)}, up={len(up)}, down={len(down)}, fmod_tree={len(sel)}, up={len(up)}, down={len(down)}")
+          sz1 = os.path.getsize('writers_c/annotation.txt'); sz2 = os.path.getsize('writers_c/fmod_tree.txt')
+          print(f"writers_c: writers={len(writers)} up={len(up)} down={len(down)} sel={len(sel)} bytes={sz1}+{sz2}")
+          print(f"::warning::writers_c up={len(up)} down={len(down)} sel={len(sel)} bytes={sz1}+{sz2}")
           PY
 
       - name: Загрузка только отчётов (без ISO, SELF, PRX или C/C++ игры)
