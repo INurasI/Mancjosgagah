@@ -260,13 +260,6 @@ jobs:
             fi
           done
 
-      - name: ia3-holdfix (r22 hold-last в pong при коротком фиде)
-        if: steps.iso.outcome == 'success'
-        run: |
-          RECOMP_DIR="${RUN_DIR:-$RUNNER_TEMP/ice-age3-recomp-$GITHUB_RUN_ID}/recompiled"
-          mkdir -p writers_c
-          python3 tools/ia3_holdfix.py --recompiled "$RECOMP_DIR" --report writers_c/holdfix_report.json
-
       - name: Статистика и строгий гейт
         if: always()
         run: |
@@ -641,7 +634,6 @@ jobs:
           cp writers_c/fmod_tree.txt "diag/fmod_tree-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           cp writers_c/caller_hunt.txt "diag/caller_hunt-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           cp writers_c/hunt_err.txt "diag/hunt_err-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
-          cp writers_c/holdfix_report.json "diag/holdfix_report-${GITHUB_RUN_ID}.json" 2>/dev/null || true
           git config user.name "ia3-ci-bot"
           git config user.email "ia3-ci-bot@users.noreply.github.com"
           git add diag/
