@@ -463,6 +463,130 @@ jobs:
           print(f"::warning::writers_c up={len(up)} down={len(down)} sel={len(sel)} ctop={len(ctop)} state_pairs_in_sel={sp}")
           PY
 
+      - name: Охота за caller 62A8E0 (v10: OPD-дескриптор, указатели в данных, lis/ori, bl)
+        if: always()
+        run: |
+          RUN_DIR=$(ls -td /tmp/iceage3-recomp-* 2>/dev/null | head -1 || true)
+          if [ -z "$RUN_DIR" ]; then
+            for d in "$GITHUB_WORKSPACE"/recomp-run-* /tmp/recomp-*; do [ -d "$d" ] && RUN_DIR="$d" && break; done
+          fi
+          if [ -z "$RUN_DIR" ]; then echo "::warning::RUN_DIR не найден — охота пропущена"; exit 0; fi
+          ELF=$(find "$RUN_DIR/recompiled" -path '*/modules/*/source/EBOOT.elf' -type f 2>/dev/null | head -1 || true)
+          if [ -z "$ELF" ]; then
+            ELF=$(find "$RUN_DIR/recompiled" -type f -name '*.elf' 2>/dev/null | while read -r f; do
+              [ "$(head -c 5 "$f" | od -An -tx1 | tr -d ' \n')" = "7f454c4602" ] && echo "$f" && break || true
+            done | head -1 || true)
+          fi
+          if [ -z "$ELF" ]; then echo "::warning::ELF не найден — охота пропущена"; exit 0; fi
+          mkdir -p writers_c
+          python3 - "$ELF" writers_c/caller_hunt.txt <<'PY'
+          import struct, sys, os
+          elf_path, out_path = sys.argv[1], sys.argv[2]
+          buf = open(elf_path, 'rb').read()
+          out = []
+          # --- ELF64 section headers ---
+          assert buf[:4] == b'\x7fELF' and buf[4] == 2, "ожидаем ELF64"
+          e_shoff, = struct.unpack_from('>Q', buf, 0x28)
+          e_shentsize, e_shnum, e_shstrndx = struct.unpack_from('>HHH', buf, 0x3A)
+          secs = []
+          for i in range(e_shnum):
+              off = e_shoff + i * e_shentsize
+              name, stype, flags, addr, offset, size, link, info, align, entsize = struct.unpack_from('>IIQQQQIIQQ', buf, off)
+              secs.append(dict(name_idx=name, type=stype, addr=addr, off=offset, size=size, entsize=entsize))
+          shstr = secs[e_shstrndx]
+          def sname(s):
+              b = buf[shstr['off']+s['name_idx']:buf.index(b'\0', shstr['off']+s['name_idx'])]
+              return b.decode('utf-8', 'replace')
+          for s in secs: s['name'] = sname(s)
+          byname = {s['name']: s for s in secs}
+          out.append(f"ELF: {elf_path} ({len(buf)} B); секции: " + ", ".join(f"{s['name']}:addr={s['addr']:x},size={s['size']:x}" for s in secs if s['size'] and s['name'].startswith('.') and s['type'] != 8)[:900])
+          def word_at(off): return struct.unpack_from('>I', buf, off)[0]
+          def sec_of(off):
+              for s in secs:
+                  if s['size'] and s['type'] != 8 and s['off'] <= off < s['off'] + s['size']:
+                      return s
+              return None
+          # --- 1) OPD entry of 0x62A8E0 ---
+          TARGET = 0x0062A8E0
+          opd_addr = None
+          opd = byname.get('.opd')
+          if opd and opd['size']:
+              n = opd['size'] // 24
+              for i in range(n):
+                  fn, = struct.unpack_from('>Q', buf, opd['off'] + i * 24)
+                  if fn == TARGET:
+                      opd_addr = opd['addr'] + i * 24
+                      out.append(f"OPD[{i}] @ 0x{opd_addr:08X} -> fn=0x{fn:08X}")
+                      break
+          out.append(f"OPD-адрес 62A8E0: {hex(opd_addr) if opd_addr else 'НЕ НАЙДЕН'}")
+          # --- 2) 4-байтовые слова == TARGET или == opd_addr по всем PROGBITS ---
+          pats = [TARGET] + ([opd_addr] if opd_addr else [])
+          for s in secs:
+              if s['type'] != 1 or not s['size'] or s['name'] == '.text':
+                  continue
+              data = buf[s['off']:s['off']+s['size']]
+              for pat in pats:
+                  pb = struct.pack('>I', pat)
+                  idx = 0
+                  hits = 0
+                  while True:
+                      j = data.find(pb, idx)
+                      if j < 0 or j % 4: 
+                          if j < 0: break
+                          idx = j + 1; continue
+                      hits += 1
+                      if hits <= 6:
+                          lo = max(0, j - 40); hi = min(len(data), j + 44)
+                          words = [f"{word_at(s['off']+k):08x}" for k in range(lo - lo % 4, hi, 4)]
+                          out.append(f"HIT {s['name']}+0x{j:X} (VM 0x{s['addr']+j:08X}) == 0x{pat:08X}: {' '.join(words)}")
+                      idx = j + 4
+                  if hits: out.append(f"  итого {s['name']}: {hits} слов == 0x{pat:08X}")
+          # --- 3) lis/ori и addis/ori, строящие 0x0062A8E0 в .text ---
+          text = byname.get('.text')
+          if text and text['size']:
+              tw = buf[text['off']:text['off']+text['size']]
+              nw = len(tw) // 4
+              found = 0
+              for i in range(nw - 1):
+                  w1, = struct.unpack_from('>I', tw, i * 4)
+                  if (w1 & 0xFC000000) != 0x3C000000:  # addis/lis
+                      continue
+                  imm1 = w1 & 0xFFFF
+                  if imm1 != 0x0062:
+                      continue
+                  rd = (w1 >> 21) & 31
+                  for k in range(1, 6):
+                      if i + k >= nw: break
+                      w2, = struct.unpack_from('>I', tw, i * 4 + k * 4)
+                      op = w2 & 0xFC000000
+                      ra = (w2 >> 16) & 31
+                      imm2 = w2 & 0xFFFF
+                      if op in (0x60000000, 0x64000000) and ra == rd and imm2 == 0xA8E0:  # ori/oris
+                          ea = text['addr'] + i * 4
+                          out.append(f"TEXT lis/ori @0x{ea:08X}: lis r{rd},0x0062 + ori r{rd},0xA8E0")
+                          found += 1
+                          break
+              if not found:
+                  out.append("TEXT: lis/ori 0x0062A8E0 не найдены")
+          # --- 4) bl 0x62A8E0 в .text (вдруг есть прямой вызов) ---
+          if text and text['size']:
+              tw = buf[text['off']:text['off']+text['size']]
+              nw = len(tw) // 4
+              for i in range(nw):
+                  w, = struct.unpack_from('>I', tw, i * 4)
+                  if (w & 0xFC000001) != 0x48000001:
+                      continue
+                  li = w & 0x03FFFFFC
+                  if li & 0x02000000: li -= 0x04000000
+                  tgt = (text['addr'] + i * 4 + li) & 0xFFFFFFFF
+                  if tgt == TARGET:
+                      out.append(f"TEXT bl 62A8E0 @0x{text['addr']+i*4:08X}")
+          out.append(f"размер отчёта: {len(out)} строк")
+          open(out_path, 'w', encoding='utf-8').write("\n".join(out) + "\n")
+          print("::notice title=caller hunt::" + f"строк={len(out)} opd={hex(opd_addr) if opd_addr else 'none'}")
+          PY
+          tail -40 writers_c/caller_hunt.txt || true
+
       - name: Публикация diag/orig_ppc.txt в репозиторий (канал обхода мёртвого blob-хоста (v2))
         if: always()
         run: |
