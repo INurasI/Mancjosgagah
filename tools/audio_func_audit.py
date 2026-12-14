@@ -289,6 +289,10 @@ def main(argv=None) -> int:
                    help='loader/EBOOT.functions.json (точные границы функций)')
     p.add_argument('--max-disasm-lines', type=int, default=24,
                    help='строк дизасма на функцию в JSON-отчёте')
+    p.add_argument('--orig-disasm', default='',
+                   help='EA функций через запятую: полный PPC-листинг в orig_ppc.txt')
+    p.add_argument('--orig-disasm-out', default='writers_c/orig_ppc.txt',
+                   help='куда писать полный PPC-листинг')
     args = p.parse_args(argv)
 
     tool_dir = Path(args.disasm_tool) if args.disasm_tool else Path(__file__).parent
@@ -392,6 +396,29 @@ def main(argv=None) -> int:
     }
     Path(args.out).write_text(json.dumps(report, ensure_ascii=False, indent=1),
                               encoding='utf-8')
+
+    # Полный PPC-листинг заданных функций (для ручного сверки с lifted-C).
+    if args.orig_disasm:
+        out_path = Path(args.orig_disasm_out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        with out_path.open('w', encoding='utf-8') as f:
+            for ea_s in args.orig_disasm.split(','):
+                addr = int(ea_s, 0)
+                b = bounds.get(addr)
+                end = b if b else addr + 0x4000
+                size = min(end - addr, 0x40000)
+                f.write(f"/* ===== orig PPC {addr:08X}..{addr + size:08X} "
+                        f"(bounds={'functions.json' if b else 'fallback 0x4000'}) ===== */\n")
+                code = read_code(segs, addr, size)
+                for off in range(0, len(code) - 3, 4):
+                    insn = struct.unpack_from('>I', code, off)[0]
+                    try:
+                        ins = disasm.decode(insn, addr + off)
+                        f.write(str(ins) + '\n')
+                    except Exception:
+                        f.write(f"{addr + off:08X}:  {insn:08x}  .word\n")
+        print(f'[audit] orig PPC disasm -> {out_path} '
+              f'({len(args.orig_disasm.split(","))} функций)', flush=True)
 
     print(f'Писатели ({len(wnames)}), ричабл-3={len(aud_set)}:')
     for name in sorted(wnames):

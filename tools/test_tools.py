@@ -1522,3 +1522,25 @@ def _pin_tools():
         if (cand / "ppu_disasm.py").exists():
             return cand
     pytest.skip("pin's ppu_disasm.py not available locally")
+
+
+def test_audio_func_audit_orig_disasm(tmp_path, capsys):
+    # r22: --orig-disasm emits the full PPC listing of named functions
+    # (bounds from functions.json) into orig_ppc.txt for lifted-C cross-checks.
+    import audio_func_audit as afa
+    elf, mod = _mk_synthetic(tmp_path)
+    fj = tmp_path / "EBOOT.functions.json"
+    fj.write_text('[{"start":"100000","end":"100014","toc":"0","opd":"0"}]',
+                  encoding="utf-8")
+    outp = tmp_path / "writers_c" / "orig_ppc.txt"
+    rc = afa.main(["--dir", str(mod), "--elf", str(elf),
+                   "--disasm-tool", str(_pin_tools()),
+                   "--functions-json", str(fj),
+                   "--orig-disasm", "0x00100000",
+                   "--orig-disasm-out", str(outp),
+                   "--out", str(tmp_path / "audit.json")])
+    assert rc == 0
+    text = outp.read_text(encoding="utf-8")
+    assert "00100000" in text
+    assert "00100014" in text            # bounds-driven end from functions.json
+    assert "std" in text and "blr" in text    # full mnemonics with operands

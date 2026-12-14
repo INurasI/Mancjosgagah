@@ -292,6 +292,8 @@ jobs:
             --disasm-tool deps/ps3recomp/tools \
             --functions-json "$(find "$RUN_DIR/recompiled" -name 'EBOOT.functions.json' 2>/dev/null | head -1)" \
             --max-disasm-lines 160 \
+            --orig-disasm 0x0062A8E0,0x00413AD8,0x00480D28,0x00427150,0x00412940,0x004DBFE8 \
+            --orig-disasm-out writers_c/orig_ppc.txt \
             --out "$GITHUB_WORKSPACE/audio-func-audit.json" \
             >"$AUDLOG" 2>&1; then
           echo "::warning::аудит аудио-функций упал (не гейт)"
