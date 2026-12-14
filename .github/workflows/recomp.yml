@@ -405,27 +405,52 @@ jobs:
           # вверх от писателей: цепочка FMOD-вывода
           up = bfs(writers, rev, 6)
           # вниз от предков+писателей: сиблинги = DSP-дерево (микшер/ресемплер)
-          down = bfs(up | writers, edges, 4)
+          down = bfs(up | writers, edges, 8)
           def fp_total(name):
               c = census.get(name, {})
               return c.get('fma', 0) + c.get('fps', 0) + c.get('vmxfp', 0)
+          # persistent-state маркер: одно и то же выражение читается и пишется
+          # (prev-сэмпл ресемплера / история фильтра)
+          import re as _re
+          def state_pairs(body):
+              seen_rd = set(); pairs = 0
+              for m in _re.finditer(r'vm_read(?:32|64)\(([^;]+?)\);', body):
+                  seen_rd.add(m.group(1).strip())
+              for m in _re.finditer(r'vm_write(?:32|64)\(([^;]+?),', body):
+                  if m.group(1).strip() in seen_rd:
+                      pairs += 1
+              return pairs
           sel = [n for n in (up | down) if n in bodies and n not in writers]
           sel.sort(key=fp_total, reverse=True)
-          sel = sel[:160]
+          sel = sel[:200]
+          # топ census по fp_total (тяжеловесы VMX вне дерева тоже включаем)
+          ctop = [n for n, c in sorted(census.items(), key=lambda kv: -(kv[1].get('fma', 0) + kv[1].get('fps', 0) + kv[1].get('vmxfp', 0)))
+                  if n not in writers and n not in sel and n != 'func_00660B64' and c.get('ins', 0) < 3500][:24]
+          def hdr(name, tag):
+              c = census.get(name, {})
+              return (f"\n/* ===== {name}  {tag} mod={module_of.get(name,'?')}  ins={c.get('ins',0)}"
+                      f" fma={c.get('fma',0)} fps={c.get('fps',0)} vmxfp={c.get('vmxfp',0)}"
+                      f" state_pairs={state_pairs(bodies.get(name,''))} ===== */\n")
           with open('writers_c/annotation.txt', 'w', encoding='utf-8') as out:
               for name in sorted(writers):
                   if name in bodies:
-                      out.write(f"\n/* ===== {name}  mod={module_of.get(name,'?')} ===== */\n")
+                      out.write(hdr(name, 'writer'))
                       out.write(bodies[name])
           with open('writers_c/fmod_tree.txt', 'w', encoding='utf-8') as out:
-              out.write(f"/* FMOD tree: up={len(up)} down={len(down)} sel={len(sel)} (fp>=3) */\n")
+              out.write(f"/* FMOD tree: up={len(up)} down={len(down)} sel={len(sel)} ctop={len(ctop)} */\n")
               for name in sel:
-                  c = census[name]
-                  out.write(f"\n/* ===== {name}  mod={module_of.get(name,'?')}  ins={c['ins']} fma={c['fma']} fps={c['fps']} vmxfp={c['vmxfp']} ===== */\n")
+                  out.write(hdr(name, 'tree'))
                   out.write(bodies[name])
-          sz1 = os.path.getsize('writers_c/annotation.txt'); sz2 = os.path.getsize('writers_c/fmod_tree.txt')
-          print(f"writers_c: writers={len(writers)} up={len(up)} down={len(down)} sel={len(sel)} bytes={sz1}+{sz2}")
-          print(f"::warning::writers_c up={len(up)} down={len(down)} sel={len(sel)} bytes={sz1}+{sz2}")
+          with open('writers_c/census_top.txt', 'w', encoding='utf-8') as out:
+              out.write(f"/* census top by fp_total (ins<3500, вне tree) */\n")
+              for name in ctop:
+                  if name in bodies:
+                      out.write(hdr(name, 'census'))
+                      out.write(bodies[name])
+          sz1 = os.path.getsize('writers_c/annotation.txt'); sz2 = os.path.getsize('writers_c/fmod_tree.txt'); sz3 = os.path.getsize('writers_c/census_top.txt')
+          sp = sum(1 for n in sel if state_pairs(bodies.get(n, '')) > 0)
+          print(f"writers_c: writers={len(writers)} up={len(up)} down={len(down)} sel={len(sel)} ctop={len(ctop)} bytes={sz1}+{sz2}+{sz3}")
+          print(f"::warning::writers_c up={len(up)} down={len(down)} sel={len(sel)} ctop={len(ctop)} state_pairs_in_sel={sp}")
           PY
 
       - name: Загрузка только отчётов (без ISO, SELF, PRX или C/C++ игры)
