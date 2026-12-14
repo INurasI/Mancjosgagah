@@ -87,7 +87,7 @@ def main() -> int:
         if new != text:
             c.write_text(new, encoding="utf-8")
 
-    ok = len(report["patched"]) == 1 or (len(report["patched"]) == 0 and len(report["skipped_already"]) >= 1)
+    ok = len(report["patched"]) >= 1 or len(report["skipped_already"]) >= 1
     line = ("::notice title=ia3-holdfix::" if ok else "::warning title=ia3-holdfix::")
     line += f"patched={len(report['patched'])} skipped={len(report['skipped_already'])} " \
             f"func_missing={len(report['func_not_found'])} anchor_missing={len(report['anchor_not_found'])}"

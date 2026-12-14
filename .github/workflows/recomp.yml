@@ -640,6 +640,7 @@ jobs:
           cp writers_c/fmod_tree.txt "diag/fmod_tree-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           cp writers_c/caller_hunt.txt "diag/caller_hunt-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           cp writers_c/hunt_err.txt "diag/hunt_err-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
+          cp writers_c/holdfix_report.json "diag/holdfix_report-${GITHUB_RUN_ID}.json" 2>/dev/null || true
           git config user.name "ia3-ci-bot"
           git config user.email "ia3-ci-bot@users.noreply.github.com"
           git add diag/
