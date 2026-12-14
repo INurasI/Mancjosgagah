@@ -294,7 +294,7 @@ jobs:
             --disasm-tool deps/ps3recomp/tools \
             --functions-json "$(find "$RUN_DIR/recompiled" -name 'EBOOT.functions.json' 2>/dev/null | head -1)" \
             --max-disasm-lines 160 \
-            --orig-disasm 0x0062A8E0,0x005133A0,0x00513908,0x00517850,0x00516440,0x0053FA10,0x00413AD8 \
+            --orig-disasm 0x0062A8E0,0x0062A8A0,0x0062A8D0,0x00507998,0x00507AA0,0x00507B30,0x00507B50,0x00507B68,0x00507B80,0x005133A0,0x00513908,0x00517850,0x00516440,0x0053FA10,0x00413AD8 \
             --orig-disasm-out writers_c/orig_ppc.txt \
             --out "$GITHUB_WORKSPACE/audio-func-audit.json" \
             >"$AUDLOG" 2>&1; then
@@ -407,7 +407,7 @@ jobs:
                   if not frontier: break
               return seen
           # вверх от писателей: цепочка FMOD-вывода
-          ANCHORS = {'func_0062A8E0', 'func_005133A0', 'func_00513908', 'func_00517850', 'func_00516440', 'func_0053FA10', 'func_00413AD8',
+          ANCHORS = {'func_0062A8E0', 'func_0062A8A0', 'func_0062A8D0', 'func_00507998', 'func_00507AA0', 'func_00507B30', 'func_00507B50', 'func_00507B68', 'func_00507B80', 'func_005133A0', 'func_00513908', 'func_00517850', 'func_00516440', 'func_0053FA10', 'func_00413AD8',
                      'func_00427150', 'func_00412940', 'func_004DBFE8'}
           up = bfs(writers | ANCHORS, rev, 6)
           # прямые callers якорей - обязательно в выборку (даже без fp)
@@ -531,6 +531,13 @@ jobs:
                           if j < 0: break
                           idx = j + 1; continue
                       hits += 1
+                      if hits == 1:
+                          lo = max(0, j - 0x180); hi = min(len(data), j + 0x180)
+                          out.append(f"TABLE-DUMP {s['name']}+0x{j:X} (VM 0x{s['addr']+j:08X}) ±0x180:")
+                          for k in range(lo - lo % 4, hi, 4):
+                              w = word_at(s['off'] + k)
+                              mark = ' <== 62A8E0' if w == TARGET else ''
+                              out.append(f"  VM 0x{s['addr']+k:08X}: {w:08x}{mark}")
                       if hits <= 6:
                           lo = max(0, j - 40); hi = min(len(data), j + 44)
                           words = [f"{word_at(s['off']+k):08x}" for k in range(lo - lo % 4, hi, 4)]
