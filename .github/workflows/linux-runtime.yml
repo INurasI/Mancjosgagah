@@ -161,3 +161,33 @@ jobs:
           grep -q "\[RSX FPS\]" fps.log
           ! grep -qE "VUID|SYNC-HAZARD|validation" fps.log
           tail -5 fps.log
+
+      - name: "A/B бенчмарк прапорців пристрою: base -O2 vs opt -O3+LTO (трек B r22)"
+        working-directory: deps/ps3recomp-runtime
+        run: |
+          # Гостьовий CPU 21–24 мс/кадр при бюджеті 16.6 мс — кандидат у причину
+          # голоду фіда (np=4–5 замість >=20). NDK-збірка зараз = RelWithDebInfo
+          # (-O2, без LTO); тут міряємо саме цей дельта на draw-сцені рушія
+          # (lavapipe, PS3RECOMP_VK_GUEST_PROGRAMS=1). guest=PS3 60 Гц-модель.
+          flags_base="-O2 -ffp-contract=off"
+          flags_opt="-O3 -ffp-contract=off -flto"
+          for v in base opt; do
+            fvar="flags_$v"; f=${!fvar}
+            extra=""
+            [ "$v" = opt ] && extra="-DCMAKE_EXE_LINKER_FLAGS=-flto"
+            cmake -S . -B "build-$v" -G Ninja -DCMAKE_BUILD_TYPE= \
+              -DCMAKE_C_FLAGS="$f" -DCMAKE_CXX_FLAGS="$f" $extra \
+              -DPS3RECOMP_RSX_VULKAN=ON 2>&1 | tee "configure-$v.log"
+            grep -q "Vulkan: *guest programs available" "configure-$v.log"
+            cmake --build "build-$v" --target ps3recomp_host 2>&1 | tee "build-$v.log" || true
+          done
+          PS3RECOMP_VK_FPS=1 ./build-base/ps3recomp_host --draw --frames=90 > fps-base.log 2>&1 || true
+          PS3RECOMP_VK_FPS=1 ./build-opt/ps3recomp_host --draw --frames=90 > fps-opt.log 2>&1 || true
+          B=$(grep '\[RSX FPS\]' fps-base.log | grep -o 'guest=[0-9.]*' | head -1 | cut -d= -f2)
+          O=$(grep '\[RSX FPS\]' fps-opt.log | grep -o 'guest=[0-9.]*' | head -1 | cut -d= -f2)
+          echo "BASE(-O2) guest fps = ${B:-НІЧОГО}; OPT(-O3+LTO) guest fps = ${O:-НІЧОГО}"
+          { echo "## Трек B: A/B прапорців (draw-сцена, lavapipe, frames=90)"; echo "";
+            echo "| варіант | guest FPS |"; echo "|---|---|";
+            echo "| -O2 (як NDK зараз) | ${B:-н/д} |";
+            echo "| -O3+LTO (кандидат) | ${O:-н/д} |"; } >> "$GITHUB_STEP_SUMMARY"
+          grep '\[RSX FPS\]' fps-base.log fps-opt.log || true
