@@ -44,6 +44,7 @@ env:
     tools/mega_download.py
     tools/iso_analyzer.py
     tools/recompile_game.py
+    tools/ia3_holdfix.py
     tools/recomp_diagnostics.py
     tools/hle_nid_symbols.py
     tools/hle_nid_symbols.json
@@ -325,6 +326,14 @@ jobs:
             --keys "$RUNNER_TEMP/ice-age3-self-keys.txt" \
             --out "$RUN_DIR/recompiled" \
             --jobs 2 2>&1 | tee "$RUN_DIR/recomp-console.log"
+
+      - name: ia3-holdfix (r22 hold-last в pong при коротком фиде)
+        run: |
+          mkdir -p writers_c
+          # Лифтер уже применяет фикс через apply_ia3_holdfix() — шаг
+          # перепроверяет якорь/идемпотентность и публикует отчёт.
+          python3 tools/ia3_holdfix.py --recompiled "$RUN_DIR/recompiled" \
+            --report writers_c/holdfix_report.json
 
       - name: Сверка C-дешифратора (ia3tool) с эталоном decrypt_self.py
         run: |
