@@ -259,6 +259,13 @@ jobs:
             fi
           done
 
+      - name: ia3-holdfix (r22 hold-last в pong при коротком фиде)
+        if: steps.iso.outcome == 'success'
+        run: |
+          RECOMP_DIR="${RUN_DIR:-$RUNNER_TEMP/ice-age3-recomp-$GITHUB_RUN_ID}/recompiled"
+          mkdir -p writers_c
+          python3 tools/ia3_holdfix.py --recompiled "$RECOMP_DIR" --report writers_c/holdfix_report.json
+
       - name: Статистика и строгий гейт
         if: always()
         run: |
