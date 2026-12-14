@@ -1,0 +1,29 @@
+{
+ "patched": [
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_012.cpp"
+ ],
+ "skipped_already": [],
+ "anchor_not_found": [
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_000.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_001.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_002.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_003.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_004.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_005.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_006.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_007.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_008.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_009.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_010.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_011.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_013.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_014.cpp",
+  "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_015.cpp",
+  "ppu_hle_nids.cpp",
+  "spu/spu_13fee2092dab574e561d27d22108d8be491ca04c6b00f81156157ff4c7ca5b1b/spu_recomp.c",
+  "spu/spu_76e07cdcafc1d6ec7b62be2786179795ef644b643c816bc76ddbc4de8b74e38d/spu_recomp.c",
+  "spu/spu_workloads.c"
+ ],
+ "insertions": 1,
+ "files_scanned": 20
+}
