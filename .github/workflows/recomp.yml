@@ -504,9 +504,14 @@ jobs:
           if fj:
               try:
                   entries = json.load(open(fj, encoding='utf-8'))
+                  def _i(v):
+                      return int(v, 16) if isinstance(v, str) else int(v)
                   for e in entries:
-                      st = e.get('start'); bounds.append((st, e.get('end', st)))
-                      if st == 0x62A8E0: target_opd = e.get('opd')
+                      st = _i(e.get('start')); en = e.get('end', e.get('start'))
+                      bounds.append((st, _i(en) if en else st))
+                      if st == 0x62A8E0:
+                          op = e.get('opd')
+                          target_opd = _i(op) if op else None
                   bounds.sort()
                   out.append(f"functions.json: {fj} ({len(bounds)} функций); opd(62A8E0) = {hex(target_opd) if target_opd else 'нет поля'}")
               except Exception as ex:
