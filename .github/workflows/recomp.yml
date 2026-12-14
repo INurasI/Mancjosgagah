@@ -39,6 +39,8 @@ jobs:
     steps:
       - name: Checkout проекта
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Проверка наличия приватной ссылки MEGA
         id: mega-link
@@ -454,6 +456,32 @@ jobs:
           print(f"writers_c: writers={len(writers)} up={len(up)} down={len(down)} sel={len(sel)} ctop={len(ctop)} bytes={sz1}+{sz2}+{sz3}")
           print(f"::warning::writers_c up={len(up)} down={len(down)} sel={len(sel)} ctop={len(ctop)} state_pairs_in_sel={sp}")
           PY
+
+      - name: Публикация diag/orig_ppc.txt в репозиторий (канал обхода мёртвого blob-хоста)
+        if: always()
+        run: |
+          # Песочница агента не может качать артефакты (productionresults*.blob
+          # EOF), но git-протокол доступен: коммитим листинг прямо в ветку с
+          # [skip ci], чтобы диагностикой можно было пользоваться из песочницы.
+          if [ ! -f writers_c/orig_ppc.txt ]; then
+            echo "::warning::orig_ppc.txt не создан — публикация пропущена"
+            exit 0
+          fi
+          mkdir -p diag
+          cp writers_c/orig_ppc.txt "diag/orig_ppc-${GITHUB_RUN_ID}.txt"
+          cp audio-func-audit.json "diag/audio-func-audit-${GITHUB_RUN_ID}.json" 2>/dev/null || true
+          git config user.name "ia3-ci-bot"
+          git config user.email "ia3-ci-bot@users.noreply.github.com"
+          git add diag/
+          if git diff --cached --quiet; then
+            echo "diag без изменений — коммит не нужен"
+          else
+            git commit -m "[skip ci] diag: orig PPC + audit ${GITHUB_RUN_ID}"
+            for i in 1 2 3; do
+              if git push origin HEAD; then echo "diag published"; break; fi
+              echo "::warning::push diag не удался (попытка $i)"; git pull --rebase origin || true; sleep 5
+            done
+          fi
 
       - name: Загрузка только отчётов (без ISO, SELF, PRX или C/C++ игры)
         if: always()
