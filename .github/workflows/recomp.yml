@@ -430,9 +430,9 @@ jobs:
                   if m.group(1).strip() in seen_rd:
                       pairs += 1
               return pairs
-          sel = [n for n in (up | down | anchor_callers) if n in bodies and n not in writers]
+          sel = [n for n in (list(ANCHORS) + list(up | down | anchor_callers)) if n in bodies and n not in writers]
           sel.sort(key=fp_total, reverse=True)
-          sel = sel[:200]
+          sel = sel[:240]
           # топ census по fp_total (тяжеловесы VMX вне дерева тоже включаем)
           ctop = [n for n, c in sorted(census.items(), key=lambda kv: -(kv[1].get('fma', 0) + kv[1].get('fps', 0) + kv[1].get('vmxfp', 0)))
                   if n not in writers and n not in sel and n != 'func_00660B64' and c.get('ins', 0) < 3500][:24]
@@ -476,7 +476,7 @@ jobs:
           if [ -z "$ELF" ]; then echo "::warning::ELF не найден — охота пропущена"; exit 0; fi
           mkdir -p writers_c
           python3 - "$ELF" writers_c/caller_hunt.txt <<'PY'
-          import struct, sys, os
+          import struct, sys, os, json, glob
           elf_path, out_path = sys.argv[1], sys.argv[2]
           buf = open(elf_path, 'rb').read()
           out = []
@@ -494,84 +494,107 @@ jobs:
               b = buf[shstr['off']+s['name_idx']:buf.index(b'\0', shstr['off']+s['name_idx'])]
               return b.decode('utf-8', 'replace')
           for s in secs: s['name'] = sname(s)
-          byname = {s['name']: s for s in secs}
-          out.append(f"ELF: {elf_path} ({len(buf)} B); секции: " + ", ".join(f"{s['name']}:addr={s['addr']:x},size={s['size']:x}" for s in secs if s['size'] and s['name'].startswith('.') and s['type'] != 8)[:900])
+          out.append(f"ELF: {elf_path} ({len(buf)} B); PROGBITS: " + ", ".join(f"{s['name']}@{s['addr']:x}+{s['size']:x}" for s in secs if s['type'] == 1 and s['size'])[:800])
           def word_at(off): return struct.unpack_from('>I', buf, off)[0]
-          def sec_of(off):
-              for s in secs:
-                  if s['size'] and s['type'] != 8 and s['off'] <= off < s['off'] + s['size']:
-                      return s
+          # --- 0) functions.json: границы + opd 62A8E0 ---
+          fj = None
+          d0 = os.path.dirname(elf_path)
+          for pat in [os.path.join(d0, 'EBOOT.functions.json'), os.path.join(d0, '..', 'EBOOT.functions.json'),
+                      os.path.join(d0, 'loader', 'EBOOT.functions.json')]:
+              if os.path.exists(pat): fj = pat; break
+          if fj is None:
+              g = glob.glob(os.path.join(d0, '**', '*functions.json'), recursive=True)
+              fj = g[0] if g else None
+          bounds = []; target_opd = None
+          if fj:
+              try:
+                  entries = json.load(open(fj, encoding='utf-8'))
+                  for e in entries:
+                      st = e.get('start'); bounds.append((st, e.get('end', st)))
+                      if st == 0x62A8E0: target_opd = e.get('opd')
+                  bounds.sort()
+                  out.append(f"functions.json: {fj} ({len(bounds)} функций); opd(62A8E0) = {hex(target_opd) if target_opd else 'нет поля'}")
+              except Exception as ex:
+                  out.append(f"functions.json ошибка: {ex}")
+          else:
+              out.append("functions.json не найден")
+          import bisect
+          bstarts = [b[0] for b in bounds]
+          def fn_of(ea):
+              i = bisect.bisect_right(bstarts, ea) - 1
+              if i >= 0 and bounds[i][0] <= ea < bounds[i][1]:
+                  return "func_%08X" % bounds[i][0]
               return None
-          # --- 1) OPD entry of 0x62A8E0 ---
-          TARGET = 0x0062A8E0
-          opd_addr = None
-          opd = byname.get('.opd')
-          if opd and opd['size']:
+          # --- 1) OPD section scan ---
+          opd_addr = target_opd
+          opd = next((s for s in secs if s['name'] == '.opd' and s['size']), None)
+          if opd and opd_addr is None:
               n = opd['size'] // 24
               for i in range(n):
                   fn, = struct.unpack_from('>Q', buf, opd['off'] + i * 24)
-                  if fn == TARGET:
+                  if fn == 0x0062A8E0:
                       opd_addr = opd['addr'] + i * 24
-                      out.append(f"OPD[{i}] @ 0x{opd_addr:08X} -> fn=0x{fn:08X}")
                       break
           out.append(f"OPD-адрес 62A8E0: {hex(opd_addr) if opd_addr else 'НЕ НАЙДЕН'}")
-          # --- 2) 4-байтовые слова == TARGET или == opd_addr по всем PROGBITS ---
-          pats = [TARGET] + ([opd_addr] if opd_addr else [])
+          # --- 2) слова == 0x62A8E0 и == opd по всем PROGBITS (кроме .text) ---
+          pats = [0x0062A8E0] + ([opd_addr] if opd_addr else [])
+          text = next((s for s in secs if s['name'] == '.text'), None)
           for s in secs:
-              if s['type'] != 1 or not s['size'] or s['name'] == '.text':
+              if s['type'] != 1 or not s['size'] or (text and s['addr'] == text['addr']):
                   continue
               data = buf[s['off']:s['off']+s['size']]
               for pat in pats:
                   pb = struct.pack('>I', pat)
-                  idx = 0
-                  hits = 0
+                  idx = 0; hits = 0
                   while True:
                       j = data.find(pb, idx)
-                      if j < 0 or j % 4: 
-                          if j < 0: break
-                          idx = j + 1; continue
-                      hits += 1
-                      if hits == 1:
-                          lo = max(0, j - 0x180); hi = min(len(data), j + 0x180)
-                          out.append(f"TABLE-DUMP {s['name']}+0x{j:X} (VM 0x{s['addr']+j:08X}) ±0x180:")
-                          for k in range(lo - lo % 4, hi, 4):
-                              w = word_at(s['off'] + k)
-                              mark = ' <== 62A8E0' if w == TARGET else ''
-                              out.append(f"  VM 0x{s['addr']+k:08X}: {w:08x}{mark}")
-                      if hits <= 6:
-                          lo = max(0, j - 40); hi = min(len(data), j + 44)
-                          words = [f"{word_at(s['off']+k):08x}" for k in range(lo - lo % 4, hi, 4)]
-                          out.append(f"HIT {s['name']}+0x{j:X} (VM 0x{s['addr']+j:08X}) == 0x{pat:08X}: {' '.join(words)}")
+                      if j < 0: break
+                      if j % 4 == 0:
+                          hits += 1
+                          if hits == 1:
+                              lo = max(0, j - 0x180); hi = min(len(data), j + 0x180)
+                              out.append(f"TABLE-DUMP {s['name']}+0x{j:X} (VM 0x{s['addr']+j:08X}) ±0x180:")
+                              for k in range(lo - lo % 4, hi, 4):
+                                  w = word_at(s['off'] + k)
+                                  mark = ' <== TARGET' if w == pat else ''
+                                  out.append(f"  VM 0x{s['addr']+k:08X}: {w:08x}{mark}")
+                          elif hits <= 6:
+                              out.append(f"HIT {s['name']}+0x{j:X} (VM 0x{s['addr']+j:08X}) == 0x{pat:08X}")
                       idx = j + 4
                   if hits: out.append(f"  итого {s['name']}: {hits} слов == 0x{pat:08X}")
-          # --- 3) lis/ori и addis/ori, строящие 0x0062A8E0 в .text ---
-          text = byname.get('.text')
+          # --- 3) lis/ori в .text: (0x0062,0xA8E0) и vtable (0x0070, 0x2B00..0x2E00) ---
           if text and text['size']:
               tw = buf[text['off']:text['off']+text['size']]
               nw = len(tw) // 4
-              found = 0
-              for i in range(nw - 1):
-                  w1, = struct.unpack_from('>I', tw, i * 4)
-                  if (w1 & 0xFC000000) != 0x3C000000:  # addis/lis
-                      continue
-                  imm1 = w1 & 0xFFFF
-                  if imm1 != 0x0062:
-                      continue
-                  rd = (w1 >> 21) & 31
-                  for k in range(1, 6):
-                      if i + k >= nw: break
-                      w2, = struct.unpack_from('>I', tw, i * 4 + k * 4)
-                      op = w2 & 0xFC000000
-                      ra = (w2 >> 16) & 31
-                      imm2 = w2 & 0xFFFF
-                      if op in (0x60000000, 0x64000000) and ra == rd and imm2 == 0xA8E0:  # ori/oris
-                          ea = text['addr'] + i * 4
-                          out.append(f"TEXT lis/ori @0x{ea:08X}: lis r{rd},0x0062 + ori r{rd},0xA8E0")
-                          found += 1
-                          break
-              if not found:
-                  out.append("TEXT: lis/ori 0x0062A8E0 не найдены")
-          # --- 4) bl 0x62A8E0 в .text (вдруг есть прямой вызов) ---
+              def report(i, imm1, imm2, rd, tag):
+                  ea = text['addr'] + i * 4
+                  fn = fn_of(ea)
+                  out.append(f"TEXT {tag} @0x{ea:08X} (в {fn or '?'}): lis r{rd},0x{imm1:04x} + ori r{rd},0x{imm2:04x}")
+              def scan(imm1_pred, imm2_pred, tag):
+                  found = 0
+                  for i in range(nw - 1):
+                      w1, = struct.unpack_from('>I', tw, i * 4)
+                      if (w1 & 0xFC000000) != 0x3C000000:
+                          continue
+                      imm1 = w1 & 0xFFFF
+                      if not imm1_pred(imm1):
+                          continue
+                      rd = (w1 >> 21) & 31
+                      for k in range(1, 6):
+                          if i + k >= nw: break
+                          w2, = struct.unpack_from('>I', tw, i * 4 + k * 4)
+                          op = w2 & 0xFC000000
+                          ra = (w2 >> 16) & 31
+                          imm2 = w2 & 0xFFFF
+                          if op in (0x60000000, 0x64000000) and ra == rd and imm2_pred(imm2):
+                              report(i, imm1, imm2, rd, tag)
+                              found += 1
+                              break
+                  if not found:
+                      out.append(f"TEXT {tag}: не найдено")
+              scan(lambda a: a == 0x0062, lambda b: b == 0xA8E0, "lis/ori 62A8E0")
+              scan(lambda a: a == 0x0070, lambda b: 0x2B00 <= b <= 0x2E00, "lis/ori vtable 702B..702E")
+          # --- 4) bl 0x62A8E0 ---
           if text and text['size']:
               tw = buf[text['off']:text['off']+text['size']]
               nw = len(tw) // 4
@@ -581,14 +604,13 @@ jobs:
                       continue
                   li = w & 0x03FFFFFC
                   if li & 0x02000000: li -= 0x04000000
-                  tgt = (text['addr'] + i * 4 + li) & 0xFFFFFFFF
-                  if tgt == TARGET:
-                      out.append(f"TEXT bl 62A8E0 @0x{text['addr']+i*4:08X}")
+                  if (text['addr'] + i * 4 + li) & 0xFFFFFFFF == 0x0062A8E0:
+                      out.append(f"TEXT bl 62A8E0 @0x{text['addr']+i*4:08X} (в {fn_of(text['addr']+i*4) or '?'})")
           out.append(f"размер отчёта: {len(out)} строк")
           open(out_path, 'w', encoding='utf-8').write("\n".join(out) + "\n")
           print("::notice title=caller hunt::" + f"строк={len(out)} opd={hex(opd_addr) if opd_addr else 'none'}")
           PY
-          tail -40 writers_c/caller_hunt.txt || true
+          tail -50 writers_c/caller_hunt.txt || true
 
       - name: Публикация diag/orig_ppc.txt в репозиторий (канал обхода мёртвого blob-хоста (v2))
         if: always()
