@@ -174,17 +174,17 @@ jobs:
           # голоду фіда (np=4–5 замість >=20). NDK-збірка зараз = RelWithDebInfo
           # (-O2, без LTO); тут міряємо саме цей дельта на draw-сцені рушія
           # (lavapipe, PS3RECOMP_VK_GUEST_PROGRAMS=1). guest=PS3 60 Гц-модель.
-          # -DNDEBUG обов'язковий: без нього (порожній CMAKE_BUILD_TYPE) у форку
-          # вмикається debug-шлях rsx_draw_engine.c:3396 з багом
-          # implicit-declaration pthread_setname_np.
-          flags_base="-O2 -ffp-contract=off -DNDEBUG"
-          flags_opt="-O3 -ffp-contract=off -flto -DNDEBUG"
+          # Build type = Release (як в основній конфігурації): per-config прапорці
+          # форку несуть -D_GNU_SOURCE та інші must-have; Optimization
+          # контролюємо через CMAKE_C_FLAGS_RELEASE (перебиває дефолт).
+          flags_base="-O2 -DNDEBUG -D_GNU_SOURCE -ffp-contract=off"
+          flags_opt="-O3 -DNDEBUG -D_GNU_SOURCE -ffp-contract=off -flto"
           for v in base opt; do
             fvar="flags_$v"; f=${!fvar}
             extra=""
             [ "$v" = opt ] && extra="-DCMAKE_EXE_LINKER_FLAGS=-flto"
-            cmake -S . -B "build-$v" -G Ninja -DCMAKE_BUILD_TYPE= \
-              -DCMAKE_C_FLAGS="$f" -DCMAKE_CXX_FLAGS="$f" $extra \
+            cmake -S . -B "build-$v" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_C_FLAGS_RELEASE="$f" -DCMAKE_CXX_FLAGS_RELEASE="$f" $extra \
               -DPS3RECOMP_RSX_VULKAN=ON 2>&1 | tee "configure-$v.log"
             grep -q "Vulkan: *guest programs available" "configure-$v.log"
             cmake --build "build-$v" --target ps3recomp_host 2>&1 | tee "build-$v.log" || true
@@ -194,6 +194,8 @@ jobs:
           B=$(grep '\[RSX FPS\]' fps-base.log | grep -o 'guest=[0-9.]*' | head -1 | cut -d= -f2)
           O=$(grep '\[RSX FPS\]' fps-opt.log | grep -o 'guest=[0-9.]*' | head -1 | cut -d= -f2)
           echo "BASE(-O2) guest fps = ${B:-НІЧОГО}; OPT(-O3+LTO) guest fps = ${O:-НІЧОГО}"
+          # Анотація = надійний канал діагу (логи/summary з песочниці недоступні):
+          echo "::notice title=FPS A/B::base(-O2)=${B:-none} opt(-O3+LTO)=${O:-none}"
           { echo "## Трек B: A/B прапорців (draw-сцена, lavapipe, frames=90)"; echo "";
             echo "| варіант | guest FPS |"; echo "|---|---|";
             echo "| -O2 (як NDK зараз) | ${B:-н/д} |";
