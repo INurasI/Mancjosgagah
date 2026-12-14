@@ -457,7 +457,7 @@ jobs:
           print(f"::warning::writers_c up={len(up)} down={len(down)} sel={len(sel)} ctop={len(ctop)} state_pairs_in_sel={sp}")
           PY
 
-      - name: Публикация diag/orig_ppc.txt в репозиторий (канал обхода мёртвого blob-хоста)
+      - name: Публикация diag/orig_ppc.txt в репозиторий (канал обхода мёртвого blob-хоста (v2))
         if: always()
         run: |
           # Песочница агента не может качать артефакты (productionresults*.blob
