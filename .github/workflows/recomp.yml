@@ -294,7 +294,7 @@ jobs:
             --disasm-tool deps/ps3recomp/tools \
             --functions-json "$(find "$RUN_DIR/recompiled" -name 'EBOOT.functions.json' 2>/dev/null | head -1)" \
             --max-disasm-lines 160 \
-            --orig-disasm 0x0062A8E0,0x0062A8A0,0x0062A8D0,0x00507998,0x00507AA0,0x00507B30,0x00507B50,0x00507B68,0x00507B80,0x005133A0,0x00513908,0x00517850,0x00516440,0x0053FA10,0x00413AD8 \
+            --orig-disasm 0x0062A8E0,0x0062A8A0,0x0062A8D0,0x00507AA0,0x004FF310,0x00507998,0x00507B30,0x00507B50,0x00507B68,0x00507B80,0x005133A0,0x00513908,0x00517850,0x00516440,0x0053FA10,0x00413AD8 \
             --orig-disasm-out writers_c/orig_ppc.txt \
             --out "$GITHUB_WORKSPACE/audio-func-audit.json" \
             >"$AUDLOG" 2>&1; then
@@ -407,7 +407,7 @@ jobs:
                   if not frontier: break
               return seen
           # вверх от писателей: цепочка FMOD-вывода
-          ANCHORS = {'func_0062A8E0', 'func_0062A8A0', 'func_0062A8D0', 'func_00507998', 'func_00507AA0', 'func_00507B30', 'func_00507B50', 'func_00507B68', 'func_00507B80', 'func_005133A0', 'func_00513908', 'func_00517850', 'func_00516440', 'func_0053FA10', 'func_00413AD8',
+          ANCHORS = {'func_0062A8E0', 'func_0062A8A0', 'func_0062A8D0', 'func_00507AA0', 'func_004FF310', 'func_00507998', 'func_00507B30', 'func_00507B50', 'func_00507B68', 'func_00507B80', 'func_005133A0', 'func_00513908', 'func_00517850', 'func_00516440', 'func_0053FA10', 'func_00413AD8',
                      'func_00427150', 'func_00412940', 'func_004DBFE8'}
           up = bfs(writers | ANCHORS, rev, 6)
           # прямые callers якорей - обязательно в выборку (даже без fp)
@@ -499,11 +499,17 @@ jobs:
           # --- 0) functions.json: границы + opd 62A8E0 ---
           fj = None
           d0 = os.path.dirname(elf_path)
-          for pat in [os.path.join(d0, 'EBOOT.functions.json'), os.path.join(d0, '..', 'EBOOT.functions.json'),
-                      os.path.join(d0, 'loader', 'EBOOT.functions.json')]:
-              if os.path.exists(pat): fj = pat; break
+          cands = [os.path.join(d0, 'EBOOT.functions.json'), os.path.join(d0, '..', 'EBOOT.functions.json'),
+                   os.path.join(d0, '..', 'loader', 'EBOOT.functions.json'),
+                   os.path.join(d0, '..', '..', '..', 'recompiled')]
+          g = []
+          for c in cands[:-1]:
+              if os.path.exists(c): fj = c; break
+          if fj is None and os.path.isdir(cands[-1]):
+              g = glob.glob(os.path.join(cands[-1], '**', 'EBOOT.functions.json'), recursive=True)
+              fj = g[0] if g else None
           if fj is None:
-              g = glob.glob(os.path.join(d0, '**', '*functions.json'), recursive=True)
+              g = glob.glob(os.path.join(d0, '..', '..', '**', '*functions.json'), recursive=True)
               fj = g[0] if g else None
           bounds = []; target_opd = None
           if fj:
@@ -538,7 +544,9 @@ jobs:
           out.append(f"OPD-адрес 62A8E0: {hex(opd_addr) if opd_addr else 'НЕ НАЙДЕН'}")
           # --- 2) слова == 0x62A8E0 и == opd по всем PROGBITS (кроме .text) ---
           pats = [0x0062A8E0] + ([opd_addr] if opd_addr else [])
-          text = next((s for s in secs if s['name'] == '.text'), None)
+          text = next((s for s in secs if s['type'] == 1 and s['size'] and s['addr'] <= 0x62A8E0 < s['addr'] + s['size']), None)
+          if text is None:
+              text = max((s for s in secs if s['type'] == 1 and s['size']), key=lambda s: s['size'], default=None)
           for s in secs:
               if s['type'] != 1 or not s['size'] or (text and s['addr'] == text['addr']):
                   continue
