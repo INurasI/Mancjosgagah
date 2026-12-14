@@ -475,8 +475,10 @@ jobs:
           fi
           if [ -z "$ELF" ]; then echo "::warning::ELF не найден — охота пропущена"; exit 0; fi
           mkdir -p writers_c
-          python3 - "$ELF" writers_c/caller_hunt.txt <<'PY'
-          import struct, sys, os, json, glob
+          FJSON=$(find "$RUN_DIR/recompiled" -name 'EBOOT.functions.json' 2>/dev/null | head -1 || true)
+          echo "functions.json: ${FJSON:-НЕТ}"
+          python3 - "$ELF" writers_c/caller_hunt.txt "$FJSON" 2>writers_c/hunt_err.txt <<'PY' || true
+          import struct, sys, os, json
           elf_path, out_path = sys.argv[1], sys.argv[2]
           buf = open(elf_path, 'rb').read()
           out = []
@@ -497,20 +499,7 @@ jobs:
           out.append(f"ELF: {elf_path} ({len(buf)} B); PROGBITS: " + ", ".join(f"{s['name']}@{s['addr']:x}+{s['size']:x}" for s in secs if s['type'] == 1 and s['size'])[:800])
           def word_at(off): return struct.unpack_from('>I', buf, off)[0]
           # --- 0) functions.json: границы + opd 62A8E0 ---
-          fj = None
-          d0 = os.path.dirname(elf_path)
-          cands = [os.path.join(d0, 'EBOOT.functions.json'), os.path.join(d0, '..', 'EBOOT.functions.json'),
-                   os.path.join(d0, '..', 'loader', 'EBOOT.functions.json'),
-                   os.path.join(d0, '..', '..', '..', 'recompiled')]
-          g = []
-          for c in cands[:-1]:
-              if os.path.exists(c): fj = c; break
-          if fj is None and os.path.isdir(cands[-1]):
-              g = glob.glob(os.path.join(cands[-1], '**', 'EBOOT.functions.json'), recursive=True)
-              fj = g[0] if g else None
-          if fj is None:
-              g = glob.glob(os.path.join(d0, '..', '..', '**', '*functions.json'), recursive=True)
-              fj = g[0] if g else None
+          fj = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else None
           bounds = []; target_opd = None
           if fj:
               try:
@@ -637,6 +626,7 @@ jobs:
           cp audio-func-audit.json "diag/audio-func-audit-${GITHUB_RUN_ID}.json" 2>/dev/null || true
           cp writers_c/fmod_tree.txt "diag/fmod_tree-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           cp writers_c/caller_hunt.txt "diag/caller_hunt-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
+          cp writers_c/hunt_err.txt "diag/hunt_err-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           git config user.name "ia3-ci-bot"
           git config user.email "ia3-ci-bot@users.noreply.github.com"
           git add diag/
