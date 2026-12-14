@@ -407,7 +407,13 @@ jobs:
                   if not frontier: break
               return seen
           # вверх от писателей: цепочка FMOD-вывода
-          up = bfs(writers, rev, 6)
+          ANCHORS = {'func_0062A8E0', 'func_00413AD8', 'func_00480D28',
+                     'func_00427150', 'func_00412940', 'func_004DBFE8'}
+          up = bfs(writers | ANCHORS, rev, 6)
+          # прямые callers якорей - обязательно в выборку (даже без fp)
+          anchor_callers = set()
+          for a in ANCHORS:
+              anchor_callers |= rev.get(a, set())
           # вниз от предков+писателей: сиблинги = DSP-дерево (микшер/ресемплер)
           down = bfs(up | writers, edges, 8)
           def fp_total(name):
@@ -424,7 +430,7 @@ jobs:
                   if m.group(1).strip() in seen_rd:
                       pairs += 1
               return pairs
-          sel = [n for n in (up | down) if n in bodies and n not in writers]
+          sel = [n for n in (up | down | anchor_callers) if n in bodies and n not in writers]
           sel.sort(key=fp_total, reverse=True)
           sel = sel[:200]
           # топ census по fp_total (тяжеловесы VMX вне дерева тоже включаем)
