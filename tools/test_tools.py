@@ -1544,3 +1544,36 @@ def test_audio_func_audit_orig_disasm(tmp_path, capsys):
     assert "00100000" in text
     assert "00100014" in text            # bounds-driven end from functions.json
     assert "std" in text and "blr" in text    # full mnemonics with operands
+# ----- ia3-feedprobe (r22 трек A: рантайм-зонд фіда) -----
+
+def _feedprobe_fixture(tmp_path):
+    import ia3_feedprobe
+    mod = tmp_path / "modules" / "m1" / "ppu"
+    mod.mkdir(parents=True)
+    anchor = ('#include "ppu_recomp.h"\n'
+              'void func_0062A8E0(ppu_context* ctx) {\n'
+              '    ctx->lr = 0x0062BD78; func_005133A0(ctx); DRAIN_TRAMPOLINE(ctx);\n'
+              '}\n')
+    (mod / "r.cpp").write_text(anchor, encoding="utf-8")
+    return ia3_feedprobe
+
+
+def test_ia3_feedprobe_inserts_and_is_idempotent(tmp_path, monkeypatch):
+    ia3_feedprobe = _feedprobe_fixture(tmp_path)
+    argv = ["ia3_feedprobe.py", "--recompiled", str(tmp_path),
+            "--report", str(tmp_path / "fp.json")]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert ia3_feedprobe.main() == 0
+    text = (tmp_path / "modules" / "m1" / "ppu" / "r.cpp").read_text(encoding="utf-8")
+    assert "#include <stdio.h>" in text
+    assert "[ia3-feed] nf=%u" in text
+    assert text.index("ia3-feedprobe v1") < text.index("ctx->lr = 0x0062BD78")
+    monkeypatch.setattr(sys, "argv", argv)
+    assert ia3_feedprobe.main() == 0
+
+
+def test_ia3_feedprobe_missing_anchor_is_failure(tmp_path, monkeypatch):
+    ia3_feedprobe = _feedprobe_fixture(tmp_path)
+    (tmp_path / "modules" / "m1" / "ppu" / "r.cpp").write_text("int x;\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["ia3_feedprobe.py", "--recompiled", str(tmp_path)])
+    assert ia3_feedprobe.main() == 1
