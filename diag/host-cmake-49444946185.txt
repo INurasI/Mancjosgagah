@@ -1,0 +1,40 @@
+-- The C compiler identification is GNU 15.2.0
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- ps3recomp SDK:   /home/runner/work/_temp/ice-age3-recomp-49444946185/ps3recomp-runtime
+-- Lifted output:   /home/runner/work/_temp/ice-age3-recomp-49444946185/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu
+-- Lifted sources:  17 file(s)
+--   SDL3:         3.4.22 (input + audio backends enabled)
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found ZLIB: /usr/lib/x86_64-linux-gnu/libz.so (found version "1.3.1")
+--   Vulkan:       RSX backend enabled (rsx_vulkan_backend.c, headers in /usr/include)
+--   Shaders:      glslang/spirv-cross not found; Metal backend stays fixed-function
+--   Vulkan:       guest programs available (glslang 16.2.0); opt in with PS3RECOMP_VK_GUEST_PROGRAMS=1
+--   Vulkan:       draw engine (rsx_vulkan_engine.c) in an SDL3 window
+-- Performing Test PS3RECOMP_HAS_MSSE41
+-- Performing Test PS3RECOMP_HAS_MSSE41 - Success
+--   Boot smoke:   ps3recomp_boot_smoke + smoke/smoke.elf
+--   Smoke lift:   smoke/lift (a RECOMP_DIR for templates/project)
+--   SPIR-V cache: translator 857d2779715407f75ac8143
+-- 
+-- ps3recomp runtime v0.20.0
+--   C compiler:   GNU 15.2.0
+--   C++ compiler: GNU 15.2.0
+--   Build type:   Release
+-- 
+-- HLE NID table:   /home/runner/work/_temp/ice-age3-recomp-49444946185/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_hle_nids.cpp
+-- Lifted SPU:      none found in /home/runner/work/_temp/ice-age3-recomp-49444946185/ps3recomp-runtime/templates/project/spu
+-- Configuring done (0.8s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/runner/work/_temp/ice-age3-recomp-49444946185/hostbuild
