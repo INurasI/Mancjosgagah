@@ -515,7 +515,9 @@ jobs:
           fi
           cmake --build "$RUN_DIR/hostbuild" --target main -j 2 > "$RUN_DIR/host-build.log" 2>&1
           if [ ! -x "$RUN_DIR/hostbuild/main" ]; then
-            echo "::warning::main не собран"; tail -30 "$RUN_DIR/host-build.log"; exit 0
+            echo "::warning title=host build::$(tail -12 "$RUN_DIR/host-build.log" | tr '\n' '|' | cut -c1-900)"
+            echo "::notice title=host cmake tail::$(tail -6 "$RUN_DIR/host-cmake.log" | tr '\n' '|' | cut -c1-900)"
+            exit 0
           fi
           echo "host build OK"
           # 6) запуск (7 минут игрового времени; timeout = усечение по времени)
@@ -739,6 +741,8 @@ jobs:
           cp writers_c/fmod_tree.txt "diag/fmod_tree-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           cp writers_c/caller_hunt.txt "diag/caller_hunt-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           cp "$RUN_DIR/host-run.log" "diag/host-run-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
+          cp "$RUN_DIR/host-build.log" "diag/host-build-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
+          cp "$RUN_DIR/host-cmake.log" "diag/host-cmake-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           cp writers_c/feedprobe_report.json "diag/feedprobe_report-${GITHUB_RUN_ID}.json" 2>/dev/null || true
           cp writers_c/hunt_err.txt "diag/hunt_err-${GITHUB_RUN_ID}.txt" 2>/dev/null || true
           git config user.name "ia3-ci-bot"
