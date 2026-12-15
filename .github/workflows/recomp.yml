@@ -913,7 +913,7 @@ jobs:
       - name: Зависимости и SDL3
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ninja-build pkg-config clang \
+          sudo apt-get install -y -qq ninja-build pkg-config clang p7zip-full libarchive-tools \
             glslang-dev glslang-tools spirv-tools \
             libvulkan-dev mesa-vulkan-drivers \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
