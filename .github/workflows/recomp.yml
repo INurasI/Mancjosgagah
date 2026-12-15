@@ -473,6 +473,7 @@ jobs:
           # Не гейт: всё в || true — падение ранa не валидит workflow.
           set +e
           RUNTIME_SDK="$RUN_DIR/ps3recomp-runtime"
+          echo "[host-run] t0 $(date +%T) зонд фида"
           # 1) зонд фида в lift (env-гейт IA3_FEEDPROBE)
           python3 tools/ia3_feedprobe.py --recompiled "$RUN_DIR/recompiled" \
             --report writers_c/feedprobe_report.json || true
@@ -482,6 +483,7 @@ jobs:
             && git -C "$RUNTIME_SDK" checkout -q 7c346c0a92ba33eaed138d50af35bc02c787aa61 \
             || echo "::warning::пин форка не применился (оставлен HEAD)"
           python3 tools/hle_overlays.py "$RUNTIME_SDK" --target android-runtime || true
+          echo "[host-run] t1 $(date +%T) deps+SDL3"
           # 3) зависимости и SDL3 (как linux-runtime)
           sudo apt-get update -qq
           sudo apt-get install -y -qq ninja-build pkg-config \
@@ -501,10 +503,11 @@ jobs:
           PPU_DIR="${EELF%/source/EBOOT.elf}/ppu"
           cp -f "$RUN_DIR/recompiled/ppu_hle_nids.cpp" "$PPU_DIR/ppu_hle_nids.cpp" 2>/dev/null || true
           # 5) сборка порт-шаблона (host gcc)
+          echo "[host-run] t2 $(date +%T) cmake+build"
           cmake -S "$RUNTIME_SDK/templates/project" -B "$RUN_DIR/hostbuild" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_FLAGS="-O2 -DNDEBUG -D_GNU_SOURCE -ffp-contract=off" \
-            -DCMAKE_CXX_FLAGS="-O2 -DNDEBUG -D_GNU_SOURCE -ffp-contract=off" \
+            -DCMAKE_C_FLAGS="-O1 -DNDEBUG -D_GNU_SOURCE -ffp-contract=off" \
+            -DCMAKE_CXX_FLAGS="-O1 -DNDEBUG -D_GNU_SOURCE -ffp-contract=off" \
             -DCMAKE_PREFIX_PATH="$HOME/sdl3" -DCMAKE_FIND_ROOT_PATH="$HOME/sdl3" \
             -DPS3RECOMP_DIR="$RUNTIME_SDK" -DRECOMP_DIR="$PPU_DIR" \
             -DPS3RECOMP_RSX_VULKAN=ON -DPS3RECOMP_BUILD_TESTS=OFF \
@@ -513,13 +516,14 @@ jobs:
           if [ ! -f "$RUN_DIR/hostbuild/build.ninja" ]; then
             echo "::warning::host cmake не настроился"; tail -20 "$RUN_DIR/host-cmake.log"; exit 0
           fi
-          cmake --build "$RUN_DIR/hostbuild" --target MyGameRecomp -j 2 > "$RUN_DIR/host-build.log" 2>&1
+          cmake --build "$RUN_DIR/hostbuild" --target MyGameRecomp -j 4 > "$RUN_DIR/host-build.log" 2>&1
           if [ ! -x "$RUN_DIR/hostbuild/MyGameRecomp" ]; then
             echo "::warning title=host build::$(tail -12 "$RUN_DIR/host-build.log" | tr '\n' '|' | cut -c1-900)"
             echo "::notice title=host cmake tail::$(tail -6 "$RUN_DIR/host-cmake.log" | tr '\n' '|' | cut -c1-900)"
             exit 0
           fi
-          echo "host build OK"
+          echo "host build OK $(date +%T)"
+          echo "::notice title=host phases::build_done $(date +%T)"
           # 6) запуск (7 минут игрового времени; timeout = усечение по времени)
           export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
           export SDL_VIDEODRIVER=offscreen
