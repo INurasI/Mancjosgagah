@@ -506,8 +506,8 @@ jobs:
           echo "[host-run] t2 $(date +%T) cmake+build"
           cmake -S "$RUNTIME_SDK/templates/project" -B "$RUN_DIR/hostbuild" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_FLAGS="-O1 -DNDEBUG -D_GNU_SOURCE -ffp-contract=off" \
-            -DCMAKE_CXX_FLAGS="-O1 -DNDEBUG -D_GNU_SOURCE -ffp-contract=off" \
+            -DCMAKE_C_FLAGS="-O0 -DNDEBUG -D_GNU_SOURCE -ffp-contract=off" \
+            -DCMAKE_CXX_FLAGS="-O0 -DNDEBUG -D_GNU_SOURCE -ffp-contract=off" \
             -DCMAKE_PREFIX_PATH="$HOME/sdl3" -DCMAKE_FIND_ROOT_PATH="$HOME/sdl3" \
             -DPS3RECOMP_DIR="$RUNTIME_SDK" -DRECOMP_DIR="$PPU_DIR" \
             -DPS3RECOMP_RSX_VULKAN=ON -DPS3RECOMP_BUILD_TESTS=OFF \
