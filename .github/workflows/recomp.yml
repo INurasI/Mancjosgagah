@@ -891,7 +891,7 @@ jobs:
           EELF=$(find "$RUNNER_TEMP/hr/recompiled" -path '*/modules/*/source/EBOOT.elf' -type f | head -1)
           [ -n "$EELF" ] || { echo "::error::EBOOT.elf не найден в артефакте"; exit 1; }
           PPU_DIR="${EELF%/source/EBOOT.elf}/ppu"
-          [ -f "$RUNNER_TEMP/hr/recompiled/ppu_hle_nids.cpp" ] && cp -f "$RUNNER_TEMP/hr/recompiled/ppu_hle_nids.cpp" "$PPU_DIR/"
+          if [ -f "$RUNNER_TEMP/hr/recompiled/ppu_hle_nids.cpp" ]; then cp -f "$RUNNER_TEMP/hr/recompiled/ppu_hle_nids.cpp" "$PPU_DIR/"; fi
           echo "EELF=$EELF" >> "$GITHUB_ENV"
           echo "PPU_DIR=$PPU_DIR" >> "$GITHUB_ENV"
 

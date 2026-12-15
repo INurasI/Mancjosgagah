@@ -30,7 +30,7 @@ PROBE_TMPL = (
     "{ind}{{ static int _ia3_on = -1; if (_ia3_on < 0) {{ _ia3_on = getenv(\"IA3_FEEDPROBE\") ? 1 : 0; }} "
     "if (_ia3_on) {{ uint32_t _ia3_nfv = ((uint32_t)ctx->gpr[5] >> 5) * 56u; "
     "fprintf(stderr, \"[ia3-feed] nf=%u\\n\", _ia3_nfv); }} }} "
-    "/* ia3-feedprobe v1: runtime feed-depth probe, env-gated */"
+    "/* ia3-feedprobe v2: runtime feed-depth probe, env-gated */"
 )
 
 
