@@ -236,6 +236,29 @@
   workflow_dispatch 403 (интеграция без actions:write) → перезапуск = пуш по watched-пути;
   MEGA-загрузка ретраится ×3 (mega.py 1.0.8 UnboundLocalError при обрыве потока = транзиент).
 
+### B-022 r22-ф16 (2026-12-14/15): ПЛАТФОРМА РАН-ГРИ НА CI — збірка не влізає в 180 хв; сплит-job підготовлено
+- **Мета:** рантайм-відповідь про фід (np=4–5 = голод CPU чи дизайн?) + справжня метрика lifted-C
+  (PS3RECOMP_VK_FPS guest). Інструмент: tools/ia3_feedprobe.py (env-гейт IA3_FEEDPROBE, вставка
+  перед bl 5133A0, друк nf=(len>>5)*56 у stderr; +2 тести, 79+2 локально).
+- **3 CI-спроби збірки порт-шаблону форку (templates/project ≈ той самий граф, що android/native):
+  ВСІ УБИТІ job-таймаутом 180 хв у ФАЗІ ЗБІРКИ (host-build):** gcc -O2/-j2 (49446275794, cancelled
+  ~03:05), gcc -O1/-j4 (49464968955, cancelled ~08:23), clang -O0/-j4 (49486929667, cancelled ~11:37).
+  До збірки все встигало (MEGA 5хв, lift 28с, probe patched=1, fork+overlays, SDL3, cmake); target
+  виправлено (MyGameRecomp, ні main); збірка lifted-C ~26860 ф-цій НА 4-ЯДЕРНОМУ RUNNER = >3 год.
+- **РІШЕННЯ (ф16g, комміт 77beb7a): host-run = ОКРЕМИЙ job** (needs: recomp; timeout-minutes: 300;
+  запускається МАРКЕРОМ '[host-run]' у head commit → build job публікує lift-артефакт ia3-lift-<run_id>
+  (modules/*/ppu/** + source/EBOOT.elf + ppu_hle_nids.cpp)); у job: download-artifact → VFS (MEGA +
+  7z розпаковка isofull, decrypted EBOOT.elf → PS3_GAME/USRDIR/EBOOT.elf) → probe → fork+overlays →
+  SDL3 → cmake clang -O0 → build → run timeout 420 → пост-обробка (гістограма nf, [RSX FPS],
+  audio-rate/peaks, waitprof) → АНОТАЦІЇ (::notice HOST RUN/HOST FPS/phases) + diag/host-run-*.txt.
+  ФАЗОВІ анотації в кожній фазі — вузьке місце стане видно навіть при смерті job.
+- **АВТОРИЗАЦІЯ GITHUB ЗЛАМАЛАСЯ посеред ходу:** токен став READ-ONLY (api /user=401, POST=401,
+  git push=401; read 200) — пуш ф16g не пройшов; комміти 77beb7a (сплит) і BUGS-аддендум — ЛОКАЛЬНО,
+  чекають на перепідключення GitHub у Arena (правило: просити користувача).
+- **Наступний запуск:** після відновлення прав — `git push` ф16g + комміт з повідомленням, що містить
+  `[host-run]` (інакше platform не активується і minutes не горять). Якщо збірка не влізе і в 300 хв —
+  аналіз фазових анотацій (де саме затор) + розгляд ccache/розділення TU.
+
 ### B-022 r22-ф15 (2026-12-14): трек A глибше (ланцюг фіда) + трек B виміряний (прапорці НЕ вузьке місце)
 - **Трек A — ланцюг розкрито на 3 рівні (diag 7899ac8, hunt v18–v21):**
   `507AA0 → (bl 4FF310) → 4FF310 → (bl 55D0A0) → [55D0A0 = ТАБЛИЦЯ TOC-ТРАМПЛІНІВ (std r2,0x28(r1);
