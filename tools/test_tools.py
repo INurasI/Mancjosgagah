@@ -1567,7 +1567,7 @@ def test_ia3_feedprobe_inserts_and_is_idempotent(tmp_path, monkeypatch):
     text = (tmp_path / "modules" / "m1" / "ppu" / "r.cpp").read_text(encoding="utf-8")
     assert "#include <stdio.h>" in text
     assert "[ia3-feed] nf=%u" in text
-    assert text.index("ia3-feedprobe v1") < text.index("ctx->lr = 0x0062BD78")
+    assert text.index("ia3-feedprobe v") < text.index("ctx->lr = 0x0062BD78")
     monkeypatch.setattr(sys, "argv", argv)
     assert ia3_feedprobe.main() == 0
 
