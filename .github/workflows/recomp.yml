@@ -930,18 +930,30 @@ jobs:
         env:
           MEGA_LINK: ${{ secrets.MEGA_LINK }}
         run: |
-          set -e
-          python3 -m venv "$RUNNER_TEMP/mega-venv"
-          "$RUNNER_TEMP/mega-venv/bin/python" -m pip install -q --upgrade pip
-          "$RUNNER_TEMP/mega-venv/bin/python" -m pip install -q "mega.py==1.0.8" "tenacity==9.2.1"
+          DLLOG="$RUNNER_TEMP/hr/mega-dl.log"
+          if ! python3 -m venv "$RUNNER_TEMP/mega-venv" 2>"$DLLOG"; then
+            echo "::warning title=vfs venv::$(tail -5 "$DLLOG" | tr '\n' '|' | cut -c1-500)"; exit 1
+          fi
+          "$RUNNER_TEMP/mega-venv/bin/python" -m pip install -q --upgrade pip 2>&1 | tail -2 || true
+          # те саме розщеплення, що в build job: mega.py вимагає tenacity<6,
+          # override ставиться --no-deps (спільна установка = конфлікт резолвера)
+          if ! "$RUNNER_TEMP/mega-venv/bin/python" -m pip install -q "mega.py==1.0.8" 2>>"$DLLOG"; then
+            echo "::warning title=vfs pip1::$(tail -5 "$DLLOG" | tr '\n' '|' | cut -c1-500)"; exit 1
+          fi
+          "$RUNNER_TEMP/mega-venv/bin/python" -m pip install -q --no-deps "tenacity==9.2.1" 2>>"$DLLOG" || true
           FILENAME=$(python3 -c 'import json; print(json.load(open("config/game.json", encoding="utf-8"))["mega_file_name"])')
           mkdir -p "$RUNNER_TEMP/hr/game" "$RUNNER_TEMP/hr/tmp" "$RUNNER_TEMP/hr/isofull"
-          TMPDIR="$RUNNER_TEMP/hr/tmp" "$RUNNER_TEMP/mega-venv/bin/python" tools/mega_download.py \
-            --url "$MEGA_LINK" --out "$RUNNER_TEMP/hr/game" --filename "$FILENAME"
+          if ! TMPDIR="$RUNNER_TEMP/hr/tmp" "$RUNNER_TEMP/mega-venv/bin/python" tools/mega_download.py \
+              --url "$MEGA_LINK" --out "$RUNNER_TEMP/hr/game" --filename "$FILENAME" >>"$DLLOG" 2>&1; then
+            echo "::warning title=vfs download::$(tail -8 "$DLLOG" | tr '\n' '|' | cut -c1-600)"; exit 1
+          fi
+          echo "::notice title=phases::mega dl done $(date +%T)"
           ISO=$(find "$RUNNER_TEMP/hr/game" -name '*.iso' -o -name '*.ISO' | head -1)
+          [ -n "$ISO" ] || { echo "::warning title=vfs iso::файл не знайдено: $(ls "$RUNNER_TEMP/hr/game")"; exit 1; }
           7z x -y -o"$RUNNER_TEMP/hr/isofull" "$ISO" > /dev/null 2>&1 || bsdtar -C "$RUNNER_TEMP/hr/isofull" -xf "$ISO"
           EUSR="$RUNNER_TEMP/hr/isofull/PS3_GAME/USRDIR"
           mkdir -p "$EUSR"
+          [ -d "$EUSR" ] || { echo "::warning title=vfs unpack::PS3_GAME/USRDIR відсутня після розпаковки"; exit 1; }
           cp "$EELF" "$EUSR/EBOOT.elf"
           echo "::notice title=phases::vfs done $(date +%T)"
 
