@@ -513,8 +513,8 @@ jobs:
           if [ ! -f "$RUN_DIR/hostbuild/build.ninja" ]; then
             echo "::warning::host cmake не настроился"; tail -20 "$RUN_DIR/host-cmake.log"; exit 0
           fi
-          cmake --build "$RUN_DIR/hostbuild" --target main -j 2 > "$RUN_DIR/host-build.log" 2>&1
-          if [ ! -x "$RUN_DIR/hostbuild/main" ]; then
+          cmake --build "$RUN_DIR/hostbuild" --target MyGameRecomp -j 2 > "$RUN_DIR/host-build.log" 2>&1
+          if [ ! -x "$RUN_DIR/hostbuild/MyGameRecomp" ]; then
             echo "::warning title=host build::$(tail -12 "$RUN_DIR/host-build.log" | tr '\n' '|' | cut -c1-900)"
             echo "::notice title=host cmake tail::$(tail -6 "$RUN_DIR/host-cmake.log" | tr '\n' '|' | cut -c1-900)"
             exit 0
@@ -524,7 +524,7 @@ jobs:
           export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
           export SDL_VIDEODRIVER=offscreen
           export PPU_WAITPROF=1 PS3RECOMP_VK_FPS=1 IA3_FEEDPROBE=1
-          timeout 420 "$RUN_DIR/hostbuild/main" "$EELF" > "$RUN_DIR/host-run.log" 2>&1
+          timeout 420 "$RUN_DIR/hostbuild/MyGameRecomp" "$EELF" > "$RUN_DIR/host-run.log" 2>&1
           echo "host run rc=$? (124 = усечён по таймауту — норма)"
           # 7) пост-обработка: гистограмма фида + fps + peaks → аннотация
           python3 - "$RUN_DIR/host-run.log" <<'PY'
