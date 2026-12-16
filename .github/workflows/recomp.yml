@@ -479,7 +479,7 @@ jobs:
           name: ia3-lift-${{ github.run_id }}
           path: |
             ${{ env.LIFT_ROOT }}/modules/*/ppu/**
-            ${{ env.LIFT_ROOT }}/modules/*/source/EBOOT.elf
+            ${{ env.LIFT_ROOT }}/modules/*/source/**
             ${{ env.LIFT_ROOT }}/ppu_hle_nids.cpp
           retention-days: 3
       - name: Охота за caller 62A8E0 v10 (OPD-дескриптор, указатели, lis/ori, bl)
@@ -962,6 +962,14 @@ jobs:
       - name: Сборка порт-шаблона (clang -O0 -j4)
         run: |
           export CMAKE_PREFIX_PATH="$HOME/sdl3" PKG_CONFIG_PATH="$HOME/sdl3/lib/pkgconfig" LD_LIBRARY_PATH="$HOME/sdl3/lib"
+          # SPU-программы: лифт регистрирует кандидатов (манифест candidates=2,
+          # registered=2); без их образов гост виснет на первом SPU-диспетче
+          # ([spu_workload] ERROR: no lifted image, run 49753362308).
+          SPU_INPUTS=""
+          for elf in "$RUNNER_TEMP/hr"/recompiled/modules/*/source/*.elf; do
+            SPU_INPUTS="$SPU_INPUTS$elf;"
+          done
+          echo "::notice title=SPU inputs::${SPU_INPUTS:-NONE}"
           cmake -S "$RUNNER_TEMP/hr/ps3recomp-runtime/templates/project" -B "$RUNNER_TEMP/hr/hostbuild" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
@@ -971,6 +979,7 @@ jobs:
             -DPS3RECOMP_DIR="$RUNNER_TEMP/hr/ps3recomp-runtime" -DRECOMP_DIR="$PPU_DIR" \
             -DPS3RECOMP_RSX_VULKAN=ON -DPS3RECOMP_BUILD_TESTS=OFF \
             -DPS3RECOMP_MSL=OFF -DPS3RECOMP_FFMPEG_RUNTIME=OFF \
+            -DPORT_ENABLE_SPU=ON -DPORT_SPU_INPUTS="$SPU_INPUTS" \
             > "$RUNNER_TEMP/hr/host-cmake.log" 2>&1
           [ -f "$RUNNER_TEMP/hr/hostbuild/build.ninja" ] || { echo "::warning title=host cmake::$(tail -8 "$RUNNER_TEMP/hr/host-cmake.log" | tr '\n' '|' | cut -c1-900)"; exit 1; }
           echo "::notice title=phases::cmake done $(date +%T) — build start"
