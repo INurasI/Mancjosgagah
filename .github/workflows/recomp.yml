@@ -1023,7 +1023,11 @@ jobs:
           export SDL_AUDIODRIVER=dummy
           # -k 30 ОБЯЗАТЕЛЬНО: гость игнорирует SIGTERM (run 9a4c5c2 бежал 2ч47м
           # и «потерял» раннер); SIGKILL через 30с после TERM гарантирует финал.
-          export LP_NUM_THREADS=2
+          # ф17n: 4 (раннер 4-ядерный). При 2 гостевых тредах загрузка
+          # недетерминированно висла ДО первого CreateTask (run 49833701356:
+          # 0 SPU-диспетчей за 21 мин vs 64-73 в соседних ранах) — гонка
+          # starvation в SPURS-планировании. timeout -k 30 защищает раннер.
+          export LP_NUM_THREADS=4
           # PS3_VFS_ROOT обязателен: raw-sys_fs слой (sys_fs.c) берёт root ТОЛЬКО
           # из этой переменной (лениво, см. translate_path) — derive_vfs_root из
           # EBOOT-пути действует только на cellFs-слой (ppu_fs.cpp). Без неё
@@ -1052,8 +1056,8 @@ jobs:
           RL="$RUNNER_TEMP/hr/host-run.log"
           DRIVERLOG="$RUNNER_TEMP/hr/driver.log"; : > "$DRIVERLOG"
           sleep 90
-          BASE_O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null || echo 0)
-          BASE_S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null || echo 0)
+          BASE_O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null || true); BASE_O=${BASE_O:-0}
+          BASE_S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null || true); BASE_S=${BASE_S:-0}
           echo "::notice title=DRIVER::baseline opens=$BASE_O spu=$BASE_S" | tee -a "$DRIVERLOG"
           M=("0x4000" "0x0040 4" "0x4000" "0x0020 4" "0x4000" "0x2000" "0x4000" "0x0010 4" "0x4000" "0x0008" "0x2000" "0x4000")
           DETECTED=0
@@ -1061,9 +1065,9 @@ jobs:
             kill -0 "$GPID" 2>/dev/null || break
             printf '%s\n' "${M[$((i % ${#M[@]}))]}" > "$PADF"
             sleep 25
-            O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null || echo 0)
-            S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null || echo 0)
-            P=$(grep -ac "PAD_FILE press" "$RL" 2>/dev/null || echo 0)
+            O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null || true); O=${O:-0}
+            S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null || true); S=${S:-0}
+            P=$(grep -ac "PAD_FILE press" "$RL" 2>/dev/null || true); P=${P:-0}
             echo "attempt $i press=${M[$((i % ${#M[@]}))]} opens=$O spu=$S padfile=$P" | tee -a "$DRIVERLOG"
             if [ "$O" -gt $((BASE_O + 2)) ]; then
               echo "::notice title=DRIVER::FILE ACTIVITY at attempt $i (opens=$O base=$BASE_O) — прекратили ввод, ждём ia3-фид" | tee -a "$DRIVERLOG"
