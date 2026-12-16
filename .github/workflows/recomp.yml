@@ -1035,10 +1035,39 @@ jobs:
           VFS_ELF="$RUNNER_TEMP/hr/isofull/PS3_GAME/USRDIR/EBOOT.elf"
           [ -f "$VFS_ELF" ] || cp "$EELF" "$VFS_ELF"
           echo "::notice title=phases::RUN START $(date +%T) vfs=$VFS_ELF"
-          # ф17j: 900 c (15 мин) — PAD_AUTOPRESS слепо ведёт меню (с ~41 с игра
-          # в главном меню, музыка идёт; ia3-фид ещё не исполнялся). Кросс
-          # пульсирует каждые ~4 с, слепой навигации нужно время до геймплея.
-          timeout -k 30 900 "$RUNNER_TEMP/hr/hostbuild/MyGameRecomp" "$VFS_ELF" > "$RUNNER_TEMP/hr/host-run.log" 2>&1 || echo "host run rc=$? (124 = усечение по таймауту — норма)"
+          # ф17k: закрытый драйвер меню. PAD_AUTOPRESS довёл игру до главного
+          # меню (музыка с ~41 с), но слепые CROSS-пульсы дальше не ведут.
+          # PAD_FILE = закрытый контур: драйвер пишет кнопку в файл, смотрит
+          # живой лог (новые [fs] open = пошла загрузка песни) и выбирает
+          # следующий ход. Дошли до геймплея -> прекращаем жать и ждём ia3-фид.
+          PADF="$RUNNER_TEMP/hr/pad.txt"; : > "$PADF"
+          export PAD_FILE="$PADF"
+          timeout -k 30 1200 "$RUNNER_TEMP/hr/hostbuild/MyGameRecomp" "$VFS_ELF" > "$RUNNER_TEMP/hr/host-run.log" 2>&1 &
+          GPID=$!
+          RL="$RUNNER_TEMP/hr/host-run.log"
+          DRIVERLOG="$RUNNER_TEMP/hr/driver.log"; : > "$DRIVERLOG"
+          sleep 90
+          BASE_O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null); BASE_O=${BASE_O:-0}
+          BASE_S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null); BASE_S=${BASE_S:-0}
+          echo "::notice title=DRIVER::baseline opens=$BASE_O spu=$BASE_S" | tee -a "$DRIVERLOG"
+          M=("0x4000" "0x0040 4" "0x4000" "0x0020 4" "0x4000" "0x2000" "0x4000" "0x0010 4" "0x4000" "0x0008" "0x2000" "0x4000")
+          DETECTED=0
+          for i in $(seq 0 35); do
+            kill -0 "$GPID" 2>/dev/null || break
+            printf '%s\n' "${M[$((i % ${#M[@]}))]}" > "$PADF"
+            sleep 25
+            O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null); O=${O:-0}
+            S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null); S=${S:-0}
+            P=$(grep -ac "PAD_FILE press" "$RL" 2>/dev/null); P=${P:-0}
+            echo "attempt $i press=${M[$((i % ${#M[@]}))]} opens=$O spu=$S padfile=$P" | tee -a "$DRIVERLOG"
+            if [ "$O" -gt $((BASE_O + 2)) ]; then
+              echo "::notice title=DRIVER::FILE ACTIVITY at attempt $i (opens=$O base=$BASE_O) — прекратили ввод, ждём ia3-фид" | tee -a "$DRIVERLOG"
+              DETECTED=1; : > "$PADF"; break
+            fi
+          done
+          wait "$GPID"; RC=$?
+          echo "host run rc=$RC (124 = усечение по таймауту — норма); detected=$DETECTED"
+          cp "$DRIVERLOG" "diag/driver-${{ github.run_id }}.txt" || true
           pkill -9 -f MyGameRecomp 2>/dev/null || true
           mkdir -p diag
           # Лог режем: ALSA/повторы раздували его до неприличия (push падал).
