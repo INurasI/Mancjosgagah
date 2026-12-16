@@ -15,6 +15,7 @@ on:
       - "tools/hle_nid_symbols.json"
       - "tools/hle_runtime_inventory.py"
       - "tools/hle_overlays.py"
+      - "tools/ia3_feedprobe.py"
       - "tools/fixtures/test_cell_pamf_type_index.c"
       - "tools/recomp_stats.py"
       - "tools/fs_digest_compare.py"
