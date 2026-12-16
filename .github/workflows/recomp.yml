@@ -1032,9 +1032,8 @@ jobs:
           git add diag/
           if ! git diff --cached --quiet; then
             git commit -q -m "[skip ci] diag: host-run ${{ github.run_id }}"
-            for a in 1 2 3; do
-              git pull --rebase -q origin "$GITHUB_REF_NAME" 2>/dev/null || true
-              git push -q origin "HEAD:$GITHUB_REF_NAME" 2>/dev/null && break
-              sleep 5
-            done
+            # Отдельная ветка = ноль гонок с diag-коммитами recomp job (force-push).
+            git push -q origin "+HEAD:refs/heads/host-diag" \
+              && echo "::notice title=diag push::pushed to refs/heads/host-diag" \
+              || echo "::warning title=diag push::host-diag push failed"
           fi
