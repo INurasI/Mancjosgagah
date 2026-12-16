@@ -1042,13 +1042,17 @@ jobs:
           # следующий ход. Дошли до геймплея -> прекращаем жать и ждём ia3-фид.
           PADF="$RUNNER_TEMP/hr/pad.txt"; : > "$PADF"
           export PAD_FILE="$PADF"
+          # Драйвер живёт под set +e: смерть гостя (любой rc) не должна убивать
+          # шаг до diag-пуша (run 49804485947: wait вернул rc гостя под bash -e
+          # и скрипт умер до пост-обработки).
+          set +e
           timeout -k 30 1200 "$RUNNER_TEMP/hr/hostbuild/MyGameRecomp" "$VFS_ELF" > "$RUNNER_TEMP/hr/host-run.log" 2>&1 &
           GPID=$!
           RL="$RUNNER_TEMP/hr/host-run.log"
           DRIVERLOG="$RUNNER_TEMP/hr/driver.log"; : > "$DRIVERLOG"
           sleep 90
-          BASE_O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null); BASE_O=${BASE_O:-0}
-          BASE_S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null); BASE_S=${BASE_S:-0}
+          BASE_O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null || echo 0)
+          BASE_S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null || echo 0)
           echo "::notice title=DRIVER::baseline opens=$BASE_O spu=$BASE_S" | tee -a "$DRIVERLOG"
           M=("0x4000" "0x0040 4" "0x4000" "0x0020 4" "0x4000" "0x2000" "0x4000" "0x0010 4" "0x4000" "0x0008" "0x2000" "0x4000")
           DETECTED=0
@@ -1056,9 +1060,9 @@ jobs:
             kill -0 "$GPID" 2>/dev/null || break
             printf '%s\n' "${M[$((i % ${#M[@]}))]}" > "$PADF"
             sleep 25
-            O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null); O=${O:-0}
-            S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null); S=${S:-0}
-            P=$(grep -ac "PAD_FILE press" "$RL" 2>/dev/null); P=${P:-0}
+            O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null || echo 0)
+            S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null || echo 0)
+            P=$(grep -ac "PAD_FILE press" "$RL" 2>/dev/null || echo 0)
             echo "attempt $i press=${M[$((i % ${#M[@]}))]} opens=$O spu=$S padfile=$P" | tee -a "$DRIVERLOG"
             if [ "$O" -gt $((BASE_O + 2)) ]; then
               echo "::notice title=DRIVER::FILE ACTIVITY at attempt $i (opens=$O base=$BASE_O) — прекратили ввод, ждём ia3-фид" | tee -a "$DRIVERLOG"
@@ -1067,6 +1071,10 @@ jobs:
           done
           wait "$GPID"; RC=$?
           echo "host run rc=$RC (124 = усечение по таймауту — норма); detected=$DETECTED"
+          if [ "$RC" != "0" ] && [ "$RC" != "124" ]; then
+            echo "::warning title=DRIVER::гость вышел рано rc=$RC — хвост лога:" | tee -a "$DRIVERLOG"
+            tail -c 3000 "$RL" | tee -a "$DRIVERLOG" | tail -8
+          fi
           cp "$DRIVERLOG" "diag/driver-${{ github.run_id }}.txt" || true
           pkill -9 -f MyGameRecomp 2>/dev/null || true
           mkdir -p diag
