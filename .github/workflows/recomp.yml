@@ -1012,6 +1012,10 @@ jobs:
           # без них [audio-rate]/[audio-peak] линий нет даже при работающем
           # микшере (run 2d79f34: audio-rate:0 при PortStart=READY).
           export AUDIO_RATE=1 AUDIO_PEAK=1
+          # ф17o: дамп кадра (vk_dump_ppm, rsx_vulkan_backend.c) — РЕАЛЬНЫЙ
+          # экран игры. PPM перезаписывается каждый 30-й present; драйвер
+          # копирует снимок после каждой попытки ввода -> история экранов.
+          export PS3RECOMP_VK_DUMP="$RUNNER_TEMP/hr/frame.ppm" PS3RECOMP_VK_DUMP_EVERY=30
           # PAD_AUTOPRESS (libs/input/cellPad.c): пульсирует CROSS и START на
           # порту 0 — игра стоит на экране типа "press start" (cellPad GetData
           # poll идёт, геймпада в контейнере нет, за 7 мин ни одного открытия
@@ -1055,6 +1059,7 @@ jobs:
           GPID=$!
           RL="$RUNNER_TEMP/hr/host-run.log"
           DRIVERLOG="$RUNNER_TEMP/hr/driver.log"; : > "$DRIVERLOG"
+          mkdir -p "$RUNNER_TEMP/hr/frames"
           sleep 90
           BASE_O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null || true); BASE_O=${BASE_O:-0}
           BASE_S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null || true); BASE_S=${BASE_S:-0}
@@ -1069,6 +1074,7 @@ jobs:
             S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null || true); S=${S:-0}
             P=$(grep -ac "PAD_FILE press" "$RL" 2>/dev/null || true); P=${P:-0}
             echo "attempt $i press=${M[$((i % ${#M[@]}))]} opens=$O spu=$S padfile=$P" | tee -a "$DRIVERLOG"
+            cp "$RUNNER_TEMP/hr/frame.ppm" "$RUNNER_TEMP/hr/frames/frame-$(printf '%03d' "$i").ppm" 2>/dev/null || true
             if [ "$O" -gt $((BASE_O + 2)) ]; then
               echo "::notice title=DRIVER::FILE ACTIVITY at attempt $i (opens=$O base=$BASE_O) — прекратили ввод, ждём ia3-фид" | tee -a "$DRIVERLOG"
               DETECTED=1; : > "$PADF"; break
@@ -1081,6 +1087,9 @@ jobs:
             tail -c 3000 "$RL" | tee -a "$DRIVERLOG" | tail -8
           fi
           cp "$DRIVERLOG" "diag/driver-${{ github.run_id }}.txt" || true
+          # Экраны игры: PPM -> PNG (чистый python; усечённые файлы пропускаются)
+          python3 tools/ppm_to_png.py "$RUNNER_TEMP"/hr/frames/*.ppm --outdir diag/ 2>&1 | tail -5 || true
+          ls diag/*.png 2>/dev/null | head -3 || true
           pkill -9 -f MyGameRecomp 2>/dev/null || true
           mkdir -p diag
           # Лог режем: ALSA/повторы раздували его до неприличия (push падал).
