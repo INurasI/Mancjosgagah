@@ -1083,6 +1083,7 @@ jobs:
           echo "host-run.log bytes: $(wc -c < "$RL")"
           { echo "=== HEAD ($(date +%T)) ==="; head -c 20000 "$RL"; echo; echo "=== TAIL ==="; tail -c 120000 "$RL"; } > "diag/host-run-${{ github.run_id }}.txt"
           grep -a "ia3-feed" "$RL" | tail -20000 > "diag/feed-lines-${{ github.run_id }}.txt" || true
+          grep -a "fs\] open" "$RL" > "diag/fs-opens-${{ github.run_id }}.txt" || true
           grep -aE "audio-rate|audio-peak|RSX FPS|waitprof" "$RL" > "diag/audio-fps-${{ github.run_id }}.txt" || true
           grep -av "ALSA lib" "$RL" | tail -c 100000 > "diag/host-run-noalsa-${{ github.run_id }}.txt" || true
           cp "$RUNNER_TEMP/hr/feedprobe_report.json" "diag/feedprobe_report-${{ github.run_id }}.json" 2>/dev/null || true

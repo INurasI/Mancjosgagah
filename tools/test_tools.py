@@ -1555,6 +1555,12 @@ def _feedprobe_fixture(tmp_path):
               '    ctx->lr = 0x0062BD78; func_005133A0(ctx); DRAIN_TRAMPOLINE(ctx);\n'
               '}\n')
     (mod / "r.cpp").write_text(anchor, encoding="utf-8")
+    second = ('#include "ppu_recomp.h"\n'
+              'void func_00630040(ppu_context* ctx) {\n'
+              '    ctx->lr = 0x00630058; func_005133A0(ctx); DRAIN_TRAMPOLINE(ctx);\n'
+              '    ctx->lr = 0x00630070; func_00513908(ctx); DRAIN_TRAMPOLINE(ctx);\n'
+              '}\n')
+    (mod / "r2.cpp").write_text(second, encoding="utf-8")
     return ia3_feedprobe
 
 
@@ -1568,6 +1574,12 @@ def test_ia3_feedprobe_inserts_and_is_idempotent(tmp_path, monkeypatch):
     assert "#include <stdio.h>" in text
     assert "[ia3-feed] nf=%u" in text
     assert text.index("ia3-feedprobe v") < text.index("ctx->lr = 0x0062BD78")
+    # v3: any-lr call sites + the Mode-2 IMA decoder
+    text2 = (tmp_path / "modules" / "m1" / "ppu" / "r2.cpp").read_text(encoding="utf-8")
+    assert text2.count("[ia3-feed] nf=%u") == 1          # second 5133A0 site
+    assert "[ia3-feed2] r5=%u" in text2                  # IMA probe
+    rep = json.loads((tmp_path / "fp.json").read_text(encoding="utf-8"))
+    assert rep["insertions"] == 3
     monkeypatch.setattr(sys, "argv", argv)
     assert ia3_feedprobe.main() == 0
 
@@ -1575,5 +1587,6 @@ def test_ia3_feedprobe_inserts_and_is_idempotent(tmp_path, monkeypatch):
 def test_ia3_feedprobe_missing_anchor_is_failure(tmp_path, monkeypatch):
     ia3_feedprobe = _feedprobe_fixture(tmp_path)
     (tmp_path / "modules" / "m1" / "ppu" / "r.cpp").write_text("int x;\n", encoding="utf-8")
+    (tmp_path / "modules" / "m1" / "ppu" / "r2.cpp").write_text("int y;\n", encoding="utf-8")
     monkeypatch.setattr(sys, "argv", ["ia3_feedprobe.py", "--recompiled", str(tmp_path)])
     assert ia3_feedprobe.main() == 1
