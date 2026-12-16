@@ -954,8 +954,12 @@ jobs:
           [ -n "$ISO" ] || { echo "::warning title=vfs iso::файл не знайдено: $(ls "$RUNNER_TEMP/hr/game")"; exit 1; }
           # Селективно PS3_GAME (повна розпаковка межує по диску; DATA-дерево
           # іноді обривалось). Fallback: повна, потім bsdtar.
-          7z x -y -o"$RUNNER_TEMP/hr/isofull" "$ISO" PS3_GAME > /dev/null 2>&1 || \\
-            { 7z x -y -o"$RUNNER_TEMP/hr/isofull" "$ISO" > /dev/null 2>&1 || bsdtar -C "$RUNNER_TEMP/hr/isofull" -xf "$ISO"; }
+          df -h "$RUNNER_TEMP" | tail -1
+          if ! 7z x -y -o"$RUNNER_TEMP/hr/isofull" "$ISO" 'PS3_GAME/*' > /dev/null 2>&1; then
+            if ! 7z x -y -o"$RUNNER_TEMP/hr/isofull" "$ISO" > /dev/null 2>&1; then
+              bsdtar -C "$RUNNER_TEMP/hr/isofull" -xf "$ISO"
+            fi
+          fi
           EUSR="$RUNNER_TEMP/hr/isofull/PS3_GAME/USRDIR"
           mkdir -p "$EUSR"
           [ -d "$EUSR" ] || { echo "::warning title=vfs unpack::PS3_GAME/USRDIR відсутня після розпаковки"; exit 1; }
