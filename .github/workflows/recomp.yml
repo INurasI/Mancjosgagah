@@ -986,7 +986,13 @@ jobs:
           # -k 30 ОБЯЗАТЕЛЬНО: гость игнорирует SIGTERM (run 9a4c5c2 бежал 2ч47м
           # и «потерял» раннер); SIGKILL через 30с после TERM гарантирует финал.
           export LP_NUM_THREADS=2
-          timeout -k 30 420 "$RUNNER_TEMP/hr/hostbuild/MyGameRecomp" "$EELF" > "$RUNNER_TEMP/hr/host-run.log" 2>&1 || echo "host run rc=$? (124 = усечение по таймауту — норма)"
+          # VFS: запускать КОПИЮ в isofull (derive_vfs_root снимает EBOOT.elf/
+          # USRDIR/PS3_GAME). Артефактный ELF даёт VFS root = modules/ и гост
+          # вечно ищет /dev_bdvd/PS3_GAME/USRDIR/DATA/FILELIST.BIN (run 48b66d0).
+          VFS_ELF="$RUNNER_TEMP/hr/isofull/PS3_GAME/USRDIR/EBOOT.elf"
+          [ -f "$VFS_ELF" ] || cp "$EELF" "$VFS_ELF"
+          echo "::notice title=phases::RUN START $(date +%T) vfs=$VFS_ELF"
+          timeout -k 30 420 "$RUNNER_TEMP/hr/hostbuild/MyGameRecomp" "$VFS_ELF" > "$RUNNER_TEMP/hr/host-run.log" 2>&1 || echo "host run rc=$? (124 = усечение по таймауту — норма)"
           pkill -9 -f MyGameRecomp 2>/dev/null || true
           mkdir -p diag
           cp "$RUNNER_TEMP/hr/host-run.log" "diag/host-run-${{ github.run_id }}.txt"
