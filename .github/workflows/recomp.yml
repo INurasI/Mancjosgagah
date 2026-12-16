@@ -1007,6 +1007,15 @@ jobs:
           export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
           export SDL_VIDEODRIVER=offscreen
           export PPU_WAITPROF=1 PS3RECOMP_VK_FPS=1 IA3_FEEDPROBE=1
+          # ф17i: аудио-метрики рантайма гейтятся env (libs/audio/cellAudio.c),
+          # без них [audio-rate]/[audio-peak] линий нет даже при работающем
+          # микшере (run 2d79f34: audio-rate:0 при PortStart=READY).
+          export AUDIO_RATE=1 AUDIO_PEAK=1
+          # PAD_AUTOPRESS (libs/input/cellPad.c): пульсирует CROSS и START на
+          # порту 0 — игра стоит на экране типа "press start" (cellPad GetData
+          # poll идёт, геймпада в контейнере нет, за 7 мин ни одного открытия
+          # фильма/музыки — только цикл SAIL-адаптера).
+          export PAD_AUTOPRESS=1
           # dummy-драйвер: без звуковой карты рантайм с каждой попыткой спамил
           # ALSA-лог (гигантский host-run.log валит git push); очередь cellAudio
           # и все [audio-*] метрики живут и на dummy.
