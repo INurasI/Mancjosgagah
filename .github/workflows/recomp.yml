@@ -952,11 +952,22 @@ jobs:
           echo "::notice title=phases::mega dl done $(date +%T)"
           ISO=$(find "$RUNNER_TEMP/hr/game" -name '*.iso' -o -name '*.ISO' | head -1)
           [ -n "$ISO" ] || { echo "::warning title=vfs iso::файл не знайдено: $(ls "$RUNNER_TEMP/hr/game")"; exit 1; }
-          7z x -y -o"$RUNNER_TEMP/hr/isofull" "$ISO" > /dev/null 2>&1 || bsdtar -C "$RUNNER_TEMP/hr/isofull" -xf "$ISO"
+          # Селективно PS3_GAME (повна розпаковка межує по диску; DATA-дерево
+          # іноді обривалось). Fallback: повна, потім bsdtar.
+          7z x -y -o"$RUNNER_TEMP/hr/isofull" "$ISO" PS3_GAME > /dev/null 2>&1 || \\
+            { 7z x -y -o"$RUNNER_TEMP/hr/isofull" "$ISO" > /dev/null 2>&1 || bsdtar -C "$RUNNER_TEMP/hr/isofull" -xf "$ISO"; }
           EUSR="$RUNNER_TEMP/hr/isofull/PS3_GAME/USRDIR"
           mkdir -p "$EUSR"
           [ -d "$EUSR" ] || { echo "::warning title=vfs unpack::PS3_GAME/USRDIR відсутня після розпаковки"; exit 1; }
           cp "$EELF" "$EUSR/EBOOT.elf"
+          # Верификация: FILELIST.BIN — индекс стриминга; без него гост вечно
+          # ретраит open (runs 49753362308/49760079453).
+          FL="$EUSR/DATA/FILELIST.BIN"
+          if [ -f "$FL" ]; then
+            echo "::notice title=VFS check::FILELIST.BIN OK ($(du -h "$FL" | cut -f1)); USRDIR=$(du -sh "$EUSR" | cut -f1); files=$(ls "$EUSR/DATA" 2>/dev/null | wc -l)"
+          else
+            echo "::warning title=VFS check::FILELIST.BIN ОТСУТСТВУЕТ; DATA: $(ls "$EUSR/DATA" 2>/dev/null | head -6 | tr '\n' ' '); USRDIR: $(ls "$EUSR" | head -6 | tr '\n' ' '); root: $(ls "$RUNNER_TEMP/hr/isofull" | head -6 | tr '\n' ' ')"
+          fi
           echo "::notice title=phases::vfs done $(date +%T)"
 
       - name: Сборка порт-шаблона (clang -O0 -j4)
