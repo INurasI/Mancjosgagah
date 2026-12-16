@@ -39,6 +39,32 @@ IMA_RE = re.compile(
     r"^(?P<ind>[ \t]*)ctx->lr = 0x[0-9A-Fa-f]+; func_00513908\(ctx\); DRAIN_TRAMPOLINE\(ctx\);[ \t]*$",
     re.M,
 )
+# v4: entry probes of the FMOD family (BUGS B-022 r22 ф11/ф14 hunt list).
+# The menu music decoded through NEITHER 5133A0 nor 513908 (run 49822038179:
+# probes silent while audio peaks 0.09 avg) -- print which family functions
+# actually execute, rate-limited. Addresses = known chain members.
+FMOD_FUNCS = (
+    "005133A0",   # codec decode, зззз-цепочка
+    "00513908",   # Mode-2 IMA decode
+    "00507AA0",   # FMOD DSP descriptor: единственный bl 62A8E0
+    "0062A8E0",   # ресемплер (pong-читатель)
+    "0053FA10",   # цепочка фіда
+    "004FF310",   # init/подготовка
+    "0055D0A0",   # init із 507AA0 (6 буферних)
+    "0062BD64",   # loc-вызывающий decode
+)
+ENTRY_RE_T = (
+    r"^(?P<ind>[ \t]*)void func_{addr}\(ppu_context\* ctx\) \{{[ \t]*$"
+)
+ENTRY_PROBE_T = (
+    "{ind}{{ static unsigned _fp_n = 0; "
+    "if (_fp_n < 40 || (_fp_n % 200) == 0) "
+    "fprintf(stderr, \"[fmod-probe] f={addr} r5=%u r6=%u\\n\", "
+    "(uint32_t)ctx->gpr[5], (uint32_t)ctx->gpr[6]); "
+    "_fp_n++; }} "
+    "/* ia3-feedprobe v4: FMOD family entry probe, env-gated */"
+)
+
 MARK = "ia3-feedprobe"
 INCLUDES = "#include <stdio.h>\n#include <stdlib.h>\n"
 PROBE_TMPL = (
@@ -66,7 +92,16 @@ def patch_source(text: str, where: str, report: dict) -> str:
         else:
             text = INCLUDES + text
     n_before = report["insertions"]
-    for regex, tmpl in ((ANCHOR_RE, PROBE_TMPL), (IMA_RE, IMA_TMPL)):
+    # (regex, tmpl, after) — after=False: вставка ПЕРЕД строкой (call-sites),
+    # after=True: ПОСЛЕ строки определения (entry-зонды, внутрь тела).
+    patches = [(ANCHOR_RE, PROBE_TMPL, False), (IMA_RE, IMA_TMPL, False)]
+    for addr in FMOD_FUNCS:
+        patches.append((
+            re.compile(ENTRY_RE_T.format(addr=addr), re.M),
+            ENTRY_PROBE_T.replace("{addr}", addr),
+            True,
+        ))
+    for regex, tmpl, after in patches:
         matches = list(regex.finditer(text))
         if not matches:
             continue
@@ -74,8 +109,12 @@ def patch_source(text: str, where: str, report: dict) -> str:
         last = 0
         for mm in matches:
             out.append(text[last:mm.start()])
-            out.append(tmpl.format(ind=mm.group("ind")) + "\n")
-            out.append(mm.group(0))
+            if after:
+                out.append(mm.group(0) + "\n")
+                out.append(tmpl.format(ind=mm.group("ind")))
+            else:
+                out.append(tmpl.format(ind=mm.group("ind")) + "\n")
+                out.append(mm.group(0))
             last = mm.end()
             report["insertions"] += 1
         text = "".join(out) + text[last:]

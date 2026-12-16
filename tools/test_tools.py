@@ -1561,6 +1561,15 @@ def _feedprobe_fixture(tmp_path):
               '    ctx->lr = 0x00630070; func_00513908(ctx); DRAIN_TRAMPOLINE(ctx);\n'
               '}\n')
     (mod / "r2.cpp").write_text(second, encoding="utf-8")
+    third = ('#include "ppu_recomp.h"\n'
+             'void func_005133A0(ppu_context* ctx) {\n'
+             '    /* decoder body */\n'
+             '}\n'
+             'void func_00507AA0(ppu_context* ctx) {\n'
+             '}\n'
+             'void func_0062A8E0(ppu_context* ctx) {\n'
+             '}\n')
+    (mod / "r3.cpp").write_text(third, encoding="utf-8")
     return ia3_feedprobe
 
 
@@ -1578,8 +1587,17 @@ def test_ia3_feedprobe_inserts_and_is_idempotent(tmp_path, monkeypatch):
     text2 = (tmp_path / "modules" / "m1" / "ppu" / "r2.cpp").read_text(encoding="utf-8")
     assert text2.count("[ia3-feed] nf=%u") == 1          # second 5133A0 site
     assert "[ia3-feed2] r5=%u" in text2                  # IMA probe
+    # v4: FMOD family entry probes land INSIDE the function body
+    text3 = (tmp_path / "modules" / "m1" / "ppu" / "r3.cpp").read_text(encoding="utf-8")
+    for addr in ("005133A0", "00507AA0", "0062A8E0"):
+        assert f"[fmod-probe] f={addr} r5=%u r6=%u" in text3
+        probe_pos = text3.index(f"[fmod-probe] f={addr}")
+        defn_pos = text3.index(f"void func_{addr}(ppu_context* ctx) {{")
+        assert defn_pos < probe_pos                      # after the definition line
     rep = json.loads((tmp_path / "fp.json").read_text(encoding="utf-8"))
-    assert rep["insertions"] == 3
+    # r.cpp: call-site + entry probe (it defines the resampler 0062A8E0),
+    # r2.cpp: two call sites, r3.cpp: three entry probes => 7
+    assert rep["insertions"] == 7
     monkeypatch.setattr(sys, "argv", argv)
     assert ia3_feedprobe.main() == 0
 
@@ -1588,5 +1606,6 @@ def test_ia3_feedprobe_missing_anchor_is_failure(tmp_path, monkeypatch):
     ia3_feedprobe = _feedprobe_fixture(tmp_path)
     (tmp_path / "modules" / "m1" / "ppu" / "r.cpp").write_text("int x;\n", encoding="utf-8")
     (tmp_path / "modules" / "m1" / "ppu" / "r2.cpp").write_text("int y;\n", encoding="utf-8")
+    (tmp_path / "modules" / "m1" / "ppu" / "r3.cpp").write_text("int z;\n", encoding="utf-8")
     monkeypatch.setattr(sys, "argv", ["ia3_feedprobe.py", "--recompiled", str(tmp_path)])
     assert ia3_feedprobe.main() == 1
