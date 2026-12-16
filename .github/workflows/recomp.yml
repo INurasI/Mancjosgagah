@@ -981,7 +981,11 @@ jobs:
           export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
           export SDL_VIDEODRIVER=offscreen
           export PPU_WAITPROF=1 PS3RECOMP_VK_FPS=1 IA3_FEEDPROBE=1
-          timeout 420 "$RUNNER_TEMP/hr/hostbuild/MyGameRecomp" "$EELF" > "$RUNNER_TEMP/hr/host-run.log" 2>&1 || echo "host run rc=$? (124 = усечение по таймауту — норма)"
+          # -k 30 ОБЯЗАТЕЛЬНО: гость игнорирует SIGTERM (run 9a4c5c2 бежал 2ч47м
+          # и «потерял» раннер); SIGKILL через 30с после TERM гарантирует финал.
+          export LP_NUM_THREADS=2
+          timeout -k 30 420 "$RUNNER_TEMP/hr/hostbuild/MyGameRecomp" "$EELF" > "$RUNNER_TEMP/hr/host-run.log" 2>&1 || echo "host run rc=$? (124 = усечение по таймауту — норма)"
+          pkill -9 -f MyGameRecomp 2>/dev/null || true
           mkdir -p diag
           cp "$RUNNER_TEMP/hr/host-run.log" "diag/host-run-${{ github.run_id }}.txt"
           cp "$RUNNER_TEMP/hr/feedprobe_report.json" "diag/feedprobe_report-${{ github.run_id }}.json" 2>/dev/null || true
