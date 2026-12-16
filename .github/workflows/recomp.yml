@@ -1014,6 +1014,12 @@ jobs:
           # -k 30 ОБЯЗАТЕЛЬНО: гость игнорирует SIGTERM (run 9a4c5c2 бежал 2ч47м
           # и «потерял» раннер); SIGKILL через 30с после TERM гарантирует финал.
           export LP_NUM_THREADS=2
+          # PS3_VFS_ROOT обязателен: raw-sys_fs слой (sys_fs.c) берёт root ТОЛЬКО
+          # из этой переменной (лениво, см. translate_path) — derive_vfs_root из
+          # EBOOT-пути действует только на cellFs-слой (ppu_fs.cpp). Без неё
+          # g_sys_fs_root="." и гост ищет ./USRDIR/... от CWD (run 45e76a4:
+          # вечный errno=2 на FILELIST.BIN при существующем файле).
+          export PS3_VFS_ROOT="$RUNNER_TEMP/hr/isofull"
           # VFS: запускать КОПИЮ в isofull (derive_vfs_root снимает EBOOT.elf/
           # USRDIR/PS3_GAME). Артефактный ELF даёт VFS root = modules/ и гост
           # вечно ищет /dev_bdvd/PS3_GAME/USRDIR/DATA/FILELIST.BIN (run 48b66d0).
