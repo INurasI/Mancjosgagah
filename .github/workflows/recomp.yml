@@ -876,6 +876,8 @@ jobs:
     steps:
       - name: Checkout проекта
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # diag-push делает pull --rebase: shallow не может
 
       - name: Скачать lift-артефакт
         uses: actions/download-artifact@v8
@@ -1011,6 +1013,12 @@ jobs:
           for l in out: print("host-run:", l)
           print("::notice title=HOST RUN::" + " | ".join(out[:4]))
           if fps: print("::notice title=HOST FPS::" + fps[-1][:300])
+          boots = [l for l in log.splitlines() if '[boot]' in l]
+          print("::notice title=BOOT LINES::n=" + str(len(boots)) + " | " + " ~ ".join(l[0:60] for l in boots[:6]))
+          errs = [l for l in log.splitlines() if 'ERROR' in l or 'error' in l or 'missing' in l or 'could not' in l]
+          print("::notice title=LOG ERRORS::n=" + str(len(errs)) + " | " + " ~ ".join(l[0:80] for l in errs[:6]))
+          print("::notice title=LOG HEAD::" + log[:600].replace(chr(10), ' ~ '))
+          print("::notice title=LOG TAIL::" + log[-600:].replace(chr(10), ' ~ '))
           PY
           tail -3 "$RUNNER_TEMP/hr/host-run.log" || true
           git config user.name "ia3-ci-bot"
