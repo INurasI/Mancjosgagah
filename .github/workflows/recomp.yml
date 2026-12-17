@@ -545,16 +545,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          # Оставляем артефакты ТЕКУЩЕГО рана (host-run их качает), всё старое
-          # удаляем: 163 артефакта = 451 MB накопилось с прошлых экспериментов.
+          # Оставляем артефакты текущего рана (host-run их качает) И артефакты
+          # ранов, стартовавших ПОСЛЕ нас (их host-run тоже будет качать): ф17t
+          # урок run 50109083725 — чистка более позднего рана удалила наш
+          # ia3-lift, пока тот host-run качал его (гонка чистильщиков).
+          # Фильтр created_at < нашего run_started_at безопасен с обеих сторон.
+          RUN_START=$(gh api "repos/$GH_REPO/actions/runs/${{ github.run_id }}" --jq .run_started_at)
           gh api --paginate "repos/$GH_REPO/actions/artifacts?per_page=100" \
-            -q ".artifacts[] | select(.run_id != ${{ github.run_id }}) | .id" > /tmp/old_arts.txt || true
+            -q ".artifacts[] | select(.run_id != ${{ github.run_id }}) | select(.created_at < \"$RUN_START\") | .id" > /tmp/old_arts.txt || true
           N=0; FAIL=0
           while read -r id; do
             [ -n "$id" ] || continue
             if gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$id" >/dev/null 2>&1; then N=$((N+1)); else FAIL=$((FAIL+1)); fi
           done < /tmp/old_arts.txt
-          echo "::notice title=ф17t::deleted $N old artifacts (failures $FAIL)"
+          echo "::notice title=ф17t::run_started $RUN_START; deleted $N old artifacts (failures $FAIL)"
 
       - name: Охота за caller 62A8E0 v10 (OPD-дескриптор, указатели, lis/ori, bl)
         if: always()
