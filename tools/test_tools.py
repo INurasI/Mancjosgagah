@@ -1590,14 +1590,16 @@ def test_ia3_feedprobe_inserts_and_is_idempotent(tmp_path, monkeypatch):
     # v4: FMOD family entry probes land INSIDE the function body
     text3 = (tmp_path / "modules" / "m1" / "ppu" / "r3.cpp").read_text(encoding="utf-8")
     for addr in ("005133A0", "00507AA0", "0062A8E0"):
-        assert f"[fmod-probe] f={addr} r3=%u r4=%u r5=%u r6=%u" in text3
-        probe_pos = text3.index(f"[fmod-probe] f={addr}")
+        # v6: эти адреса в STATE_FUNCS -> state-dump зонд вместо r3-r6
+        assert f"[fmod-probe-state] f={addr} r26=%08x r28=%08x r29=%08x r2=%08x" in text3
+        probe_pos = text3.index(f"[fmod-probe-state] f={addr}")
         defn_pos = text3.index(f"void func_{addr}(ppu_context* ctx) {{")
         assert defn_pos < probe_pos                      # after the definition line
     rep = json.loads((tmp_path / "fp.json").read_text(encoding="utf-8"))
-    # r.cpp: call-site + entry probe (it defines the resampler 0062A8E0),
-    # r2.cpp: two call sites, r3.cpp: three entry probes => 7
-    assert rep["insertions"] == 7
+    # r.cpp: call-site + state probe (it defines the resampler 0062A8E0),
+    # r2.cpp: two call sites, r3.cpp: three state probes + force probe
+    # (00507AA0 в FORCE_FUNC) => 8
+    assert rep["insertions"] == 8
     monkeypatch.setattr(sys, "argv", argv)
     assert ia3_feedprobe.main() == 0
 
@@ -1609,3 +1611,97 @@ def test_ia3_feedprobe_missing_anchor_is_failure(tmp_path, monkeypatch):
     (tmp_path / "modules" / "m1" / "ppu" / "r3.cpp").write_text("int z;\n", encoding="utf-8")
     monkeypatch.setattr(sys, "argv", ["ia3_feedprobe.py", "--recompiled", str(tmp_path)])
     assert ia3_feedprobe.main() == 1
+
+
+class TestHarnessHeader:
+    """tools/build_harness_header.py — ф17t, изолированный харнесс ресемплера."""
+
+    MINI = (
+        '#include "ppu_recomp.h"\n'
+        "void func_00000001(ppu_context* ctx) {\n"
+        "    ctx->fpr[0] = ctx->fpr[0] + ctx->fpr[1];\n"
+        "    vm_write32(ctx->gpr[3], 0xDEADBEEFu);\n"
+        "}\n"
+        "void harness_helper_caller(ppu_context* ctx) {\n"
+        "    ctx->lr = 0; func_00000009(ctx);\n"
+        "}\n"
+        "const func_entry function_table[] = {\n"
+        "    { 0x00000001ULL, func_00000001, \"func_00000001\" },\n"
+        "    { 0, NULL, NULL }\n"
+        "};\n"
+        "const uint64_t function_table_count = 1;\n"
+    )
+
+    def _corpus(self, tmp_path):
+        src = tmp_path / "liftsrc"
+        src.mkdir()
+        (src / "mini.cpp").write_text(self.MINI, encoding="utf-8")
+        return src
+
+    def test_assembles_prototypes_and_preamble(self, tmp_path):
+        import build_harness_header as bhh
+        src = self._corpus(tmp_path)
+        out = tmp_path / "ppu_recomp.h"
+        rc = bhh.build_header(src, out)
+        assert rc == 0
+        text = out.read_text(encoding="utf-8")
+        assert "void func_00000001(ppu_context* ctx);" in text
+        assert "void func_00000009(ppu_context* ctx); /* external */" in text
+        # verbatim-прекамбула лифтера: struct + function_table-контракт
+        assert "typedef struct ppu_context" in text
+        assert "extern const func_entry function_table[];" in text
+
+    def test_real_header_wins_over_reconstruction(self, tmp_path):
+        import build_harness_header as bhh
+        src = self._corpus(tmp_path)
+        (src / "ppu_recomp.h").write_text("/* настоящий заголовок лифтера */\n", encoding="utf-8")
+        out = tmp_path / "out" / "ppu_recomp.h"
+        out.parent.mkdir()
+        rc = bhh.build_header(src, out)
+        assert rc == 0
+        assert "настоящий заголовок лифтера" in out.read_text(encoding="utf-8")
+
+    def test_weak_attribute_definition_is_matched(self, tmp_path):
+        import build_harness_header as bhh
+        src = tmp_path / "liftsrc2"
+        src.mkdir()
+        (src / "mini.cpp").write_text(
+            self.MINI.replace("void func_00000001(ppu_context* ctx) {",
+                              "void __attribute__((weak)) func_00000001(ppu_context* ctx) {"),
+            encoding="utf-8")
+        out = tmp_path / "ppu_recomp.h"
+        assert bhh.build_header(src, out) == 0
+        assert "void func_00000001(ppu_context* ctx);" in out.read_text(encoding="utf-8")
+
+    def test_e2e_mini_corpus_runs(self, tmp_path):
+        """Полный цикл: заголовок -> компиляция (runtime+main+corpus) -> прогон.
+        Требует gcc/g++ (на ubuntu-раннерах есть); без них пропускается.
+        Корпус без extern-вызовов (линкер требует определения)."""
+        import shutil
+        import subprocess
+        if not (shutil.which("gcc") and shutil.which("g++")):
+            pytest.skip("gcc/g++ недоступны")
+        harness_dir = Path(__file__).parent / "harness"
+        src = tmp_path / "liftsrc-e2e"
+        src.mkdir()
+        mini = self.MINI.replace(
+            "    ctx->lr = 0; func_00000009(ctx);\n", "")  # без extern-вызова
+        (src / "mini.cpp").write_text(mini, encoding="utf-8")
+        header = tmp_path / "ppu_recomp.h"
+        sys.path.insert(0, str(Path(__file__).parent))
+        import build_harness_header as bhh
+        assert bhh.build_header(src, header) == 0
+        cc = [shutil.which("gcc"), "-O2", "-fno-strict-aliasing", "-I", str(tmp_path)]
+        for c in ("harness_runtime.c", "harness_main.c"):
+            o = tmp_path / (Path(c).stem + ".o")
+            subprocess.run(cc + ["-c", "-o", str(o), str(harness_dir / c)], check=True)
+        cxx = [shutil.which("g++"), "-O2", "-fno-strict-aliasing", "-I", str(tmp_path)]
+        subprocess.run(cxx + ["-c", "-o", str(tmp_path / "corpus.o"), str(src / "mini.cpp")], check=True)
+        exe = tmp_path / "harness"
+        subprocess.run(cc + ["-o", str(exe), str(tmp_path / "harness_runtime.o"),
+                             str(tmp_path / "harness_main.o"), str(tmp_path / "corpus.o"), "-lm"], check=True)
+        proc = subprocess.run([str(exe), "call", "00000001", "0x10000000"],
+                              capture_output=True, text=True, timeout=60)
+        assert proc.returncode == 0, proc.stderr
+        assert "mem[r3]=deadbeef" in proc.stdout
+        assert "fpr0=1" in proc.stdout

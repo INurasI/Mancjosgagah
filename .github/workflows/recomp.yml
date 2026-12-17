@@ -502,6 +502,8 @@ jobs:
           RECOMP_ROOT="${EELF%/modules/*/source/EBOOT.elf}"
           (cd "$RECOMP_ROOT" && zip -q -r "$RUNNER_TEMP/lift-src.zip" \
             $(find modules -path '*/ppu/*.cpp') ppu_hle_nids.cpp 2>/dev/null)
+          (cd "$RECOMP_ROOT" && zip -q "$RUNNER_TEMP/lift-src.zip" \
+            $(find modules -path '*/ppu/ppu_recomp.h') $(find modules -name '*.functions.json') 2>/dev/null || true)
           if [ ! -f "$RUNNER_TEMP/lift-src.zip" ]; then echo "::warning::lift-src.zip не собрался"; exit 0; fi
           echo "::notice title=ф17t::lift-src $(du -h "$RUNNER_TEMP/lift-src.zip" | cut -f1)"
           # Релиз ci-diag: создаётся один раз, asset'ы перезаписываются
@@ -1078,7 +1080,7 @@ jobs:
         run: |
           export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
           export SDL_VIDEODRIVER=offscreen
-          export PPU_WAITPROF=1 PS3RECOMP_VK_FPS=1 IA3_FEEDPROBE=1
+          export PPU_WAITPROF=1 PS3RECOMP_VK_FPS=1 IA3_FEEDPROBE=1 IA3_FORCE62=1
           # ф17i: аудио-метрики рантайма гейтятся env (libs/audio/cellAudio.c),
           # без них [audio-rate]/[audio-peak] линий нет даже при работающем
           # микшере (run 2d79f34: audio-rate:0 при PortStart=READY).

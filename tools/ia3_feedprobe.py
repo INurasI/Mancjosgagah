@@ -56,6 +56,56 @@ FMOD_FUNCS = (
 ENTRY_RE_T = (
     r"^(?P<ind>[ \t]*)void func_{addr}\(ppu_context\* ctx\) \{{[ \t]*$"
 )
+# v6: 62A8E0/62BD64 — снятие РЕАЛЬНОГО состояния (r26-структура, счётчик
+# кадров, TOC-константы, синтез-таблица) для офлайн-реплея в харнессе
+# (tools/harness). Формат слов: vm_read32 (big-endian гость как host u32).
+STATE_FUNCS = ("0062A8E0", "0062BD64", "00507AA0", "005133A0", "00513908")
+# v6b: форс-вызов 62A8E0 из 507AA0 (единственного bl-сайта) — env IA3_FORCE62.
+# В меню 62A8E0 не вызывается сам (музыка идёт мимо ресемплера), поэтому
+# пассивный дамп состояния + форс дают реальный расклад r26-структуры.
+FORCE_FUNC = "00507AA0"
+FORCE_PROBE_T = (
+    "{ind}{{ static int _f62 = -1; static unsigned _f62n = 0; "
+    "if (_f62 < 0) {{ _f62 = getenv(\"IA3_FORCE62\") ? 1 : 0; }} "
+    "if (_f62 && (_f62n < 3 || (_f62n % 1000) == 0)) {{ "
+    "uint32_t _r26 = (uint32_t)ctx->gpr[26]; "
+    "if (_r26 >= 0x10000u && _r26 < 0x80000000u) {{ "
+    "fprintf(stderr, \"[f62-force] enter f={addr} n=%u r26=%08x r28=%08x r29=%08x r2=%08x\\n\", "
+    "_f62n, _r26, (uint32_t)ctx->gpr[28], (uint32_t)ctx->gpr[29], (uint32_t)ctx->gpr[2]); "
+    "func_0062A8E0(ctx); "
+    "fprintf(stderr, \"[f62-force] done f={addr} r3=%08x\\n\", (uint32_t)ctx->gpr[3]); "
+    "}} }} _f62n++; }} "
+    "/* ia3-feedprobe v6b: forced 62A8E0 call from 507AA0, env IA3_FORCE62 */"
+)
+STATE_PROBE_T = (
+    "{ind}{{ static unsigned _sp_n = 0; const ppu_mm _mm = ppu_mm_take(); (void)_mm; "
+    "if (_sp_n < 6 || (_sp_n % 500) == 0) {{ "
+    "uint32_t _s26 = (uint32_t)ctx->gpr[26], _s28 = (uint32_t)ctx->gpr[28], "
+    "_s29 = (uint32_t)ctx->gpr[29], _s2 = (uint32_t)ctx->gpr[2]; "
+    "fprintf(stderr, \"[fmod-probe-state] f={addr} r26=%08x r28=%08x r29=%08x r2=%08x\\n\", _s26, _s28, _s29, _s2); "
+    "fprintf(stderr, \"[fmod-probe-sec] f={addr} r26+00: %08x %08x %08x %08x %08x %08x %08x %08x\\n\", "
+    "vm_read32(_s26+0x0), vm_read32(_s26+0x4), vm_read32(_s26+0x8), vm_read32(_s26+0xC), "
+    "vm_read32(_s26+0x10), vm_read32(_s26+0x14), vm_read32(_s26+0x18), vm_read32(_s26+0x1C)); "
+    "fprintf(stderr, \"[fmod-probe-sec] f={addr} r26+1C00: %08x %08x %08x %08x\\n\", "
+    "vm_read32(_s26+0x1C00), vm_read32(_s26+0x1C04), vm_read32(_s26+0x1C08), vm_read32(_s26+0x1C0C)); "
+    "fprintf(stderr, \"[fmod-probe-toc] f={addr}: %08x %08x %08x %08x %08x %08x %08x %08x\\n\", "
+    "vm_read32(_s2-0x7CF0ULL), vm_read32(_s2-0x7CE8ULL), vm_read32(_s2-0x7CACULL), vm_read32(_s2-0x7CA8ULL), "
+    "vm_read32(_s2-0x7CA4ULL), vm_read32(_s2-0x7C9CULL), vm_read32(_s2-0x7C98ULL), vm_read32(_s2-0x7C90ULL)); "
+    "fprintf(stderr, \"[fmod-probe-sec] f={addr} r26+28A50: %08x %08x %08x %08x %08x %08x %08x %08x\\n\", "
+    "vm_read32(_s26+0x28A50ULL), vm_read32(_s26+0x28A54ULL), vm_read32(_s26+0x28A58ULL), vm_read32(_s26+0x28A5CULL), "
+    "vm_read32(_s26+0x28A60ULL), vm_read32(_s26+0x28A64ULL), vm_read32(_s26+0x28A68ULL), vm_read32(_s26+0x28A6CULL)); "
+    "{{ uint32_t _cc = vm_read32(_s26+0x4); "
+    "for (uint32_t _k = 0; _k < 2 && _k < _cc; _k++) {{ "
+    "uint32_t _b = _s26 + 8 + _k * 0x70; "
+    "fprintf(stderr, \"[fmod-probe-ch] f={addr} k=%u:\", _k); "
+    "for (int _w = 0; _w < 28; _w++) fprintf(stderr, \" %08x\", vm_read32(_b + 4 * _w)); "
+    "fprintf(stderr, \"\\n\"); }} "
+    "fprintf(stderr, \"[fmod-probe-out] f={addr}:\"); "
+    "for (int _w = 0; _w < 8; _w++) fprintf(stderr, \" %08x\", vm_read32(_s26 + 0x4880 + 4 * _w)); "
+    "fprintf(stderr, \"\\n\"); }} "
+    "}} _sp_n++; }} "
+    "/* ia3-feedprobe v6: 62A8E0/62BD64 state dump (r26-struct + TOC), env-gated */"
+)
 ENTRY_PROBE_T = (
     "{ind}{{ static unsigned _fp_n = 0; "
     "if (_fp_n < 40 || (_fp_n % 200) == 0) "
@@ -97,11 +147,22 @@ def patch_source(text: str, where: str, report: dict) -> str:
     # after=True: ПОСЛЕ строки определения (entry-зонды, внутрь тела).
     patches = [(ANCHOR_RE, PROBE_TMPL, False), (IMA_RE, IMA_TMPL, False)]
     for addr in FMOD_FUNCS:
+        tmpl = (
+            STATE_PROBE_T.replace("{addr}", addr)
+            if addr in STATE_FUNCS
+            else ENTRY_PROBE_T.replace("{addr}", addr)
+        )
         patches.append((
             re.compile(ENTRY_RE_T.format(addr=addr), re.M),
-            ENTRY_PROBE_T.replace("{addr}", addr),
+            tmpl,
             True,
         ))
+        if addr == FORCE_FUNC:
+            patches.append((
+                re.compile(ENTRY_RE_T.format(addr=addr), re.M),
+                FORCE_PROBE_T.replace("{addr}", addr),
+                True,
+            ))
     for regex, tmpl, after in patches:
         matches = list(regex.finditer(text))
         if not matches:
