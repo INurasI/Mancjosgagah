@@ -1216,9 +1216,17 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -q -m "[skip ci] diag: host-run ${{ github.run_id }}"
             # Отдельная ветка = ноль гонок с diag-коммитами recomp job (force-push).
-            git push -q origin "+HEAD:refs/heads/host-diag" \
-              && echo "::notice title=diag push::pushed to refs/heads/host-diag" \
-              || echo "::warning title=diag push::host-diag push failed"
+            # ф17t: 3 попытки с fetch-rebase — одиночный пуш иногда падает
+            # транзиентно (run 50116700893 потерял весь diag).
+            for _i in 1 2 3; do
+              if git push -q origin "+HEAD:refs/heads/host-diag"; then
+                echo "::notice title=diag push::pushed to refs/heads/host-diag (try $_i)"
+                break
+              fi
+              echo "::warning title=diag push::attempt $_i failed" >&2
+              git fetch origin "+refs/heads/host-diag:refs/remotes/origin/host-diag" || true
+              sleep 8
+            done
           fi
           # ф17t: diag-бандл в релиз ci-diag (артефактная квота исчерпана, а
           # релиз-заливка с раннера свободна; пользователь качает из браузера).
