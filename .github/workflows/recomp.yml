@@ -1016,11 +1016,10 @@ jobs:
           # экран игры. PPM перезаписывается каждый 30-й present; драйвер
           # копирует снимок после каждой попытки ввода -> история экранов.
           export PS3RECOMP_VK_DUMP="$RUNNER_TEMP/hr/frame.ppm" PS3RECOMP_VK_DUMP_EVERY=30
-          # PAD_AUTOPRESS (libs/input/cellPad.c): пульсирует CROSS и START на
-          # порту 0 — игра стоит на экране типа "press start" (cellPad GetData
-          # poll идёт, геймпада в контейнере нет, за 7 мин ни одного открытия
-          # фильма/музыки — только цикл SAIL-адаптера).
-          export PAD_AUTOPRESS=1
+          # PAD_AUTOPRESS УБРАН (ф17r): с ф17i по ф17q он пульсировал CROSS
+          # каждые 4 с ПАРАЛЛЕЛЬНО PAD_FILE-драйверу — меню получало сумбур
+          # (крест каждые 4 с отменял/повторял выбор), слепая навигация не
+          # работала. Остался только PAD_FILE-драйвер (начинает после intro).
           # dummy-драйвер: без звуковой карты рантайм с каждой попыткой спамил
           # ALSA-лог (гигантский host-run.log валит git push); очередь cellAudio
           # и все [audio-*] метрики живут и на dummy.
@@ -1062,9 +1061,9 @@ jobs:
           BASE_O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null || true); BASE_O=${BASE_O:-0}
           BASE_S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null || true); BASE_S=${BASE_S:-0}
           echo "::notice title=DRIVER::baseline opens=$BASE_O spu=$BASE_S" | tee -a "$DRIVERLOG"
-          M=("0x4000" "0x0040 4" "0x4000" "0x0020 4" "0x4000" "0x2000" "0x4000" "0x0010 4" "0x4000" "0x0008" "0x2000" "0x4000")
+          M=("0x4000" "0x4000" "0x4000" "0x0008" "0x0040 4" "0x4000" "0x2000" "0x4000" "0x0008" "0x4000" "0x0020 4" "0x4000" "0x0010 4" "0x4000" "0x2000" "0x4000")
           DETECTED=0
-          for i in $(seq 0 35); do
+          for i in $(seq 0 49); do
             kill -0 "$GPID" 2>/dev/null || break
             printf '%s\n' "${M[$((i % ${#M[@]}))]}" > "$PADF"
             sleep 25
