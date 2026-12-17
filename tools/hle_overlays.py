@@ -2568,6 +2568,237 @@ SYS_WAIT_EVT_THROTTLE_FILE_OVERLAY = FileOverlay(
 )
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, SYS_WAIT_SEM_THROTTLE_FILE_OVERLAY)
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, SYS_WAIT_EVT_THROTTLE_FILE_OVERLAY)
+# ---------------------------------------------------------------------------
+# ф17t/трек B: PS3_DEBUG-консоль в template main.cpp (портативный порт
+# boot_main.cpp). В меню вход игнорируется и геймплея нет — консоль даёт
+# guest-видимость без пересборки: stat/mem/poke32/knobs/find32 из CI-раннера
+# или с устройства (файл-канал, docs/DEBUG_CONSOLE.md). compile=False:
+# настоящий компиляторный гейт — сама host-run/NDK сборка (у pytest-раннера
+# нет дерева форка с CoreFoundation).
+_DEBUG_CONSOLE_OLD_MAIN = """int main(int argc, char** argv)
+{"""
+_DEBUG_CONSOLE_NEW_MAIN = r"""/* ── Debug console: PS3_DEBUG=<path> (portable port of boot_main.cpp) ───────
+ * A file-based command channel for a title that is already running: write one
+ * command into <path>, the console executes it, appends the answer to
+ * <path>.out, and truncates <path> ready for the next one
+ * (docs/DEBUG_CONSOLE.md).
+ *
+ *     echo stat              > dbg.txt    # uptime, flips, vm state
+ *     echo "mem 10200 64"    > dbg.txt    # hexdump of guest memory
+ *     echo "poke32 10200 41" > dbg.txt    # write a guest u32
+ *     echo knobs             > dbg.txt    # diagnostic knobs this run started with
+ *     echo "find32 3f800000" > dbg.txt    # committed-memory scan for a BE u32
+ *
+ * A file and not a socket on purpose: no listening port inside a game
+ * process, nothing for a firewall to prompt about, and it drives from a
+ * shell script exactly the way PAD_FILE does. Read-only by design apart from
+ * poke32. Windows-only console commands from boot_main.cpp (threads, prof,
+ * qbset) are absent here; the portable set above is what a headless CI run
+ * or an Android build can answer. */
+#include <cstdarg>    /* va_list: dbg_printf */
+#ifndef _WIN32
+#include <unistd.h>   /* environ: dbg_knobs */
+#endif
+extern "C" unsigned    cellGcm_flip_request_count(void);   /* cellGcmSys.c */
+extern "C" uint32_t    g_last_hle_nid;                     /* ppu_hle.cpp breadcrumb */
+extern "C" const char* g_last_hle_name;
+
+static FILE* s_dbg_out = nullptr;
+
+static void dbg_printf(const char* fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    if (s_dbg_out) { va_list c; va_copy(c, ap); vfprintf(s_dbg_out, fmt, c); va_end(c); }
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+}
+
+static void dbg_mem(uint32_t ea, uint32_t len)
+{
+    if (!vm_base) { dbg_printf("  vm_base not live yet\n"); return; }
+    if (len == 0 || len > 4096) len = 64;
+    for (uint32_t off = 0; off < len; off += 16) {
+        char asc[17];
+        dbg_printf("  0x%08X ", ea + off);
+        for (uint32_t i = 0; i < 16; i++) {
+            if (off + i < len) {
+                uint8_t b = vm_base[(size_t)(ea + off + i)];
+                dbg_printf("%02X ", b);
+                asc[i] = (b >= 32 && b < 127) ? (char)b : '.';
+            } else { dbg_printf("   "); asc[i] = ' '; }
+        }
+        asc[16] = 0;
+        dbg_printf(" |%s|\n", asc);
+    }
+}
+
+static void dbg_knobs(const char* prefix)
+{
+    /* Which diagnostics this run was actually started with (portable scan of
+     * the process environment, the runtime's own namespaces only). */
+    static const char* known[] = {
+        "PS3_", "SPU_", "SPURS_", "GCM_", "RSX_", "LD_", "YZ_", "YDKJ_",
+        "LBP_", "FLOW_", "RD_", "TEX_", "FP_", "VP_", "PPU_", "PS1_",
+        "CELLMARK_", "RTT_", "PAD_", "FS_", "WATCHDOG_", "SYNC_", "IA3_", NULL };
+#ifdef _WIN32
+    LPCH env = GetEnvironmentStringsA();
+    if (!env) return;
+    int n = 0;
+    for (LPCH p = env; *p; p += strlen(p) + 1) {
+        const char* eq = strchr(p, '=');
+        if (!eq || eq == p) continue;
+        int match = 0;
+        for (int k = 0; known[k]; k++)
+            if (strncmp(p, known[k], strlen(known[k])) == 0) { match = 1; break; }
+        if (!match || (prefix && *prefix && strncmp(p, prefix, strlen(prefix)) != 0)) continue;
+        dbg_printf("  %s\n", p);
+        n++;
+    }
+    FreeEnvironmentStringsA(env);
+#else
+    int n = 0;
+    for (char** e = environ; *e; e++) {
+        const char* eq = strchr(*e, '=');
+        if (!eq || eq == *e) continue;
+        int match = 0;
+        for (int k = 0; known[k]; k++)
+            if (strncmp(*e, known[k], strlen(known[k])) == 0) { match = 1; break; }
+        if (!match || (prefix && *prefix && strncmp(*e, prefix, strlen(prefix)) != 0)) continue;
+        dbg_printf("  %s\n", *e);
+        n++;
+    }
+#endif
+    dbg_printf("  (%d set; docs/DIAGNOSTICS.md lists all of them)\n", n);
+}
+
+static void dbg_find32(uint32_t v)
+{
+    /* find32 <hex>: every aligned big-endian u32 equal to <hex> in committed
+     * guest memory below 0xC0000000 (first 4096 hits). POSIX walks the
+     * committed ranges out of /proc/self/maps; _WIN32 uses VirtualQuery. */
+    const uint32_t be = ((v & 0xFF) << 24) | ((v & 0xFF00) << 8) | ((v >> 8) & 0xFF00) | (v >> 24);
+    if (!vm_base) { dbg_printf("  vm_base not live yet\n"); return; }
+    int hits = 0;
+#ifdef _WIN32
+    for (uintptr_t p = 0; p < 0xC0000000u && hits < 4096; ) {
+        MEMORY_BASIC_INFORMATION mi;
+        if (!VirtualQuery(vm_base + p, &mi, sizeof mi)) break;
+        const uintptr_t end = (uintptr_t)((uint8_t*)mi.BaseAddress + mi.RegionSize) - (uintptr_t)vm_base;
+        if (mi.State == MEM_COMMIT && !(mi.Protect & (PAGE_NOACCESS | PAGE_GUARD)))
+            for (uintptr_t q = p & ~3u; q + 4 <= end && q < 0xC0000000u && hits < 4096; q += 4)
+                if (*(const uint32_t*)(vm_base + q) == be) { dbg_printf("  0x%08X\n", (unsigned)q); hits++; }
+        p = end;
+    }
+#else
+    FILE* mf = fopen("/proc/self/maps", "r");
+    if (!mf) { dbg_printf("  no /proc/self/maps\n"); return; }
+    char line[512];
+    const uintptr_t base = (uintptr_t)vm_base;
+    while (fgets(line, sizeof line, mf) && hits < 4096) {
+        uintptr_t lo = 0, hi = 0; char perms[8] = {0};
+        if (sscanf(line, "%lx-%lx %7s", &lo, &hi, perms) != 3) continue;
+        if (perms[1] != 'w') continue;                    /* writable only */
+        if (hi <= base || lo >= base + 0xC0000000ull) continue;
+        uintptr_t q0 = (lo > base ? lo : base) & ~3ull;
+        uintptr_t q1 = hi < base + 0xC0000000ull ? hi : base + 0xC0000000ull;
+        for (uintptr_t q = q0; q + 4 <= q1 && hits < 4096; q += 4)
+            if (*(const uint32_t*)q == be) { dbg_printf("  0x%08X\n", (unsigned)(q - base)); hits++; }
+    }
+    fclose(mf);
+#endif
+    dbg_printf("  %d hit(s)\n", hits);
+}
+
+static DWORD WINAPI debug_console(LPVOID param)
+{
+    const char* path = (const char*)param;
+    char outpath[1024];
+    snprintf(outpath, sizeof outpath, "%s.out", path);
+    const DWORD t0 = GetTickCount();
+    fprintf(stderr, "[dbg] console on '%s' -- write a command, read '%s'\n", path, outpath);
+
+    for (;;) {
+        Sleep(100);
+        FILE* f = fopen(path, "rb");
+        if (!f) continue;
+        char cmd[512] = {0};
+        if (!fgets(cmd, sizeof cmd, f)) { fclose(f); continue; }
+        fclose(f);
+        char* nl = strpbrk(cmd, "\r\n"); if (nl) *nl = 0;
+        if (!cmd[0]) continue;
+        FILE* t = fopen(path, "wb"); if (t) fclose(t);   /* consume it */
+
+        s_dbg_out = fopen(outpath, "ab");
+        dbg_printf("\n[dbg] > %s\n", cmd);
+
+        char verb[64] = {0};
+        unsigned a = 0, b = 0;
+        sscanf(cmd, "%63s", verb);
+
+        if (!strcmp(verb, "help")) {
+            dbg_printf("  stat             uptime, flips, last HLE, vm state\n");
+            dbg_printf("  mem <hex> [len]  hexdump guest memory\n");
+            dbg_printf("  poke32 <hex> <v> write a guest u32\n");
+            dbg_printf("  knobs [prefix]   diagnostics this run was started with\n");
+            dbg_printf("  find32 <hex>     committed-memory scan for a BE u32\n");
+        } else if (!strcmp(verb, "stat")) {
+            dbg_printf("  uptime   %.1f s\n", (GetTickCount() - t0) / 1000.0);
+            dbg_printf("  flips    %u\n", cellGcm_flip_request_count());
+            dbg_printf("  last HLE 0x%08X (%s)\n", g_last_hle_nid,
+                       g_last_hle_name ? g_last_hle_name : "");
+            dbg_printf("  vm_base  %s\n", vm_base ? "live" : "not mapped");
+        } else if (!strcmp(verb, "mem") && sscanf(cmd, "%*s %x %u", &a, &b) >= 1) {
+            dbg_mem(a, b);
+        } else if (!strcmp(verb, "poke32") && sscanf(cmd, "%*s %x %x", &a, &b) == 2) {
+            if (vm_base) {
+                uint32_t be = ((b & 0xFF) << 24) | ((b & 0xFF00) << 8) |
+                              ((b >> 8) & 0xFF00) | ((b >> 24) & 0xFF);
+                memcpy(vm_base + a, &be, 4);
+                dbg_printf("  [0x%08X] = 0x%08X\n", a, b);
+            } else dbg_printf("  vm_base not live yet\n");
+        } else if (!strcmp(verb, "knobs")) {
+            char pfx[64] = {0};
+            sscanf(cmd, "%*s %63s", pfx);
+            dbg_knobs(pfx);
+        } else if (!strcmp(verb, "find32") && sscanf(cmd, "%*s %x", &a) == 1) {
+            dbg_find32(a);
+        } else {
+            dbg_printf("  ? '%s' -- try 'help'\n", verb);
+        }
+
+        if (s_dbg_out) { fclose(s_dbg_out); s_dbg_out = nullptr; }
+    }
+    return 0;
+}
+
+static void debug_console_start(void)
+{
+    /* PS3_DEBUG=<file>: ask a running title what it is doing. Started after
+     * the frame clock so the first command already sees a live vm_base. */
+    static char dbgpath[1024];
+    const char* dp = getenv("PS3_DEBUG");
+    if (dp && *dp) { snprintf(dbgpath, sizeof dbgpath, "%s", dp);
+                     CreateThread(NULL, 0, debug_console, dbgpath, 0, NULL); }
+}
+
+int main(int argc, char** argv)
+{
+"""
+DEBUG_CONSOLE_FILE_OVERLAY = FileOverlay(
+    path="templates/project/main.cpp",
+    base_sha256="b103a91c0e4ceb4790f53a5e88996823a5eee61660a0e33a5be884853b69cedc",
+    patched_sha256="1e97807cfd0e461a3cc4ca4a9a32cb45b4295e19dbfee2d14c641293d1ff2321",
+    compile=False,
+    replacements=(
+        (_DEBUG_CONSOLE_OLD_MAIN, _DEBUG_CONSOLE_NEW_MAIN),
+        ("    CreateThread(NULL, 4u * 1024 * 1024, frame_clock, NULL, 0, NULL);",
+         "    CreateThread(NULL, 4u * 1024 * 1024, frame_clock, NULL, 0, NULL);\n"
+         "    debug_console_start();"),
+    ),
+)
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, DEBUG_CONSOLE_FILE_OVERLAY)
+
 
 
 
