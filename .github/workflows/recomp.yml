@@ -1027,11 +1027,9 @@ jobs:
           export SDL_AUDIODRIVER=dummy
           # -k 30 ОБЯЗАТЕЛЬНО: гость игнорирует SIGTERM (run 9a4c5c2 бежал 2ч47м
           # и «потерял» раннер); SIGKILL через 30с после TERM гарантирует финал.
-          # ф17n: 4 (раннер 4-ядерный). При 2 гостевых тредах загрузка
-          # недетерминированно висла ДО первого CreateTask (run 49833701356:
-          # 0 SPU-диспетчей за 21 мин vs 64-73 в соседних ранах) — гонка
-          # starvation в SPURS-планировании. timeout -k 30 защищает раннер.
-          export LP_NUM_THREADS=4
+          # ф17p: 2. Статистика: LP=2 — 3 good-рана из 4; LP=4 — 1 из 3
+          # (18dae0c/3ef80d9 bad: висняк после BootCheck, 0 SPU). Откат.
+          export LP_NUM_THREADS=2
           # PS3_VFS_ROOT обязателен: raw-sys_fs слой (sys_fs.c) берёт root ТОЛЬКО
           # из этой переменной (лениво, см. translate_path) — derive_vfs_root из
           # EBOOT-пути действует только на cellFs-слой (ppu_fs.cpp). Без неё
@@ -1095,7 +1093,7 @@ jobs:
           # Лог режем: ALSA/повторы раздували его до неприличия (push падал).
           RL="$RUNNER_TEMP/hr/host-run.log"
           echo "host-run.log bytes: $(wc -c < "$RL")"
-          { echo "=== HEAD ($(date +%T)) ==="; head -c 20000 "$RL"; echo; echo "=== TAIL ==="; tail -c 120000 "$RL"; } > "diag/host-run-${{ github.run_id }}.txt"
+          { echo "=== HEAD ($(date +%T)) ==="; head -c 150000 "$RL"; echo; echo "=== TAIL ==="; tail -c 120000 "$RL"; } > "diag/host-run-${{ github.run_id }}.txt"
           grep -a "ia3-feed" "$RL" | tail -20000 > "diag/feed-lines-${{ github.run_id }}.txt" || true
           grep -a "fs\] open" "$RL" > "diag/fs-opens-${{ github.run_id }}.txt" || true
           grep -aE "audio-rate|audio-peak|RSX FPS|waitprof" "$RL" > "diag/audio-fps-${{ github.run_id }}.txt" || true
