@@ -1705,3 +1705,46 @@ class TestHarnessHeader:
         assert proc.returncode == 0, proc.stderr
         assert "mem[r3]=deadbeef" in proc.stdout
         assert "fpr0=1" in proc.stdout
+
+
+class TestParseFmodState:
+    """tools/parse_fmod_state.py — ф17t: probe v6 state -> harness replay file."""
+
+    DIAG = """[fmod-probe-state] f=0062A8E0 r26=00300000 r28=00300008 r29=00304884 r2=00c80000
+[fmod-probe-sec] f=0062A8E0 r26+00: 00000000 00000000 00301000 00000001 00000010 00000008 00000200 00000400
+[fmod-probe-sec] f=0062A8E0 r26+1C00: 00000000 00000000 00000001 00000003
+[fmod-probe-toc] f=0062A8E0: 00000000 3f000000 00000000 00000000 00000000 00000000 00000000 00000000
+[fmod-probe-sec] f=0062A8E0 r26+28A50: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[fmod-probe-ch] f=0062A8E0 k=0: 00301000 00000001 00000010 00000008 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[fmod-probe-out] f=0062A8E0: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[f62-force] enter f=00507AA0 n=0 r26=00300000 r28=00000000 r29=00000000 r2=00c80000
+"""
+
+    def test_parse_and_state_file(self, tmp_path):
+        import parse_fmod_state as pfs
+        diag = tmp_path / "diag.txt"
+        diag.write_text(self.DIAG, encoding="utf-8")
+        out = tmp_path / "states"
+        rc = pfs.main.__wrapped__ if False else None
+        caps = pfs.parse(diag.read_text(encoding="utf-8"))
+        assert len(caps) == 1
+        cap = caps[0]
+        assert cap.r26 == "00300000" and cap.r2 == "00c80000"
+        assert cap.toc[1] == "3f000000"
+        assert int(cap.sec1c00[3], 16) == 3
+        assert 0 in cap.chans and len(cap.chans[0]) == 28
+        assert cap.forced is True
+        text = cap.state_file_text()
+        assert text.startswith("r26=00300000 r28=00300008 r29=00304884 r2=00c80000\n")
+        assert "sec26=" in text and "toc=" in text and "ch0=" in text
+        assert "sec1c00=" in text and "sec28a50=" in text
+
+    def test_cli_writes_state_files(self, tmp_path, monkeypatch):
+        import parse_fmod_state as pfs
+        diag = tmp_path / "diag.txt"
+        diag.write_text(self.DIAG, encoding="utf-8")
+        monkeypatch.setattr(sys, "argv", ["parse_fmod_state.py", str(diag), "--out-dir", str(tmp_path / "out")])
+        assert pfs.main() == 0
+        files = list((tmp_path / "out").glob("fmod-state-*.txt"))
+        assert len(files) == 1
+        assert "r26=00300000" in files[0].read_text(encoding="utf-8")
