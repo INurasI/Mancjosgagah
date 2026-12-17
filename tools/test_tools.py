@@ -1590,7 +1590,7 @@ def test_ia3_feedprobe_inserts_and_is_idempotent(tmp_path, monkeypatch):
     # v4: FMOD family entry probes land INSIDE the function body
     text3 = (tmp_path / "modules" / "m1" / "ppu" / "r3.cpp").read_text(encoding="utf-8")
     for addr in ("005133A0", "00507AA0", "0062A8E0"):
-        assert f"[fmod-probe] f={addr} r5=%u r6=%u" in text3
+        assert f"[fmod-probe] f={addr} r3=%u r4=%u r5=%u r6=%u" in text3
         probe_pos = text3.index(f"[fmod-probe] f={addr}")
         defn_pos = text3.index(f"void func_{addr}(ppu_context* ctx) {{")
         assert defn_pos < probe_pos                      # after the definition line

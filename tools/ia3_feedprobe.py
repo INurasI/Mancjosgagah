@@ -59,10 +59,11 @@ ENTRY_RE_T = (
 ENTRY_PROBE_T = (
     "{ind}{{ static unsigned _fp_n = 0; "
     "if (_fp_n < 40 || (_fp_n % 200) == 0) "
-    "fprintf(stderr, \"[fmod-probe] f={addr} r5=%u r6=%u\\n\", "
+    "fprintf(stderr, \"[fmod-probe] f={addr} r3=%u r4=%u r5=%u r6=%u\\n\", "
+    "(uint32_t)ctx->gpr[3], (uint32_t)ctx->gpr[4], "
     "(uint32_t)ctx->gpr[5], (uint32_t)ctx->gpr[6]); "
     "_fp_n++; }} "
-    "/* ia3-feedprobe v4: FMOD family entry probe, env-gated */"
+    "/* ia3-feedprobe v4/v5: FMOD family entry probe (r3-r6, ABI capture), env-gated */"
 )
 
 MARK = "ia3-feedprobe"
