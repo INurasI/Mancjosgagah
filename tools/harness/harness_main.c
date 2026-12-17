@@ -190,6 +190,10 @@ int main(int argc, char** argv)
         vm_write32(base + 0x14, 8);
         vm_write32(base + 0x1C, 0x200);
         vm_write32(base + 0x20, 0x400);
+        /* ф17u КЛЮЧ: тело 62A8E0 грузит базу состояния ИЗ TOC-СЛОТА
+         * [r2-0x7D00] (строка 73 тела) — сид r26 как GPR затирается.
+         * Сеем глобальный указатель состояния в слот TOC. */
+        vm_write32(toc - 0x7D00ULL, (uint32_t)base);
         /* PCM: int16 BE рампа 1000..16000 */
         for (int i = 0; i < 16; i++) {
             int16_t s = (int16_t)(1000 * (i + 1));
