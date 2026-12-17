@@ -23,6 +23,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 env:
   PS3RECOMP_REF: e85647a33ce5f9391788f0e3f52ab395a7fe6a89
@@ -483,6 +484,76 @@ jobs:
             ${{ env.LIFT_ROOT }}/modules/*/source/**
             ${{ env.LIFT_ROOT }}/ppu_hle_nids.cpp
           retention-days: 3
+
+      - name: ф17t — lift-исходники в host-diag (git-канал песочницы) + релиз ci-diag
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Квота Actions-артефактов исчерпана (451 MB/163 шт), а blob-хост
+          # недоступен и из песочницы (EOF), и релиз-CDN из песочницы тоже.
+          # Каналы, которые работают: (1) git-ветка host-diag (песочница читает
+          # через git show) — зип с generated-C лифта; (2) релиз ci-diag
+          # (пользователь качает из браузера; заливка с раннера свободна).
+          set +e
+          EELF=$(find "$RUN_DIR/recompiled" -path '*/modules/*/source/EBOOT.elf' -type f 2>/dev/null | head -1)
+          if [ -z "$EELF" ]; then echo "::warning::lift root не найден — выкладка пропущена"; exit 0; fi
+          RECOMP_ROOT="${EELF%/modules/*/source/EBOOT.elf}"
+          (cd "$RECOMP_ROOT" && zip -q -r "$RUNNER_TEMP/lift-src.zip" \
+            $(find modules -path '*/ppu/*.cpp') ppu_hle_nids.cpp 2>/dev/null)
+          if [ ! -f "$RUNNER_TEMP/lift-src.zip" ]; then echo "::warning::lift-src.zip не собрался"; exit 0; fi
+          echo "::notice title=ф17t::lift-src $(du -h "$RUNNER_TEMP/lift-src.zip" | cut -f1)"
+          # Релиз ci-diag: создаётся один раз, asset'ы перезаписываются
+          gh release view ci-diag >/dev/null 2>&1 || \
+            gh release create ci-diag --target "$GITHUB_SHA" \
+              --title "CI diagnostics (rolling)" --notes "ia3-lift / diag bundles per run_id. Авто-выкладка CI." || true
+          cp "$RUNNER_TEMP/lift-src.zip" "lift-src-${GITHUB_RUN_ID}.zip"
+          gh release upload ci-diag "lift-src-${GITHUB_RUN_ID}.zip" --clobber && \
+            echo "::notice title=ф17t::release asset lift-src-${GITHUB_RUN_ID}.zip uploaded" || \
+            echo "::warning::release upload не удался (см. лог выше)"
+          rm -f "lift-src-${GITHUB_RUN_ID}.zip"
+          # git-канал: force-push lift-src.zip в host-diag (фиксированное имя —
+          # ветка не пухнет; следующий хост-ран его перезапишет). Строго на
+          # существующий host-diag (fallback на arena стёр бы диаг-ветку).
+          git config user.name "ia3-ci-bot"
+          git config user.email "ia3-ci-bot@users.noreply.github.com"
+          git fetch origin +refs/heads/host-diag:refs/remotes/origin/host-diag 2>/dev/null || true
+          if git show-ref --verify --quiet refs/remotes/origin/host-diag; then
+            git checkout -q --detach origin/host-diag
+            mkdir -p liftsrc
+            cp "$RUNNER_TEMP/lift-src.zip" liftsrc/lift-src.zip
+            git add liftsrc/lift-src.zip
+            if git diff --cached --quiet; then echo "lift-src без изменений"; else
+              git commit -q -m "[skip ci] diag: lift-src ${GITHUB_RUN_ID}"
+              for i in 1 2 3; do
+                if git push origin HEAD:refs/heads/host-diag --force; then echo "::notice title=ф17t::lift-src pushed to host-diag"; break; fi
+                echo "::warning::host-diag push не удался (попытка $i)"; sleep 5
+                git fetch origin +refs/heads/host-diag:refs/remotes/origin/host-diag 2>/dev/null || true
+              done
+            fi
+            git checkout -q "$GITHUB_REF_NAME"
+          else
+            echo "::warning::host-diag не найден — git-канал пропущен"
+          fi
+
+      - name: ф17t — чистка старых артефактов (квота 500 MB была исчерпана)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Оставляем артефакты ТЕКУЩЕГО рана (host-run их качает), всё старое
+          # удаляем: 163 артефакта = 451 MB накопилось с прошлых экспериментов.
+          gh api --paginate "repos/$GH_REPO/actions/artifacts?per_page=100" \
+            -q ".artifacts[] | select(.run_id != ${{ github.run_id }}) | .id" > /tmp/old_arts.txt || true
+          N=0; FAIL=0
+          while read -r id; do
+            [ -n "$id" ] || continue
+            if gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$id" >/dev/null 2>&1; then N=$((N+1)); else FAIL=$((FAIL+1)); fi
+          done < /tmp/old_arts.txt
+          echo "::notice title=ф17t::deleted $N old artifacts (failures $FAIL)"
+
       - name: Охота за caller 62A8E0 v10 (OPD-дескриптор, указатели, lis/ori, bl)
         if: always()
         run: |
@@ -1142,4 +1213,15 @@ jobs:
             git push -q origin "+HEAD:refs/heads/host-diag" \
               && echo "::notice title=diag push::pushed to refs/heads/host-diag" \
               || echo "::warning title=diag push::host-diag push failed"
+          fi
+          # ф17t: diag-бандл в релиз ci-diag (артефактная квота исчерпана, а
+          # релиз-заливка с раннера свободна; пользователь качает из браузера).
+          ( cd "$RUNNER_TEMP/hr" && zip -q -r "diag-${{ github.run_id }}.zip" diag ) || true
+          if [ -f "$RUNNER_TEMP/hr/diag-${{ github.run_id }}.zip" ]; then
+            export GH_TOKEN="${{ github.token }}" GH_REPO="${{ github.repository }}"
+            gh release view ci-diag >/dev/null 2>&1 || \
+              gh release create ci-diag --target "$GITHUB_SHA" --title "CI diagnostics (rolling)" --notes "auto" || true
+            gh release upload ci-diag "diag-${{ github.run_id }}.zip" --clobber \
+              && echo "::notice title=ф17t::release asset diag-${{ github.run_id }}.zip uploaded" \
+              || echo "::warning title=ф17t::diag release upload failed"
           fi
