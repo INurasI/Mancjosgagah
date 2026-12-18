@@ -1218,20 +1218,34 @@ jobs:
             # ф17t: 3 попытки. ф17v: force-push orphan-дерева ЗАТИРАЛ liftsrc/,
             # который только что запушил build job — новый пуш строит ДЕРЕВО
             # поверх текущего host-diag (plumbing commit-tree), liftsrc выживает.
+            # ф17w: УРОК run 50240399476 — опечатка _TREE/$TREE дала commit-tree
+            # пустое дерево, _NEW стал пуст и "+:refs/heads/host-diag" превратился
+            # в REFSPEC УДАЛЕНИЯ (ветка стёрта). Теперь: Sha-переменные с одним
+            # именем, commit-tree без родителя при пустом $_PARENT разбит на
+            # ветки, push ТОЛЬКО с проверенным непустым SHA (delete-refspec
+            # невозможен структурно).
             for _i in 1 2 3; do
               git fetch --force origin "+refs/heads/host-diag:refs/remotes/origin/host-diag" || true
-              if git rev-parse FETCH_HEAD >/dev/null 2>&1; then
+              if git rev-parse --verify -q FETCH_HEAD >/dev/null; then
                 git read-tree FETCH_HEAD
-                _PARENT="-p FETCH_HEAD"
+                _BASE=p
               else
                 git read-tree HEAD
-                _PARENT=""
+                _BASE=""
               fi
               git add diag/
-              _TREE=$(git write-tree)
-              _NEW=$(git commit-tree "$TREE" $_PARENT -m "[skip ci] diag: host-run ${{ github.run_id }}")
-              if git push -q origin "+$_NEW:refs/heads/host-diag"; then
-                echo "::notice title=diag push::pushed $_NEW to refs/heads/host-diag (try $_i)"
+              _WT=$(git write-tree)
+              if [ -n "$_BASE" ]; then
+                _NEW=$(git commit-tree "$_WT" -p FETCH_HEAD -m "[skip ci] diag: host-run ${{ github.run_id }}")
+              else
+                _NEW=$(git commit-tree "$_WT" -m "[skip ci] diag: host-run ${{ github.run_id }}")
+              fi
+              case "$_NEW" in
+                [0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) ;;
+                *) echo "::error title=diag push::commit-tree вернул пустой SHA ($_NEW) — пуш отменён (защита от delete-refspec)" >&2; break ;;
+              esac
+              if git push -q origin "+${_NEW}:refs/heads/host-diag"; then
+                echo "::notice title=diag push::pushed ${_NEW} to refs/heads/host-diag (try $_i)"
                 break
               fi
               echo "::warning title=diag push::attempt $_i failed" >&2
