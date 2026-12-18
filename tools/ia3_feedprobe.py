@@ -145,7 +145,7 @@ GLOBAL_PROBE_T = (
     {ind}      for (uint32_t _k = 0; _k < 4; _k++) {{
     {ind}        uint32_t _r0 = _vb + 0x6C64u + _k * 0x30u;
     {ind}        fprintf(stderr, "[fmod-gvr] f={addr} vr%u-%u:", 2*_k, 2*_k+1);
-    {ind}        for (int _w = 0; _w < 6; _w++) fprintf(stderr, " %08x", vm_read32(_r0 + 4 * _w));
+    {ind}        for (int _w = 0; _w < 12; _w++) fprintf(stderr, " %08x", vm_read32(_r0 + 4 * _w));
     {ind}        fprintf(stderr, "\n"); }} }}
     {ind}    if (_p24 >= 0x10000u && _p24 < 0x80000000u) {{
     {ind}      fprintf(stderr, "[fmod-g24] f={addr}: %08x %08x %08x %08x\n",
