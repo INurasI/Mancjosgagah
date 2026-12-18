@@ -1596,9 +1596,9 @@ def test_ia3_feedprobe_inserts_and_is_idempotent(tmp_path, monkeypatch):
         defn_pos = text3.index(f"void func_{addr}(ppu_context* ctx) {{")
         assert defn_pos < probe_pos                      # after the definition line
     rep = json.loads((tmp_path / "fp.json").read_text(encoding="utf-8"))
-    # v8: r.cpp: call-site + state + global = 3; r2.cpp: two call sites = 2;
-    # r3.cpp: 3 state + 3 global + force = 7 => 12
-    assert rep["insertions"] == 12
+    # v8.1: r.cpp: call-site + state + global + e62 = 4; r2.cpp: two call sites = 2;
+    # r3.cpp: 3 state + 3 global + 1 e62 (только 0062A8E0) + force = 8 => 14
+    assert rep["insertions"] == 14
     # v8: TOC-based global dump попадает в каждый STATE_FUNCS-адрес
     for addr in ("005133A0", "00507AA0", "0062A8E0"):
         assert f"[fmod-global] f={addr} n=%u" in text3

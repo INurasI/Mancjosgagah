@@ -153,6 +153,15 @@ GLOBAL_PROBE_T = (
     {ind}  }} }} _gs_n++; }}
     {ind}/* ia3-feedprobe v8: TOC-based global audio-state dump (works in menu, no r26 needed), env-gated */"""
 )
+
+E62_PROBE_T = (
+    r"""{ind}{{ static unsigned _e62 = 0;
+    {ind}  if (_e62 < 2 || (_e62 % 1000000) == 0)
+    {ind}    fprintf(stderr, "[fmod-e62] hit n=%u r3=%08x r26=%08x r28=%08x\n", _e62,
+    {ind}      (uint32_t)ctx->gpr[3], (uint32_t)ctx->gpr[26], (uint32_t)ctx->gpr[28]);
+    {ind}  _e62++; }}
+    {ind}/* ia3-feedprobe v8.1: unconditional 62A8E0 call counter — resolves the 4FF310-gate paradox */"""
+)
 ENTRY_PROBE_T = (
     "{ind}{{ static unsigned _fp_n = 0; "
     "if (_fp_n < 40 || (_fp_n % 200) == 0) "
@@ -216,6 +225,14 @@ def patch_source(text: str, where: str, report: dict) -> str:
             patches.append((
                 re.compile(ENTRY_RE_T.format(addr=addr), re.M),
                 GLOBAL_PROBE_T.replace("{addr}", addr),
+                True,
+            ))
+        if addr == "0062A8E0":
+            # ф17w: безусловный счётчик вызовов — разрешить парадокс гейта
+            # (4FF310 возвращает 1, но зонды 62A8E0 молчат).
+            patches.append((
+                re.compile(ENTRY_RE_T.format(addr=addr), re.M),
+                E62_PROBE_T,
                 True,
             ))
     for regex, tmpl, after in patches:
