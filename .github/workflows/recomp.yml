@@ -1215,16 +1215,26 @@ jobs:
           git add diag/
           if ! git diff --cached --quiet; then
             git commit -q -m "[skip ci] diag: host-run ${{ github.run_id }}"
-            # Отдельная ветка = ноль гонок с diag-коммитами recomp job (force-push).
-            # ф17t: 3 попытки с fetch-rebase — одиночный пуш иногда падает
-            # транзиентно (run 50116700893 потерял весь diag).
+            # ф17t: 3 попытки. ф17v: force-push orphan-дерева ЗАТИРАЛ liftsrc/,
+            # который только что запушил build job — новый пуш строит ДЕРЕВО
+            # поверх текущего host-diag (plumbing commit-tree), liftsrc выживает.
             for _i in 1 2 3; do
-              if git push -q origin "+HEAD:refs/heads/host-diag"; then
-                echo "::notice title=diag push::pushed to refs/heads/host-diag (try $_i)"
+              git fetch --force origin "+refs/heads/host-diag:refs/remotes/origin/host-diag" || true
+              if git rev-parse FETCH_HEAD >/dev/null 2>&1; then
+                git read-tree FETCH_HEAD
+                _PARENT="-p FETCH_HEAD"
+              else
+                git read-tree HEAD
+                _PARENT=""
+              fi
+              git add diag/
+              _TREE=$(git write-tree)
+              _NEW=$(git commit-tree "$TREE" $_PARENT -m "[skip ci] diag: host-run ${{ github.run_id }}")
+              if git push -q origin "+$_NEW:refs/heads/host-diag"; then
+                echo "::notice title=diag push::pushed $_NEW to refs/heads/host-diag (try $_i)"
                 break
               fi
               echo "::warning title=diag push::attempt $_i failed" >&2
-              git fetch origin "+refs/heads/host-diag:refs/remotes/origin/host-diag" || true
               sleep 8
             done
           fi
