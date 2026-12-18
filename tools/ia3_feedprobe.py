@@ -110,6 +110,49 @@ STATE_PROBE_T = (
     "}} _sp_n++; }} "
     "/* ia3-feedprobe v6: 62A8E0/62BD64 state dump (r26-struct + TOC), env-gated */"
 )
+
+GLOBAL_PROBE_T = (
+    r"""{ind}{{ static unsigned _gs_n = 0; const ppu_mm _mm = ppu_mm_take(); (void)_mm;
+    {ind}  if (_gs_n < 4 || (_gs_n % 200) == 0) {{
+    {ind}  uint32_t _t2 = (uint32_t)ctx->gpr[2];
+    {ind}  if (_t2 >= 0x10000u && _t2 < 0x80000000u) {{
+    {ind}    uint32_t _p26 = vm_read32(_t2 - 0x7D00ULL), _p30 = vm_read32(_t2 - 0x7C4CULL), _p24 = vm_read32(_t2 - 0x7C80ULL);
+    {ind}    fprintf(stderr, "[fmod-global] f={addr} n=%u toc=%08x p26=%08x p30=%08x p24=%08x\n", _gs_n, _t2, _p26, _p30, _p24);
+    {ind}    fprintf(stderr, "[fmod-gtoc] f={addr}: %08x %08x %08x %08x %08x %08x %08x %08x\n",
+    {ind}      vm_read32(_t2-0x7D00ULL), vm_read32(_t2-0x7D04ULL), vm_read32(_t2-0x7CB0ULL), vm_read32(_t2-0x7CBCULL),
+    {ind}      vm_read32(_t2-0x7C4CULL), vm_read32(_t2-0x7C50ULL), vm_read32(_t2-0x7C40ULL), vm_read32(_t2-0x7C80ULL));
+    {ind}    if (_p26 >= 0x10000u && _p26 < 0x80000000u) {{
+    {ind}      fprintf(stderr, "[fmod-g26] f={addr} p26+00: %08x %08x %08x %08x %08x %08x %08x %08x\n",
+    {ind}        vm_read32(_p26+0x0), vm_read32(_p26+0x4), vm_read32(_p26+0x8), vm_read32(_p26+0xC),
+    {ind}        vm_read32(_p26+0x10), vm_read32(_p26+0x14), vm_read32(_p26+0x18), vm_read32(_p26+0x1C));
+    {ind}      fprintf(stderr, "[fmod-g26] f={addr} p26+1C00: %08x %08x %08x %08x\n",
+    {ind}        vm_read32(_p26+0x1C00), vm_read32(_p26+0x1C04), vm_read32(_p26+0x1C08), vm_read32(_p26+0x1C0C));
+    {ind}      fprintf(stderr, "[fmod-g26] f={addr} p26+5A50: %08x %08x %08x %08x\n",
+    {ind}        vm_read32(_p26+0x5A50), vm_read32(_p26+0x5A54), vm_read32(_p26+0x5A58), vm_read32(_p26+0x5A5C));
+    {ind}      {{ uint32_t _cc = vm_read32(_p26+0x4);
+    {ind}        for (uint32_t _k = 0; _k < 2 && _k < _cc; _k++) {{
+    {ind}          uint32_t _b = _p26 + 8 + _k * 0x70;
+    {ind}          fprintf(stderr, "[fmod-gch] f={addr} k=%u:", _k);
+    {ind}          for (int _w = 0; _w < 28; _w++) fprintf(stderr, " %08x", vm_read32(_b + 4 * _w));
+    {ind}          fprintf(stderr, "\n"); }}
+    {ind}        fprintf(stderr, "[fmod-gout] f={addr}:");
+    {ind}        for (int _w = 0; _w < 8; _w++) fprintf(stderr, " %08x", vm_read32(_p26 + 0x4880 + 4 * _w));
+    {ind}        fprintf(stderr, "\n"); }} }}
+    {ind}    if (_p30 >= 0x10000u && _p30 < 0x80000000u) {{
+    {ind}      uint32_t _vb = _p30 + 0x20000u;
+    {ind}      fprintf(stderr, "[fmod-g30] f={addr} acc8000: %08x %08x %08x %08x\n",
+    {ind}        vm_read32(_vb+0x8000), vm_read32(_vb+0x8004), vm_read32(_vb+0x8008), vm_read32(_vb+0x800C));
+    {ind}      for (uint32_t _k = 0; _k < 4; _k++) {{
+    {ind}        uint32_t _r0 = _vb + 0x6C64u + _k * 0x30u;
+    {ind}        fprintf(stderr, "[fmod-gvr] f={addr} vr%u-%u:", 2*_k, 2*_k+1);
+    {ind}        for (int _w = 0; _w < 6; _w++) fprintf(stderr, " %08x", vm_read32(_r0 + 4 * _w));
+    {ind}        fprintf(stderr, "\n"); }} }}
+    {ind}    if (_p24 >= 0x10000u && _p24 < 0x80000000u) {{
+    {ind}      fprintf(stderr, "[fmod-g24] f={addr}: %08x %08x %08x %08x\n",
+    {ind}        vm_read32(_p24+0x0), vm_read32(_p24+0x20), vm_read32(_p24+0x40), vm_read32(_p24+0x44)); }}
+    {ind}  }} }} _gs_n++; }}
+    {ind}/* ia3-feedprobe v8: TOC-based global audio-state dump (works in menu, no r26 needed), env-gated */"""
+)
 ENTRY_PROBE_T = (
     "{ind}{{ static unsigned _fp_n = 0; "
     "if (_fp_n < 40 || (_fp_n % 200) == 0) "
@@ -165,6 +208,14 @@ def patch_source(text: str, where: str, report: dict) -> str:
             patches.append((
                 re.compile(ENTRY_RE_T.format(addr=addr), re.M),
                 FORCE_PROBE_T.replace("{addr}", addr),
+                True,
+            ))
+        if addr in STATE_FUNCS:
+            # ф17u3 probe v8: TOC-based global dump — работает и в меню
+            # (62A8E0 не вызывается, но 507AA0/5133A0 живут).
+            patches.append((
+                re.compile(ENTRY_RE_T.format(addr=addr), re.M),
+                GLOBAL_PROBE_T.replace("{addr}", addr),
                 True,
             ))
     for regex, tmpl, after in patches:

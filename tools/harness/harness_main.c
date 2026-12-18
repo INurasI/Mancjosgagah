@@ -340,6 +340,7 @@ int main(int argc, char** argv)
         FILE* sf = fopen(argv[3], "r");
         if (!sf) { fprintf(stderr, "[harness] нет файла состояния %s\n", argv[3]); return 4; }
         uint64_t s26 = 0, s28 = 0, s29 = 0, s2 = 0;
+        uint64_t vbase = 0, pbase = 0;   /* v8: голосовые записи / p24 */
         char line[2048];
         while (fgets(line, sizeof line, sf)) {
             char* nl = strchr(line, '\n'); if (nl) *nl = 0;
@@ -364,6 +365,40 @@ int main(int argc, char** argv)
                 uint32_t w[8]; int n = 0; char* t = strtok(line + 9, " ");
                 while (t && n < 8) { w[n++] = (uint32_t)strtoul(t, NULL, 16); t = strtok(NULL, " "); }
                 for (int i = 0; i < n; i++) vm_write32(s26 + 0x28A50 + 4 * i, w[i]);
+            } else if (!strncmp(line, "sec5a50=", 8)) {
+                /* ф17u3: коэффициенты loop B lerp (r26+0x5A50+i*4) */
+                uint32_t w[4]; int n = 0; char* t = strtok(line + 8, " ");
+                while (t && n < 4) { w[n++] = (uint32_t)strtoul(t, NULL, 16); t = strtok(NULL, " "); }
+                for (int i = 0; i < n; i++) vm_write32(s26 + 0x5A50 + 4 * i, w[i]);
+            } else if (!strncmp(line, "gtoc=", 5)) {
+                /* ф17u3: v8 gtoc-слоты [-0x7D00,-0x7D04,-0x7CB0,-0x7CBC,
+                 * -0x7C4C,-0x7C50,-0x7C40,-0x7C80] — база состояния, голосовые
+                 * записи и p24 среди них */
+                static const uint64_t goff[8] = { 0x7D00, 0x7D04, 0x7CB0, 0x7CBC, 0x7C4C, 0x7C50, 0x7C40, 0x7C80 };
+                uint32_t w[8]; int n = 0; char* t = strtok(line + 5, " ");
+                while (t && n < 8) { w[n++] = (uint32_t)strtoul(t, NULL, 16); t = strtok(NULL, " "); }
+                for (int i = 0; i < n; i++) vm_write32(s2 - goff[i], w[i]);
+            } else if (!strncmp(line, "vbase=", 6)) {
+                vbase = strtoull(line + 6, NULL, 16);
+            } else if (!strncmp(line, "pb=", 3)) {
+                pbase = strtoull(line + 3, NULL, 16);
+            } else if (!strncmp(line, "vr", 2) && vbase) {
+                /* голосовая запись k (6 слов) на vbase+0x20000+0x6C64+k*0x18 */
+                int k = atoi(line + 2);
+                uint32_t w[6]; int n = 0; char* eq = strchr(line, '=');
+                if (eq) { char* t = strtok(eq + 1, " ");
+                    while (t && n < 6) { w[n++] = (uint32_t)strtoul(t, NULL, 16); t = strtok(NULL, " "); } }
+                uint64_t rec = vbase + 0x20000ULL + 0x6C64ULL + (uint64_t)k * 0x18;
+                for (int i = 0; i < n; i++) vm_write32(rec + 4 * i, w[i]);
+            } else if (!strncmp(line, "acc8000=", 8) && vbase) {
+                uint32_t w[4]; int n = 0; char* t = strtok(line + 8, " ");
+                while (t && n < 4) { w[n++] = (uint32_t)strtoul(t, NULL, 16); t = strtok(NULL, " "); }
+                for (int i = 0; i < n; i++) vm_write32(vbase + 0x20000ULL + 0x8000ULL + 4 * i, w[i]);
+            } else if (!strncmp(line, "p24=", 4) && pbase) {
+                static const uint64_t poff[4] = { 0x0, 0x20, 0x40, 0x44 };
+                uint32_t w[4]; int n = 0; char* t = strtok(line + 4, " ");
+                while (t && n < 4) { w[n++] = (uint32_t)strtoul(t, NULL, 16); t = strtok(NULL, " "); }
+                for (int i = 0; i < n; i++) vm_write32(pbase + poff[i], w[i]);
             } else if (!strncmp(line, "ch", 2)) {
                 int k = atoi(line + 2);
                 uint32_t w[28]; int n = 0; char* eq = strchr(line, '=');

@@ -1596,10 +1596,14 @@ def test_ia3_feedprobe_inserts_and_is_idempotent(tmp_path, monkeypatch):
         defn_pos = text3.index(f"void func_{addr}(ppu_context* ctx) {{")
         assert defn_pos < probe_pos                      # after the definition line
     rep = json.loads((tmp_path / "fp.json").read_text(encoding="utf-8"))
-    # r.cpp: call-site + state probe (it defines the resampler 0062A8E0),
-    # r2.cpp: two call sites, r3.cpp: three state probes + force probe
-    # (00507AA0 в FORCE_FUNC) => 8
-    assert rep["insertions"] == 8
+    # v8: r.cpp: call-site + state + global = 3; r2.cpp: two call sites = 2;
+    # r3.cpp: 3 state + 3 global + force = 7 => 12
+    assert rep["insertions"] == 12
+    # v8: TOC-based global dump попадает в каждый STATE_FUNCS-адрес
+    for addr in ("005133A0", "00507AA0", "0062A8E0"):
+        assert f"[fmod-global] f={addr} n=%u" in text3
+    gp = text3.index("[fmod-global] f=0062A8E0")
+    assert text3.index("void func_0062A8E0(ppu_context* ctx) {") < gp
     monkeypatch.setattr(sys, "argv", argv)
     assert ia3_feedprobe.main() == 0
 
@@ -1748,3 +1752,46 @@ class TestParseFmodState:
         files = list((tmp_path / "out").glob("fmod-state-*.txt"))
         assert len(files) == 1
         assert "r26=00300000" in files[0].read_text(encoding="utf-8")
+
+    DIAG_V8 = """[fmod-global] f=00507AA0 n=0 toc=0071e664 p26=00300000 p30=00310000 p24=00320000
+[fmod-gtoc] f=00507AA0: 00300000 00000000 00000000 00000000 00310000 00000000 00000000 00320000
+[fmod-g26] f=00507AA0 p26+00: 00000000 00000001 00301000 00000001 00000010 00000008 00000000 00000000
+[fmod-g26] f=00507AA0 p26+1C00: 00000000 00000000 00000000 00000064
+[fmod-g26] f=00507AA0 p26+5A50: 3f800000 3e800000 00000000 00000000
+[fmod-gch] f=00507AA0 k=0: 00301000 00000002 00000010 00000001 00000008 00000000 00000000 00000000 00000200 00000400 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[fmod-gout] f=00507AA0: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[fmod-g30] f=00507AA0 acc8000: 00000000 00000000 00000000 00000000
+[fmod-gvr] f=00507AA0 vr0-1: 00000000 3f000000 3f800000 00000000 00000000 00000003 00000000 3f000000 3f800000 00000000 00000000 00000003
+[fmod-g24] f=00507AA0: 00320040 00000000 00000008 00000000
+"""
+
+    def test_parse_v8_global_capture(self, tmp_path):
+        """ф17u3: [fmod-global] сам открывает capture; gtoc/vr/p24 -> state-файл."""
+        from parse_fmod_state import parse
+        caps = parse(self.DIAG_V8)
+        assert len(caps) == 1
+        cap = caps[0]
+        assert cap.global_n == 0
+        assert cap.r26 == "00300000"
+        assert cap.vbase == "00310000" and cap.pbase == "00320000"
+        assert cap.toc_global is True and cap.toc[0] == "00300000"
+        assert cap.sec26[1] == "00000001"          # channels=1
+        assert cap.sec5a50[0] == "3f800000"
+        assert len(cap.vr) == 2 and cap.vr[0][2] == "3f800000" and cap.vr[1][5] == "00000003"
+        assert cap.p24[0] == "00320040" and cap.p24[2] == "00000008"
+        sf = cap.state_file_text()
+        assert "gtoc=00300000" in sf               # не toc= (слоты другие!)
+        assert "vbase=00310000" in sf and "pb=00320000" in sf
+        assert "vr0=00000000 3f000000" in sf
+        assert "p24=00320040 00000000 00000008" in sf
+        assert "sec5a50=3f800000" in sf
+
+    def test_parse_v8_mixed_with_v6(self, tmp_path):
+        """v6-захваты и v8-захваты в одном логе живут раздельно."""
+        from parse_fmod_state import parse
+        caps = parse(self.DIAG + "\n" + self.DIAG_V8)
+        assert len(caps) == 2
+        assert caps[0].global_n is None            # v6 state-capture
+        assert caps[0].toc_global is False
+        assert caps[1].global_n == 0               # v8 global-capture
+

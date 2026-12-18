@@ -1175,7 +1175,7 @@ jobs:
           # ф17q: вся хронология событий (без usleep/WAIT-спама) — bad-раны
           # теряли середину trimmed-лога именно там, где игра решала, создавать
           # ли SPU-задачи (runs 49860336778/49993547319: 0 CreateTask за 21 мин).
-          grep -aE "fmod-probe|f62-force|CreateTask|dispatch HIT|dispatch MISS|taskset\]|CreateTaskset|JoinTaskset|\[cellSpurs\]|audio-peak|audio-ring|\[fs\]|sys_fs|SaveData|BootCheck|ContentPermit|LoadModule|Trophy|spu_workload|spurs|LV2|WAKE|usercmd|CLEAR_SURFACE|DRAW_" "$RL" > "diag/host-run-events-${{ github.run_id }}.txt" || true
+          grep -aE "fmod-probe|fmod-g|f62-force|CreateTask|dispatch HIT|dispatch MISS|taskset\]|CreateTaskset|JoinTaskset|\[cellSpurs\]|audio-peak|audio-ring|\[fs\]|sys_fs|SaveData|BootCheck|ContentPermit|LoadModule|Trophy|spu_workload|spurs|LV2|WAKE|usercmd|CLEAR_SURFACE|DRAW_" "$RL" > "diag/host-run-events-${{ github.run_id }}.txt" || true
           grep -aE "audio-rate|audio-peak|RSX FPS|waitprof" "$RL" > "diag/audio-fps-${{ github.run_id }}.txt" || true
           grep -av "ALSA lib" "$RL" | tail -c 100000 > "diag/host-run-noalsa-${{ github.run_id }}.txt" || true
           cp "$RUNNER_TEMP/hr/feedprobe_report.json" "diag/feedprobe_report-${{ github.run_id }}.json" 2>/dev/null || true
@@ -1250,4 +1250,3 @@ jobs:
               || echo "::warning title=ф17t::diag release upload failed"
           fi
 
-# ф17v capture run (marker commit; no functional change)
