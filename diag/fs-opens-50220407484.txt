@@ -1,0 +1,11 @@
+[sys_fs] open OK: /home/runner/work/_temp/hr/isofull/PS3_GAME/USRDIR/DATA/FILELIST.BIN
+[fs] open '/dev_bdvd/PS3_GAME/USRDIR/DATA/FILELIST.BIN' -> fd 3
+[fs] open '/dev_bdvd/PS3_GAME/USRDIR/DATA/FILELIST.000' -> fd 3
+[sys_fs] open OK: /home/runner/work/_temp/hr/isofull/PS3_GAME/USRDIR/DATA/FILE_COM.BIN
+[fs] open '/dev_bdvd/PS3_GAME/USRDIR/DATA/FILE_COM.BIN' -> fd 4
+[sys_fs] open OK: /home/runner/work/_temp/hr/isofull/PS3_GAME/USRDIR/DATA/FILE_RUS.BIN
+[fs] open '/dev_bdvd/PS3_GAME/USRDIR/DATA/FILE_RUS.BIN' -> fd 4
+[fs] open '/dev_bdvd/PS3_GAME/USRDIR/DATA/FILE_RUS.000' -> fd 4
+[fs] open '/dev_bdvd/PS3_GAME/USRDIR/DATA/ICON/ICON0.PNG' -> fd 5
+[fs] open '/dev_bdvd/PS3_GAME/USRDIR/DATA/ICON/ICON0.PNG' -> fd 5
+[fs] open '/dev_bdvd/PS3_GAME/USRDIR/DATA/FILE_COM.000' -> fd 5

@@ -1,0 +1,614 @@
+[0/2] Re-checking globbed directories...
+[1/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/audio/cellMic.c.o
+[2/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/audio/cellVoice.c.o
+[3/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellAdec.c.o
+[4/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellAdecCelp8.c.o
+[5/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellAdecAtrac3p.c.o
+[6/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellDmux.c.o
+[7/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellGifDec.c.o
+[8/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/audio/cellAudio.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/audio/cellAudio.c:168:27: warning: unused variable 'g_audio_dropped' [-Wunused-variable]
+  168 | static unsigned long long g_audio_dropped;   /* frames the device had no room for */
+      |                           ^~~~~~~~~~~~~~~
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/audio/cellAudio.c:287:13: warning: unused function 'audio_backend_wait' [-Wunused-function]
+  287 | static void audio_backend_wait(void) { SDL_Delay(1); }
+      |             ^~~~~~~~~~~~~~~~~~
+2 warnings generated.
+[9/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellAtrac.c.o
+[10/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellJpgDec.c.o
+[11/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellPamf.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/codec/cellPamf.c:69:12: warning: unused function 'be64' [-Wunused-function]
+   69 | static u64 be64(const void* p)
+      |            ^~~~
+1 warning generated.
+[12/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellJpgEnc.c.o
+[13/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellSail.c.o
+[14/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellVdec.c.o
+[15/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellVdecDivx.c.o
+[16/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/ffmpeg_runtime.c.o
+[17/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellVpost.c.o
+[18/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/vdec_ffmpeg.c.o
+[19/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/filesystem/cellFsUtility.c.o
+[20/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/filesystem/cellFs.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/filesystem/cellFs.c:535:24: warning: cast to smaller integer type 'uint32_t' (aka 'unsigned int') from 'void *' [-Wvoid-pointer-to-int-cast]
+  535 |         vm_watch_touch((uint32_t)buf, (uint32_t)nbytes);
+      |                        ^~~~~~~~~~~~~
+1 warning generated.
+[21/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellPngEnc.c.o
+[22/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/font/cellFontFT.c.o
+[23/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/font/cellFreeType.c.o
+[24/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/filesystem/edat.c.o
+[25/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/hardware/cellCamera.c.o
+[26/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/hardware/cellGem.c.o
+[27/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/font/cellL10n.c.o
+[28/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/hardware/cellUsbd.c.o
+[29/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/input/cellKb.c.o
+[30/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/input/cellMouse.c.o
+[31/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellAvconfExt.c.o
+[32/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellBGDL.c.o
+[33/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellGameExec.c.o
+[34/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellGameRecording.c.o
+[35/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/input/cellPad.c.o
+[36/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellImeJp.c.o
+[37/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellLicenseArea.c.o
+[38/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellKey2char.c.o
+[39/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellMusicDecode.c.o
+[40/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellMusicDecode2.c.o
+[41/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellMusicExport.c.o
+[42/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellOskDialog.c.o
+[43/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellOvis.c.o
+[44/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellPhotoExport.c.o
+[45/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellPhotoImport.c.o
+[46/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellPrint.c.o
+[47/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellRemotePlay.c.o
+[48/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellScreenshot.c.o
+[49/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellSheap.c.o
+[50/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellSubdisplay.c.o
+[51/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellVideoExport.c.o
+[52/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/osk_headless.c.o
+[53/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellVideoUpload.c.o
+[54/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/font/cellFont.c.o
+[55/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/osk_native.c.o
+[56/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellHttps.c.o
+[57/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellNet.c.o
+[58/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellHttpUtil.c.o
+[59/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellRudp.c.o
+[60/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellHttp.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/network/cellHttp.c:210:10: warning: unused variable 'saved' [-Wunused-variable]
+  210 |     char saved = *hdr_end;
+      |          ^~~~~
+1 warning generated.
+[61/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellNetCtl.c.o
+[62/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellPngDec.c.o
+[63/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellSysutilAvc2.c.o
+[64/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellSsl.c.o
+[65/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/np_psnr.c.o
+[66/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpBasic.c.o
+[67/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNp.c.o
+[68/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/psnr/psnr.c.o
+[69/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpClans.c.o
+[70/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpCommerce.c.o
+[71/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpCommerce2.c.o
+[72/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpLookup.c.o
+[73/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpSns.c.o
+[74/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpSignaling.c.o
+[75/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpScore.c.o
+[76/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpUtil.c.o
+[77/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpTus.c.o
+[78/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpTrophy.c.o
+[79/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/spurs/cellDaisy.c.o
+[80/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/trophy_pack.c.o
+[81/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/spurs/cellFiber.c.o
+[82/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpMatching2.c.o
+[83/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sysNet.c.o
+[84/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/spurs/spurs_pm.c.o
+[85/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/spurs/cellSpursJq.c.o
+[86/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/spurs/spurs_taskset.c.o
+[87/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/sync/cellSync2.c.o
+[88/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/sync/cellSync.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/sync/cellSync.c:535:53: warning: comparison of integers of different signs: 's32' (aka 'int') and 'unsigned int' [-Wsign-compare]
+  535 |     while ((rc = cellSyncQueueTryPush(queue, data)) == CELL_SYNC_ERROR_BUSY)
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  ^  ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/sync/cellSync.c:560:54: warning: comparison of integers of different signs: 's32' (aka 'int') and 'unsigned int' [-Wsign-compare]
+  560 |     while ((rc = sq_take(queue, data, sq_pop_begin)) == CELL_SYNC_ERROR_BUSY)
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  ^  ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/sync/cellSync.c:569:55: warning: comparison of integers of different signs: 's32' (aka 'int') and 'unsigned int' [-Wsign-compare]
+  569 |     while ((rc = sq_take(queue, data, sq_peek_begin)) == CELL_SYNC_ERROR_BUSY)
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  ^  ~~~~~~~~~~~~~~~~~~~~
+3 warnings generated.
+[89/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellGame.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/system/cellGame.c:89:13: warning: unused variable 's_exit_param' [-Wunused-variable]
+   89 | static char s_exit_param[256] = "";
+      |             ^~~~~~~~~~~~
+1 warning generated.
+[90/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellMsgDialog.c.o
+[91/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellSysmodule.c.o
+[92/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellRtc.c.o
+[93/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellSysutilNpEula.c.o
+[94/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellUserInfo.c.o
+[95/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellSysutil.c.o
+[96/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/sys_interrupt.c.o
+[97/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellSaveData.c.o
+[98/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/sysPrxForUser.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/system/sysPrxForUser.c:117:22: warning: unused variable 's_threads' [-Wunused-variable]
+  117 | static PrxThreadSlot s_threads[MAX_PRX_THREADS];
+      |                      ^~~~~~~~~
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/system/sysPrxForUser.c:118:12: warning: unused variable 's_next_thread_id' [-Wunused-variable]
+  118 | static u64 s_next_thread_id = 0x10000; /* start high to avoid collision with sys_ppu_thread */
+      |            ^~~~~~~~~~~~~~~~
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/system/sysPrxForUser.c:128:14: warning: unused function 'prx_thread_entry' [-Wunused-function]
+  128 | static void* prx_thread_entry(void* param)
+      |              ^~~~~~~~~~~~~~~~
+3 warnings generated.
+[99/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/cellVideoOut.c.o
+[100/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/cellResc.c.o
+[101/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_capture.c.o
+[102/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_d3d12_backend.c.o
+[103/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_d3d12_engine.c.o
+[104/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_commands.c.o
+[105/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/spurs/cellSpurs.c.o
+[106/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_dispatch.c.o
+[107/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_hdr_display.c.o
+[108/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_host_mouse.c.o
+[109/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_live_draw.c.o
+[110/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_live_draw_config.c.o
+[111/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_null_backend.c.o
+[112/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_fp_decompiler.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_fp_decompiler.c:1377:34: warning: '/*' within block comment [-Wcomment]
+ 1377 |              * 28-30): 1/2/3 = *2/*4/*8, 5/6/7 = /2//4//8; applied to the
+      |                                  ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_fp_decompiler.c:1377:37: warning: '/*' within block comment [-Wcomment]
+ 1377 |              * 28-30): 1/2/3 = *2/*4/*8, 5/6/7 = /2//4//8; applied to the
+      |                                     ^
+2 warnings generated.
+[113/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_present_pace.c.o
+[114/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_texture_layout.c.o
+[115/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_tiling.c.o
+[116/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_vertex_fetch.c.o
+[117/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/cellGcmSys.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/cellGcmSys.c:3409:46: warning: variable 'armed_word' set but not used [-Wunused-but-set-variable]
+ 3409 |                     static u32 armed_io = 0, armed_word = 0;
+      |                                              ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/cellGcmSys.c:4146:17: warning: format specifies type 'unsigned long' but the argument has type 'DWORD' (aka 'unsigned int') [-Wformat]
+ 4145 |         fprintf(stderr, "[REC>] tid=%lu begin=%08X cur=%08X put=%08X get=%08X drained=%08X\n",
+      |                                     ~~~
+      |                                     %u
+ 4146 |                 GetCurrentThreadId(), begin, current,
+      |                 ^~~~~~~~~~~~~~~~~~~~
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/cellGcmSys.c:4234:17: warning: format specifies type 'unsigned long' but the argument has type 'DWORD' (aka 'unsigned int') [-Wformat]
+ 4233 |         fprintf(stderr, "[REC<] tid=%lu cur-now=%08X put=%08X get=%08X drained=%08X spins=%d\n",
+      |                                     ~~~
+      |                                     %u
+ 4234 |                 GetCurrentThreadId(), vm_read32(ctx_ea + 0x8),
+      |                 ^~~~~~~~~~~~~~~~~~~~
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/cellGcmSys.c:5053:15: warning: result of comparison of constant 256 with expression of type 'u8' (aka 'unsigned char') is always false [-Wtautological-constant-out-of-range-compare]
+ 5053 |     if (index >= CELL_GCM_MAX_LABEL_COUNT) {
+      |         ~~~~~ ^  ~~~~~~~~~~~~~~~~~~~~~~~~
+4 warnings generated.
+[118/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_vp_decompiler.c.o
+[119/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_warmup.c.o
+[120/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_vertex_compact.c.o
+[121/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/diag/yz_frontier_trace.c.o
+[122/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/sys_rsx.c.o
+[123/209] Building CXX object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_shader_msl.cpp.o
+[124/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_draw_engine.c.o
+[125/209] Building CXX object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_upscalers_d3d12.cpp.o
+[126/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/third_party/at3_stub/at3_stub.c.o
+[127/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/milestone.c.o
+[128/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_vulkan_backend.c.o
+[129/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/console_prof.c.o
+[130/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/console_threads.c.o
+[131/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/console_vm.c.o
+[132/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/hosttest/hosttest_display.c.o
+[133/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/hosttest/hosttest_host.c.o
+[134/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/env_cache.c.o
+[135/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps3_dev_flash.c.o
+[136/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps5/ps5_display.c.o
+[137/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps3_stdio.c.o
+[138/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps5/ps5_host.c.o
+[139/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps5/ps5_io.c.o
+[140/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/switch/switch_display.c.o
+[141/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/switch/switch_io.c.o
+[142/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/switch/switch_host.c.o
+[143/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/switch/switch_posix.c.o
+[144/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/switch/switch_thread.c.o
+[145/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/vm_watch.c.o
+[146/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/prx/prx_loader.c.o
+[147/209] Building CXX object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_shader_spirv.cpp.o
+[148/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/win32_compat.c.o
+[149/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_coherency.c.o
+[150/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_vulkan_engine.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:474:83: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  474 |     VkPipelineCacheCreateInfo ci = { VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO };
+      |                                                                                   ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:931:76: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  931 |         VkMemoryAllocateInfo ai = { VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO };
+      |                                                                            ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:977:68: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  977 |     VkBufferCreateInfo bi = { VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO };
+      |                                                                    ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1142:70: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1142 |     VkSemaphoreWaitInfo wi = { VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO };
+      |                                                                      ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1214:75: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1214 |     VkImageViewCreateInfo vi = { VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO };
+      |                                                                           ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1229:66: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1229 |     VkImageCreateInfo ii = { VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO };
+      |                                                                  ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1903:81: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1903 |     VkShaderModuleCreateInfo mi = { VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO };
+      |                                                                                 ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1955:101: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1955 |     VkPipelineShaderStageCreateInfo st[2] = { { VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO },
+      |                                                                                                     ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1956:101: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1956 |                                               { VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO } };
+      |                                                                                                     ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1965:107: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1965 |     VkPipelineVertexInputStateCreateInfo vi = { VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO };
+      |                                                                                                           ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1969:111: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1969 |     VkPipelineInputAssemblyStateCreateInfo ia = { VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO };
+      |                                                                                                               ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1972:101: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1972 |     VkPipelineViewportStateCreateInfo vps = { VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO };
+      |                                                                                                     ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1976:110: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1976 |     VkPipelineRasterizationStateCreateInfo rz = { VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO };
+      |                                                                                                              ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1985:143: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1985 |     VkPipelineRasterizationConservativeStateCreateInfoEXT rzc = { VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_CONSERVATIVE_STATE_CREATE_INFO_EXT };
+      |                                                                                                                                               ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1989:106: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1989 |     VkPipelineMultisampleStateCreateInfo ms = { VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO };
+      |                                                                                                          ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:1992:109: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1992 |     VkPipelineDepthStencilStateCreateInfo ds = { VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO };
+      |                                                                                                             ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:2039:105: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2039 |     VkPipelineColorBlendStateCreateInfo cb = { VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO };
+      |                                                                                                         ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:2044:98: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2044 |     VkPipelineDynamicStateCreateInfo dy = { VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO };
+      |                                                                                                  ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:2047:91: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2047 |     VkPipelineRenderingCreateInfo ri = { VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO };
+      |                                                                                           ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:2052:89: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2052 |     VkGraphicsPipelineCreateInfo gi = { VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO };
+      |                                                                                         ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:2651:70: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2651 |     VkSamplerCreateInfo si = { VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO };
+      |                                                                      ^
+In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:3103:
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:38:61: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+   38 |     VkMemoryBarrier mb = { VK_STRUCTURE_TYPE_MEMORY_BARRIER };
+      |                                                             ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:214:82: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  214 |     VkRenderingAttachmentInfo da = { VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO };
+      |                                                                                  ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:227:61: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  227 |     VkRenderingInfo ri = { VK_STRUCTURE_TYPE_RENDERING_INFO };
+      |                                                             ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:298:86: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  298 |     VkDescriptorPoolCreateInfo dpi = { VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO };
+      |                                                                                      ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:350:87: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  350 |     VkDescriptorSetAllocateInfo ai = { VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO };
+      |                                                                                       ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:531:66: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  531 |     VkImageCreateInfo ii = { VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO };
+      |                                                                  ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:591:82: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  591 |     VkRenderingAttachmentInfo ca = { VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO };
+      |                                                                                  ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:594:61: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  594 |     VkRenderingInfo ri = { VK_STRUCTURE_TYPE_RENDERING_INFO };
+      |                                                             ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:706:85: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  706 |         VkCommandBufferBeginInfo bi = { VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
+      |                                                                                     ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:723:61: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  723 |     VkMemoryBarrier mb = { VK_STRUCTURE_TYPE_MEMORY_BARRIER };
+      |                                                             ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:736:55: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  736 |     VkSubmitInfo si = { VK_STRUCTURE_TYPE_SUBMIT_INFO };
+      |                                                       ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:742:81: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+  742 |     VkCommandBufferBeginInfo bi = { VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
+      |                                                                                 ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:1137:78: warning: missing field 'clearValue' initializer [-Wmissing-field-initializers]
+ 1137 |                 VkClearAttachment ca = { VK_IMAGE_ASPECT_COLOR_BIT, (u32)att };
+      |                                                                              ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:1188:49: warning: missing field 'clearValue' initializer [-Wmissing-field-initializers]
+ 1188 |                 VkClearAttachment ca = { asp, 0 };
+      |                                                 ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:1327:81: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1327 |     VkCommandBufferBeginInfo bi = { VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
+      |                                                                                 ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:1682:91: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1682 |     VkTimelineSemaphoreSubmitInfo ts = { VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO };
+      |                                                                                           ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:1687:55: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1687 |     VkSubmitInfo si = { VK_STRUCTURE_TYPE_SUBMIT_INFO };
+      |                                                       ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:1709:68: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1709 |         VkPresentInfoKHR pi = { VK_STRUCTURE_TYPE_PRESENT_INFO_KHR };
+      |                                                                    ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:1780:81: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1780 |     VkCommandBufferBeginInfo bi = { VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
+      |                                                                                 ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:1815:91: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1815 |     VkTimelineSemaphoreSubmitInfo ts = { VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO };
+      |                                                                                           ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:1817:55: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 1817 |     VkSubmitInfo si = { VK_STRUCTURE_TYPE_SUBMIT_INFO };
+      |                                                       ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2075:81: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2075 |     VkSwapchainCreateInfoKHR ci = { VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR };
+      |                                                                                 ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2122:79: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2122 |         VkImageViewCreateInfo vi = { VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO };
+      |                                                                               ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2131:82: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2131 |             VkSemaphoreCreateInfo si = { VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
+      |                                                                                  ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2226:66: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2226 |     VkApplicationInfo app = { VK_STRUCTURE_TYPE_APPLICATION_INFO };
+      |                                                                  ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2228:73: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2228 |     VkInstanceCreateInfo ici = { VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO };
+      |                                                                         ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2240:111: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2240 |             VkDebugUtilsMessengerCreateInfoEXT di = { VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT };
+      |                                                                                                               ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2310:100: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2310 |     VkPhysicalDeviceVulkan13Features f13 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES };
+      |                                                                                                    ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2311:100: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2311 |     VkPhysicalDeviceVulkan12Features f12 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES };
+      |                                                                                                    ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2312:114: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2312 |     VkPhysicalDeviceMaintenance5FeaturesKHR fm5 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_5_FEATURES_KHR };
+      |                                                                                                                  ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2313:83: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2313 |     VkPhysicalDeviceFeatures2 f2 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
+      |                                                                                   ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2317:100: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2317 |     VkPhysicalDeviceVulkan13Features e13 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES };
+      |                                                                                                    ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2318:100: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2318 |     VkPhysicalDeviceVulkan12Features e12 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES };
+      |                                                                                                    ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2319:114: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2319 |     VkPhysicalDeviceMaintenance5FeaturesKHR em5 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_5_FEATURES_KHR };
+      |                                                                                                                  ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2320:83: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2320 |     VkPhysicalDeviceFeatures2 e2 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
+      |                                                                                   ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2339:79: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2339 |     VkDeviceQueueCreateInfo qi = { VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO };
+      |                                                                               ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2341:69: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2341 |     VkDeviceCreateInfo dci = { VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO };
+      |                                                                     ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2360:83: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2360 |     VkSemaphoreTypeCreateInfo st = { VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO };
+      |                                                                                   ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2362:75: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2362 |     VkSemaphoreCreateInfo sci = { VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
+      |                                                                           ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2365:80: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2365 |     VkCommandPoolCreateInfo cpi = { VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO };
+      |                                                                                ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2367:76: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2367 |     VkQueryPoolCreateInfo qpi = { VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO };
+      |                                                                            ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2371:91: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2371 |         VkCommandBufferAllocateInfo ai = { VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO };
+      |                                                                                           ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2377:84: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2377 |             VkQueryPoolCreateInfo tpi = { VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO };
+      |                                                                                    ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2385:79: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2385 |         VkSemaphoreCreateInfo bsi = { VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
+      |                                                                               ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2389:89: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2389 |     { VkCommandBufferAllocateInfo ai = { VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO };
+      |                                                                                         ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2405:97: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2405 |     VkDescriptorSetLayoutCreateInfo dli = { VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO };
+      |                                                                                                 ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2408:86: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2408 |     VkPipelineLayoutCreateInfo pli = { VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO };
+      |                                                                                      ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2424:72: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2424 |     { VkSamplerCreateInfo si = { VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO };
+      |                                                                        ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2437:85: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2437 |         VkCommandBufferBeginInfo bi = { VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
+      |                                                                                     ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2453:95: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2453 |         VkTimelineSemaphoreSubmitInfo ts = { VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO };
+      |                                                                                               ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2455:59: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2455 |         VkSubmitInfo si = { VK_STRUCTURE_TYPE_SUBMIT_INFO };
+      |                                                           ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_encode.inc:2736:70: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
+ 2736 |         VkImageCreateInfo ii = { VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO };
+      |                                                                      ^
+73 warnings generated.
+[151/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_drain.c.o
+[152/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_lifted_thread.c.o
+[153/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_lockstep.c.o
+[154/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_tsp_weak.c.o
+[155/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_vm_pagemap.c.o
+[156/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_raw.c.o
+[157/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spurs_job.c.o
+[158/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spurs_policy.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spurs_policy.c:440:40: warning: variable 's_flow_arm_ms' set but not used [-Wunused-but-set-variable]
+  440 |     static volatile unsigned long long s_flow_arm_ms;
+      |                                        ^
+1 warning generated.
+[159/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spurs_policy_blob_weak.c.o
+[160/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/job_complete_weak.c.o
+[161/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/lv2_lock_line.c.o
+[162/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_workload.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_workload.c:1089:81: warning: misleading indentation; statement is not part of the previous 'if' [-Wmisleading-indentation]
+ 1089 |                     ts_slot->loaded ? "REUSE (state retained)" : "first load"); fflush(stderr); }
+      |                                                                                 ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_workload.c:1086:30: note: previous statement is here
+ 1086 |         { static int _n = 0; if (PS3_LOG_FIRST(_n, 24))
+      |                              ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_workload.c:2226:38: warning: misleading indentation; statement is not part of the previous 'if' [-Wmisleading-indentation]
+ 2226 |                 taskId, taskset_ea); fflush(stderr); }
+      |                                      ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_workload.c:2224:26: note: previous statement is here
+ 2224 |     { static int _n = 0; if (PS3_LOG_FIRST(_n, 24))
+      |                          ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_workload.c:2416:71: warning: misleading indentation; statement is not part of the previous 'if' [-Wmisleading-indentation]
+ 2416 |                 "after %us (no signal)\n", taskId, taskset_ea, secs); fflush(stderr); }
+      |                                                                       ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_workload.c:2414:39: note: previous statement is here
+ 2414 |     if (drained) { static int _d = 0; if (PS3_LOG_FIRST(_d, 24))
+      |                                       ^
+3 warnings generated.
+[163/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sdk_version_weak.c.o
+[164/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/spu_fallback.c.o
+[165/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/spu_lifted_fallback.c.o
+[166/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_cond.c.o
+[167/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_event.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/syscalls/sys_event.c:1619:101: warning: '/*' within block comment [-Wcomment]
+ 1619 |             /* dump the loop's likely counter object (r29-relative, like the flag=1000 shim's *(r29)/*(r29+0x24)) */
+      |                                                                                                     ^
+1 warning generated.
+[168/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/lv2_register.c.o
+[169/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_fs.c.o
+[170/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_memory.c.o
+[171/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_mutex.c.o
+[172/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_rwlock.c.o
+[173/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_interp.c.o
+[174/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_ppu_thread.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/syscalls/sys_ppu_thread.c:432:1: warning: '/*' within block comment [-Wcomment]
+  432 | /* PPU_THREADGATE: PS3 priority scheduling — a newly created same/lower-priority
+      | ^
+1 warning generated.
+[175/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_vm.c.o
+[176/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_semaphore.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/syscalls/sys_semaphore.c:122:9: warning: unused variable 'poke' [-Wunused-variable]
+  122 |     int poke = getenv("POKESEM") ? 1 : 0;
+      |         ^~~~
+1 warning generated.
+[177/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_timer.c.o
+[178/209] Building CXX object CMakeFiles/MyGameRecomp.dir/stubs.cpp.o
+[179/209] Building CXX object CMakeFiles/MyGameRecomp.dir/port_extension.cpp.o
+[180/209] Building CXX object CMakeFiles/MyGameRecomp.dir/main.cpp.o
+[181/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_channels.c.o
+In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_channels.c:16:
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_dma.h:1207:14: warning: unused variable 'lsa' [-Wunused-variable]
+ 1207 |     uint32_t lsa  = spu->mfc_lsa;
+      |              ^~~
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_dma.h:1208:14: warning: unused variable 'ea' [-Wunused-variable]
+ 1208 |     uint64_t ea   = ((uint64_t)spu->mfc_eah << 32) | spu->mfc_eal;
+      |              ^~
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_dma.h:1209:14: warning: unused variable 'size' [-Wunused-variable]
+ 1209 |     uint32_t size = spu->mfc_size;
+      |              ^~~~
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_dma.h:1210:14: warning: unused variable 'tag' [-Wunused-variable]
+ 1210 |     uint32_t tag  = spu->mfc_tag;
+      |              ^~~
+4 warnings generated.
+[182/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_fs.cpp.o
+In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_fs.cpp:17:
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/../memory/vm_watch_hooks.h:44:64: warning: missing field 'forget_host' initializer [-Wmissing-field-initializers]
+   44 | __attribute__((weak)) ps3_vm_watch_hooks ps3_vm_watch_hook = {0};
+      |                                                                ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_fs.cpp:102:9: warning: 'CELL_OK' macro redefined [-Wmacro-redefined]
+  102 | #define CELL_OK              0
+      |         ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/include/ps3emu/error_codes.h:17:9: note: previous definition is here
+   17 | #define CELL_OK                         0x00000000
+      |         ^
+2 warnings generated.
+[183/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_hle_nids.cpp.o
+[184/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_loader.cpp.o
+In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_loader.cpp:39:
+/home/runner/work/_temp/hr/ps3recomp-runtime/include/ps3emu/ps3_ftrace.h:100:43: warning: missing field 'dumped' initializer [-Wmissing-field-initializers]
+  100 | PS3_FT_SHARED ps3_ft_state g_ps3_ft = { 0 };
+      |                                           ^
+In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_loader.cpp:41:
+In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/../memory/vm.h:25:
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/../memory/vm_watch_hooks.h:44:64: warning: missing field 'forget_host' initializer [-Wmissing-field-initializers]
+   44 | __attribute__((weak)) ps3_vm_watch_hooks ps3_vm_watch_hook = {0};
+      |                                                                ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_loader.cpp:1984:54: warning: format specifies type 'unsigned long' but the argument has type 'DWORD' (aka 'unsigned int') [-Wformat]
+ 1983 |           fprintf(stderr, "[HOTREAD8] spinning on 0x%08X val=0x%02X tid=%lu guest-fn=0x%08X\n",
+      |                                                                         ~~~
+      |                                                                         %u
+ 1984 |                   (uint32_t)a, vm_base[(uint32_t)a], GetCurrentThreadId(),
+      |                                                      ^~~~~~~~~~~~~~~~~~~~
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_loader.cpp:2048:15: warning: unused variable 'mb' [-Wunused-variable]
+ 2048 |         char* mb=(char*)GetModuleHandleA(0); void* bt[20]; unsigned short fr=RtlCaptureStackBackTrace(0,20,bt,0);
+      |               ^~
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_loader.cpp:2089:99: warning: misleading indentation; statement is not part of the previous 'else' [-Wmisleading-indentation]
+ 2089 |           g_active_ctx?(uint32_t)g_active_ctx->cia:0, g_active_ctx?(uint32_t)g_active_ctx->lr:0); n=0;
+      |                                                                                                   ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_loader.cpp:2088:13: note: previous statement is here
+ 2088 |           } else fprintf(stderr, "[HOTREAD] spinning on 0x%08X (=0x%08X) guest cia=0x%08X lr=0x%08X\n", (uint32_t)a, __builtin_bswap32(v),
+      |             ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_loader.cpp:3127:101: warning: increment of object of volatile-qualified type 'volatile uint32_t' (aka 'volatile unsigned int') is deprecated [-Wdeprecated-volatile]
+ 3127 |       if(bc){ unsigned t=(unsigned)ctx->thread_id & 63; g_bc_last[t]=(uint32_t)ctx->ctr; g_bc_cnt[t]++; } }
+      |                                                                                                     ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_loader.cpp:3791:53: warning: unused variable 'mb' [-Wunused-variable]
+ 3791 |         void* ra=__builtin_return_address(0); char* mb=(char*)GetModuleHandleA(0);
+      |                                                     ^~
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_loader.cpp:3799:53: warning: unused variable 'mb' [-Wunused-variable]
+ 3799 |         void* ra=__builtin_return_address(0); char* mb=(char*)GetModuleHandleA(0);
+      |                                                     ^~
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_loader.cpp:3844:18: warning: unused variable 'ch' [-Wunused-variable]
+ 3844 |         uint32_t ch   = (uint32_t)ctx->gpr[3];
+      |                  ^~
+9 warnings generated.
+[185/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_sysprx.cpp.o
+In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_sysprx.cpp:28:
+In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/../memory/vm.h:25:
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/../memory/vm_watch_hooks.h:44:64: warning: missing field 'forget_host' initializer [-Wmissing-field-initializers]
+   44 | __attribute__((weak)) ps3_vm_watch_hooks ps3_vm_watch_hook = {0};
+      |                                                                ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_sysprx.cpp:175:33: warning: missing field 'HighPart' initializer [-Wmissing-field-initializers]
+  175 |     static LARGE_INTEGER freq={0}; if(!freq.QuadPart) QueryPerformanceFrequency(&freq);
+      |                                 ^
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_sysprx.cpp:175:32: warning: suggest braces around initialization of subobject [-Wmissing-braces]
+  175 |     static LARGE_INTEGER freq={0}; if(!freq.QuadPart) QueryPerformanceFrequency(&freq);
+      |                                ^
+      |                                {}
+3 warnings generated.
+[186/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_hle.cpp.o
+In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/ppu_hle.cpp:24:
+/home/runner/work/_temp/hr/ps3recomp-runtime/include/ps3emu/ps3_ftrace.h:100:43: warning: missing field 'dumped' initializer [-Wmissing-field-initializers]
+  100 | PS3_FT_SHARED ps3_ft_state g_ps3_ft = { 0 };
+      |                                           ^
+1 warning generated.
+[187/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_001.cpp.o
+[188/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_003.cpp.o
+[189/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_002.cpp.o
+[190/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_000.cpp.o
+[191/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_005.cpp.o
+[192/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_004.cpp.o
+[193/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_006.cpp.o
+[194/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_007.cpp.o
+[195/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_010.cpp.o
+[196/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_011.cpp.o
+[197/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_013.cpp.o
+[198/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_008.cpp.o
+[199/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_009.cpp.o
+[200/209] Building C object CMakeFiles/MyGameRecomp.dir/generated_spu/spu_13fee2092dab574e561d27d22108d8be491ca04c6b00f81156157ff4c7ca5b1b/spu_recomp.c.o
+[201/209] Building C object CMakeFiles/MyGameRecomp.dir/generated_spu/spu_76e07cdcafc1d6ec7b62be2786179795ef644b643c816bc76ddbc4de8b74e38d/spu_recomp.c.o
+[202/209] Building C object CMakeFiles/MyGameRecomp.dir/generated_spu/spu_workloads.c.o
+[203/209] Building C object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_dispatch_mt.c.o
+[204/209] Linking CXX static library ps3recomp_sdk/libps3recomp_runtime.a
+[205/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_014.cpp.o
+[206/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_015.cpp.o
+[207/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_012.cpp.o
+[208/209] Linking CXX executable MyGameRecomp
