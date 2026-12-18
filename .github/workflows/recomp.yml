@@ -1239,3 +1239,5 @@ jobs:
               && echo "::notice title=ф17t::release asset diag-${{ github.run_id }}.zip uploaded" \
               || echo "::warning title=ф17t::diag release upload failed"
           fi
+
+# ф17v capture run (marker commit; no functional change)
