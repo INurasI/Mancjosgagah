@@ -25,7 +25,18 @@
 #include <string.h>
 
 /* из harness_runtime.c */
+#ifdef __cplusplus
+extern "C" {
+#endif
 extern int harness_load_image(const char* path, uint64_t vaddr);
+/* fallback: полная function_table generated-C (не манглируется — C-символы);
+ * weak: при gc-линковке без чанка таблицы резолвится в 0/NULL.
+ * Объявлено на уровне файла: в C++ локальный extern игнорирует weak. */
+extern const func_entry function_table[] __attribute__((weak));
+extern const uint64_t  function_table_count __attribute__((weak));
+#ifdef __cplusplus
+}
+#endif
 
 /* маркерные значения, чтобы увидеть, какие GPR функция трактует как
  * указатели (записи/чтения в окне) и какие как счётчики */
@@ -91,9 +102,8 @@ static func_t resolve(uint64_t addr)
             return known[i].fn;
         }
     }
-    /* fallback: полная function_table generated-C, если чанк с ней слинкован */
-    extern const func_entry function_table[] __attribute__((weak));
-    extern const uint64_t  function_table_count __attribute__((weak));
+    /* fallback: полная function_table generated-C, если чанк с ней слинкован
+     * (сами externы объявлены на уровне файла — weak в C++ локально не работает) */
     if (function_table && function_table_count) {
         for (uint64_t i = 0; i < function_table_count; i++) {
             if (function_table[i].addr == addr) return function_table[i].func;
@@ -217,6 +227,71 @@ int main(int argc, char** argv)
                vm_read32(base + 0x10), vm_read32(base + 0x14), vm_read32(base + 0x1C),
                vm_read32(base + 0x20));
         dump_ctx("full");
+        return 0;
+    }
+    if (!strcmp(mode, "fade") && argc >= 2) {
+        /* ф17u fade-эксперимент: 8 callback'ов 62A8E0 с реальной раскладкой
+         * (r26=[TOC-0x7D00], голосовые записи r30+0x20000+0x6C64, r30=[TOC-0x7C4C],
+         * r24=[TOC-0x7C80]) и фейд-тройками [0, x/2, x] (ф18). Цель: увидеть,
+         * как рендерер B538 ведёт фейд — плавно (0→полный за 8 кадров) или
+         * зззз-рестартами. */
+        uint64_t base = 0x30000000;      /* r26 = [TOC-0x7D00] */
+        uint64_t vbase = 0x31000000;     /* r30 = [TOC-0x7C4C] */
+        uint64_t pbase = 0x32000000;     /* r24 = [TOC-0x7C80] */
+        uint64_t toc  = 0x20000000;
+        float one = 1.0f, half = 0.5f, zero = 0.0f;
+        uint32_t ob, hb, zb; memcpy(&ob, &one, 4); memcpy(&hb, &half, 4); memcpy(&zb, &zero, 4);
+        vm_write32(toc - 0x7D00ULL, (uint32_t)base);
+        vm_write32(toc - 0x7C4CULL, (uint32_t)vbase);
+        vm_write32(toc - 0x7C80ULL, (uint32_t)pbase);
+        vm_write32(toc - 0x7CF0ULL, ob);  /* fpr4 */
+        vm_write32(toc - 0x7C84ULL, hb);  /* fpr5 */
+        vm_write32(toc - 0x7CE8ULL, hb);  /* gain (fpr25 из [TOC-0x7CE8]) */
+        vm_write32(toc - 0x7CBCULL, ob);  /* fpr8 */
+        vm_write32(toc - 0x7CA8ULL, ob);  vm_write32(toc - 0x7CA4ULL, ob);
+        vm_write32(toc - 0x7C9CULL, ob);  vm_write32(toc - 0x7C88ULL, ob);
+        vm_write32(base + 0x4, 1);        /* N=1: cr-bit1=EQ/bit2=GT: GT -> вход в канал-луп */
+        vm_write32(base + 0xC, 2);        /* ch0+0x4 mode=2: инлайн PCM + выход в B4DC/B538 */
+        vm_write32(base + 0x1C0C, 1000);  /* countdown > 0: ветка !GT уходит в BC10 при 0 */
+        /* Голосовые записи A: vbase+0x20000+0x6C64 + i*0x18:
+         * +0x0 prev, +0x4 current, +0x8 target, +0x14 счётчик. */
+        /* Коэффициентная/аккумуляторная область vbase+0x20000..+0x30000:
+         * паттерн 0.25 — любое изменение = цикл писал. */
+        { float q = 0.25f; uint32_t qb; memcpy(&qb, &q, 4);
+          for (uint64_t a = 0; a < 0x10000; a += 4) vm_write32(vbase + 0x20000ULL + a, qb); }
+        for (int i = 0; i < 8; i++) {
+            uint64_t rec = vbase + 0x20000ULL + 0x6C64ULL + (uint64_t)i * 0x18;
+            vm_write32(rec + 0x0, hb);   /* prev = 0.5 */
+            vm_write32(rec + 0x4, hb);   /* current = 0.5 */
+            vm_write32(rec + 0x8, ob);   /* target = 1.0 */
+            vm_write32(rec + 0x14, 3);   /* счётчик шага: mid-fade — движение видно */
+        }
+        /* Позиция голоса: [r24+0] = АБСОЛЮТНЫЙ адрес слова "длина фейда".
+         * Строки 894-915 тела: gpr[0]=[r24+0]; gpr[8]=gpr[5]+gpr[0];
+         * cmp([gpr[8]+0], счётчик); НЕ EQ -> vm_write32(rec+0x14, 0) —
+         * СБРОС счётчика фейда. При длине 0 (порт-дивергенция) фейд
+         * рестартует каждый кадр = зззз. */
+        int fade_len = argc > 3 ? atoi(argv[3]) : 8;
+        vm_write32(pbase + 0x20, fade_len);               /* длина фейда (второй луп, line 926) */
+        vm_write32(pbase, (uint32_t)(pbase + 0x40));      /* первый луп: [pbase+0] = адрес слова длины */
+        vm_write32(pbase + 0x40, fade_len);
+        for (int it = 0; it < 10; it++) {
+            g_ctx.gpr[26] = base;
+            fn(&g_ctx);
+            printf("[fade] it=%d out4880:", it);
+            for (int i = 0; i < 4; i++) {
+                uint32_t b = vm_read32(base + 0x4880 + (uint64_t)(i * 4)); float f; memcpy(&f, &b, 4);
+                printf(" %.5f", f);
+            }
+            uint32_t r0 = vm_read32(vbase + 0x20000ULL + 0x6C64ULL);
+            uint32_t t8 = vm_read32(vbase + 0x20000ULL + 0x6C64ULL + 0x8);
+            uint32_t cf = vm_read32(vbase + 0x20000ULL + 0x8000ULL);
+            float fr, ft8, fcf; memcpy(&fr, &r0, 4); memcpy(&ft8, &t8, 4); memcpy(&fcf, &cf, 4);
+            float fa; { uint32_t ab = vm_read32(base + 0x4884); memcpy(&fa, &ab, 4); }
+            printf(" | r3=%08llx rec0 prev=%.5f faded=%.5f ctr=%u coeff=%.5f outA0=%.5f\n",
+                   (unsigned long long)g_ctx.gpr[3], fr, ft8,
+                   vm_read32(vbase + 0x20000ULL + 0x6C64ULL + 0x14), fcf, fa);
+        }
         return 0;
     }
     if (!strcmp(mode, "chans") && argc >= 7) {
