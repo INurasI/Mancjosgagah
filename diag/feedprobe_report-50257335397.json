@@ -22,6 +22,6 @@
   "modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_015.cpp",
   "ppu_hle_nids.cpp"
  ],
- "insertions": 14,
+ "insertions": 15,
  "files_scanned": 18
 }
