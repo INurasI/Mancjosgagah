@@ -2772,6 +2772,9 @@ static int dbg_pad_cb(void*, int, DbgPadHostInput* out)
 /* ф17з.9: stack verb — C symbol from runtime/syscalls/sys_ppu_thread.c.
  * extern "C" only at namespace scope (a block-scope linkage spec is illegal). */
 extern "C" void ppu_debug_dump_all_stacks(void);
+/* ф17з.10: the same but over g_resv_ctxs (every context incl. the main one
+ * that never lives in g_ppu_threads) + the BCTRL ring of indirect targets. */
+extern "C" void ppu_report_guest_lrs(void);
 
 static DWORD WINAPI debug_console(LPVOID param)
 {
@@ -2809,6 +2812,7 @@ static DWORD WINAPI debug_console(LPVOID param)
             dbg_printf("  stack            dump live guest thread stacks\n");
         } else if (!strcmp(verb, "stack")) {
             ppu_debug_dump_all_stacks();
+            ppu_report_guest_lrs();   /* g_resv_ctxs: ALL contexts incl. main + BCTRL ring */
         } else if (!strcmp(verb, "stat")) {
             dbg_printf("  uptime   %.1f s\n", (GetTickCount() - t0) / 1000.0);
             dbg_printf("  flips    %u\n", cellGcm_flip_request_count());
@@ -2869,7 +2873,7 @@ int main(int argc, char** argv)
 DEBUG_CONSOLE_FILE_OVERLAY = FileOverlay(
     path="templates/project/main.cpp",
     base_sha256="b103a91c0e4ceb4790f53a5e88996823a5eee61660a0e33a5be884853b69cedc",
-    patched_sha256="64be0df8ced976cef63de217c89f672780226b898a8ba09cc694009a59a87713",
+    patched_sha256="fb9694e2318197fbf1bb84fc21c3fd79d5fc842cdf6e7f07e7d8251103bc16b5",
     compile=False,
     replacements=(
         (_DEBUG_CONSOLE_OLD_MAIN, _DEBUG_CONSOLE_NEW_MAIN),

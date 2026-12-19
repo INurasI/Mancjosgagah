@@ -1099,6 +1099,9 @@ jobs:
           # порты + стик-навигация (гипотезы len/порта/стика — одним раном).
           export PS3_PAD_LEN_RPC3=1 PS3_PAD_ALLPORTS=1
           export PAD_STICK="128,0,128,128"
+          # ф17з.10: кольцо indirect-вызовов (диспатчер состояний vtable) —
+          # ppu_report_guest_lrs из 'stack' verb покажет последние цели bctrl.
+          export BCTRL_RING=1
           # PAD_AUTOPRESS УБРАН (ф17r): с ф17i по ф17q он пульсировал CROSS
           # каждые 4 с ПАРАЛЛЕЛЬНО PAD_FILE-драйверу — меню получало сумбур
           # (крест каждые 4 с отменял/повторял выбор), слепая навигация не
@@ -1223,7 +1226,7 @@ jobs:
           # ф17q: вся хронология событий (без usleep/WAIT-спама) — bad-раны
           # теряли середину trimmed-лога именно там, где игра решала, создавать
           # ли SPU-задачи (runs 49860336778/49993547319: 0 CreateTask за 21 мин).
-          grep -aE "fmod-probe|fmod-g|fmod-e62|f62-force|cellPad|PAD_FILE|PAD_SCRIPT|\[dbg\]|hle#|vk-dump|cellSail|stackdump|CreateTask|dispatch HIT|dispatch MISS|taskset\]|CreateTaskset|JoinTaskset|\[cellSpurs\]|audio-peak|audio-ring|\[fs\]|sys_fs|SaveData|BootCheck|ContentPermit|LoadModule|Trophy|spu_workload|spurs|LV2|WAKE|usercmd|CLEAR_SURFACE|DRAW_" "$RL" > "diag/host-run-events-${{ github.run_id }}.txt" || true
+          grep -aE "fmod-probe|fmod-g|fmod-e62|f62-force|cellPad|PAD_FILE|PAD_SCRIPT|\[dbg\]|hle#|vk-dump|cellSail|stackdump|WATCHDOG|BCTRL|CreateTask|dispatch HIT|dispatch MISS|taskset\]|CreateTaskset|JoinTaskset|\[cellSpurs\]|audio-peak|audio-ring|\[fs\]|sys_fs|SaveData|BootCheck|ContentPermit|LoadModule|Trophy|spu_workload|spurs|LV2|WAKE|usercmd|CLEAR_SURFACE|DRAW_" "$RL" > "diag/host-run-events-${{ github.run_id }}.txt" || true
           grep -aE "audio-rate|audio-peak|RSX FPS|waitprof" "$RL" > "diag/audio-fps-${{ github.run_id }}.txt" || true
           grep -av "ALSA lib" "$RL" | tail -c 100000 > "diag/host-run-noalsa-${{ github.run_id }}.txt" || true
           cp "$RUNNER_TEMP/hr/feedprobe_report.json" "diag/feedprobe_report-${{ github.run_id }}.json" 2>/dev/null || true
