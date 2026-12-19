@@ -1,8 +1,8 @@
 [0/2] Re-checking globbed directories...
-[1/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/audio/cellMic.c.o
-[2/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/audio/cellVoice.c.o
-[3/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellAdecCelp8.c.o
-[4/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellAdec.c.o
+[1/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/audio/cellVoice.c.o
+[2/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/audio/cellMic.c.o
+[3/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellAdec.c.o
+[4/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellAdecCelp8.c.o
 [5/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellAdecAtrac3p.c.o
 [6/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellDmux.c.o
 [7/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/audio/cellAudio.c.o
@@ -35,8 +35,8 @@
       |                        ^~~~~~~~~~~~~
 1 warning generated.
 [21/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellPngEnc.c.o
-[22/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/font/cellFontFT.c.o
-[23/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/filesystem/edat.c.o
+[22/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/filesystem/edat.c.o
+[23/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/font/cellFontFT.c.o
 [24/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/font/cellFreeType.c.o
 [25/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/hardware/cellCamera.c.o
 [26/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/hardware/cellGem.c.o
@@ -48,15 +48,15 @@
 [32/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellBGDL.c.o
 [33/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellGameExec.c.o
 [34/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellGameRecording.c.o
-[35/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellImeJp.c.o
-[36/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/input/cellPad.c.o
+[35/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/input/cellPad.c.o
+[36/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellImeJp.c.o
 [37/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellLicenseArea.c.o
 [38/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellKey2char.c.o
 [39/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellMusicDecode.c.o
 [40/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellMusicDecode2.c.o
 [41/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellMusicExport.c.o
-[42/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellOvis.c.o
-[43/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellOskDialog.c.o
+[42/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellOskDialog.c.o
+[43/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellOvis.c.o
 [44/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellPhotoExport.c.o
 [45/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellPhotoImport.c.o
 [46/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellPrint.c.o
@@ -69,22 +69,22 @@
 [53/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/cellVideoUpload.c.o
 [54/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/misc/osk_native.c.o
 [55/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/font/cellFont.c.o
-[56/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellHttpUtil.c.o
-[57/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellHttps.c.o
+[56/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellHttps.c.o
+[57/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellHttpUtil.c.o
 [58/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellNet.c.o
-[59/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellNetCtl.c.o
-[60/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellPngDec.c.o
+[59/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/codec/cellPngDec.c.o
+[60/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellRudp.c.o
 [61/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellHttp.c.o
 /home/runner/work/_temp/hr/ps3recomp-runtime/libs/network/cellHttp.c:210:10: warning: unused variable 'saved' [-Wunused-variable]
   210 |     char saved = *hdr_end;
       |          ^~~~~
 1 warning generated.
-[62/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellRudp.c.o
-[63/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellSysutilAvc2.c.o
-[64/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellSsl.c.o
-[65/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/np_psnr.c.o
-[66/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpBasic.c.o
-[67/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNp.c.o
+[62/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellSsl.c.o
+[63/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellNetCtl.c.o
+[64/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/cellSysutilAvc2.c.o
+[65/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpBasic.c.o
+[66/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNp.c.o
+[67/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/np_psnr.c.o
 [68/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/psnr/psnr.c.o
 [69/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpClans.c.o
 [70/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/network/sceNpCommerce.c.o
@@ -122,8 +122,8 @@
       |             ^~~~~~~~~~~~
 1 warning generated.
 [90/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellMsgDialog.c.o
-[91/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellSysmodule.c.o
-[92/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellRtc.c.o
+[91/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellRtc.c.o
+[92/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellSysmodule.c.o
 [93/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellSysutilNpEula.c.o
 [94/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellUserInfo.c.o
 [95/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/system/cellSysutil.c.o
@@ -140,8 +140,8 @@
   128 | static void* prx_thread_entry(void* param)
       |              ^~~~~~~~~~~~~~~~
 3 warnings generated.
-[99/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/cellResc.c.o
-[100/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/cellVideoOut.c.o
+[99/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/cellVideoOut.c.o
+[100/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/cellResc.c.o
 [101/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_capture.c.o
 [102/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_d3d12_backend.c.o
 [103/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_d3d12_engine.c.o
@@ -188,27 +188,27 @@
  5053 |     if (index >= CELL_GCM_MAX_LABEL_COUNT) {
       |         ~~~~~ ^  ~~~~~~~~~~~~~~~~~~~~~~~~
 4 warnings generated.
-[121/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/diag/yz_frontier_trace.c.o
-[122/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/sys_rsx.c.o
+[121/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/sys_rsx.c.o
+[122/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/diag/yz_frontier_trace.c.o
 [123/209] Building CXX object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_shader_msl.cpp.o
 [124/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_draw_engine.c.o
 [125/209] Building CXX object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_upscalers_d3d12.cpp.o
 [126/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/third_party/at3_stub/at3_stub.c.o
 [127/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/milestone.c.o
-[128/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_vulkan_backend.c.o
-[129/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/console_prof.c.o
-[130/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/console_threads.c.o
-[131/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/console_vm.c.o
+[128/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/console_prof.c.o
+[129/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/console_threads.c.o
+[130/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/console_vm.c.o
+[131/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/env_cache.c.o
 [132/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/hosttest/hosttest_display.c.o
-[133/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/env_cache.c.o
-[134/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/hosttest/hosttest_host.c.o
-[135/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps3_dev_flash.c.o
+[133/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/hosttest/hosttest_host.c.o
+[134/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps3_dev_flash.c.o
+[135/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps3_stdio.c.o
 [136/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps5/ps5_display.c.o
 [137/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps5/ps5_host.c.o
-[138/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps3_stdio.c.o
-[139/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps5/ps5_io.c.o
+[138/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/ps5/ps5_io.c.o
+[139/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/switch/switch_display.c.o
 [140/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/switch/switch_host.c.o
-[141/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/switch/switch_display.c.o
+[141/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_vulkan_backend.c.o
 [142/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/switch/switch_io.c.o
 [143/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/switch/switch_posix.c.o
 [144/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/switch/switch_thread.c.o
@@ -216,7 +216,11 @@
 [146/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/prx/prx_loader.c.o
 [147/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/platform/win32_compat.c.o
 [148/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_coherency.c.o
-[149/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_vulkan_engine.c.o
+[149/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_drain.c.o
+[150/209] Building CXX object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_shader_spirv.cpp.o
+[151/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_lifted_thread.c.o
+[152/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_lockstep.c.o
+[153/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_vulkan_engine.c.o
 /home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rsx_vulkan_engine.c:474:83: warning: missing field 'pNext' initializer [-Wmissing-field-initializers]
   474 |     VkPipelineCacheCreateInfo ci = { VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO };
       |                                                                                   ^
@@ -438,10 +442,6 @@ In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rs
  2736 |         VkImageCreateInfo ii = { VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO };
       |                                                                      ^
 73 warnings generated.
-[150/209] Building CXX object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/libs/video/rsx_shader_spirv.cpp.o
-[151/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_lifted_thread.c.o
-[152/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_drain.c.o
-[153/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_lockstep.c.o
 [154/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_tsp_weak.c.o
 [155/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_vm_pagemap.c.o
 [156/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_raw.c.o
@@ -476,33 +476,25 @@ In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/libs/video/rs
 3 warnings generated.
 [163/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sdk_version_weak.c.o
 [164/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/spu_fallback.c.o
-[165/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/spu_lifted_fallback.c.o
-[166/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_cond.c.o
-[167/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_interp.c.o
-[168/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_event.c.o
+[165/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_interp.c.o
+[166/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/spu_lifted_fallback.c.o
+[167/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_cond.c.o
+[168/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_fs.c.o
+[169/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_event.c.o
 /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/syscalls/sys_event.c:1619:101: warning: '/*' within block comment [-Wcomment]
  1619 |             /* dump the loop's likely counter object (r29-relative, like the flag=1000 shim's *(r29)/*(r29+0x24)) */
       |                                                                                                     ^
 1 warning generated.
-[169/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/lv2_register.c.o
-[170/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_fs.c.o
-[171/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_mutex.c.o
-[172/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_memory.c.o
+[170/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_mutex.c.o
+[171/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_memory.c.o
+[172/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/lv2_register.c.o
 [173/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_rwlock.c.o
-[174/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_ppu_thread.c.o
-/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/syscalls/sys_ppu_thread.c:432:1: warning: '/*' within block comment [-Wcomment]
-  432 | /* PPU_THREADGATE: PS3 priority scheduling — a newly created same/lower-priority
-      | ^
-1 warning generated.
-[175/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_semaphore.c.o
+[174/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_semaphore.c.o
 /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/syscalls/sys_semaphore.c:122:9: warning: unused variable 'poke' [-Wunused-variable]
   122 |     int poke = getenv("POKESEM") ? 1 : 0;
       |         ^~~~
 1 warning generated.
-[176/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_timer.c.o
-[177/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_vm.c.o
-[178/209] Building CXX object CMakeFiles/MyGameRecomp.dir/stubs.cpp.o
-[179/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_channels.c.o
+[175/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/spu/spu_channels.c.o
 In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_channels.c:16:
 /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_dma.h:1207:14: warning: unused variable 'lsa' [-Wunused-variable]
  1207 |     uint32_t lsa  = spu->mfc_lsa;
@@ -517,6 +509,14 @@ In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/s
  1210 |     uint32_t tag  = spu->mfc_tag;
       |              ^~~
 4 warnings generated.
+[176/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_vm.c.o
+[177/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_timer.c.o
+[178/209] Building C object ps3recomp_sdk/CMakeFiles/ps3recomp_runtime.dir/runtime/syscalls/sys_ppu_thread.c.o
+/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/syscalls/sys_ppu_thread.c:432:1: warning: '/*' within block comment [-Wcomment]
+  432 | /* PPU_THREADGATE: PS3 priority scheduling — a newly created same/lower-priority
+      | ^
+1 warning generated.
+[179/209] Building CXX object CMakeFiles/MyGameRecomp.dir/stubs.cpp.o
 [180/209] Building CXX object CMakeFiles/MyGameRecomp.dir/port_extension.cpp.o
 [181/209] Building CXX object CMakeFiles/MyGameRecomp.dir/main.cpp.o
 /home/runner/work/_temp/hr/ps3recomp-runtime/templates/project/main.cpp:643:39: warning: format specifies type 'unsigned short *' but the argument has type 'unsigned int *' [-Wformat]
@@ -603,17 +603,17 @@ In file included from /home/runner/work/_temp/hr/ps3recomp-runtime/runtime/ppu/p
 [192/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_004.cpp.o
 [193/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_007.cpp.o
 [194/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_006.cpp.o
-[195/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_011.cpp.o
-[196/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_010.cpp.o
-[197/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_013.cpp.o
-[198/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_008.cpp.o
-[199/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_009.cpp.o
+[195/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_010.cpp.o
+[196/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_011.cpp.o
+[197/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_008.cpp.o
+[198/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_009.cpp.o
+[199/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_013.cpp.o
 [200/209] Building C object CMakeFiles/MyGameRecomp.dir/generated_spu/spu_13fee2092dab574e561d27d22108d8be491ca04c6b00f81156157ff4c7ca5b1b/spu_recomp.c.o
 [201/209] Building C object CMakeFiles/MyGameRecomp.dir/generated_spu/spu_76e07cdcafc1d6ec7b62be2786179795ef644b643c816bc76ddbc4de8b74e38d/spu_recomp.c.o
 [202/209] Building C object CMakeFiles/MyGameRecomp.dir/generated_spu/spu_workloads.c.o
 [203/209] Building C object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/ps3recomp-runtime/runtime/spu/spu_dispatch_mt.c.o
 [204/209] Linking CXX static library ps3recomp_sdk/libps3recomp_runtime.a
-[205/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_014.cpp.o
-[206/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_015.cpp.o
+[205/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_015.cpp.o
+[206/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_014.cpp.o
 [207/209] Building CXX object CMakeFiles/MyGameRecomp.dir/home/runner/work/_temp/hr/recompiled/modules/PS3_GAME_USRDIR_EBOOT_BIN_d243ba2d81/ppu/ppu_recomp_012.cpp.o
 [208/209] Linking CXX executable MyGameRecomp
