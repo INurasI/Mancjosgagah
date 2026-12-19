@@ -1147,7 +1147,7 @@ CELLGCM_FILE_OVERLAYS = (
     FileOverlay(
         path="libs/video/cellGcmSys.c",
         base_sha256="310a367559fa53d35068b0a035e4c2b068971c303da3f5c372484b5c612e7211",
-        patched_sha256="23199489b7bd99c7525fa60e375c8d4a29519a1caa5c7311b77eb9f6eb0c7d81",
+        patched_sha256="0819e8ce29db9ad0ae9e36faa0980d9c080440486361f7e48dc3c8402cf920ff",
         replacements=(
             (
             r"""    s_fifo_calloff = 0;
