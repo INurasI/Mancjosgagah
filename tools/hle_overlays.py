@@ -3299,10 +3299,10 @@ def main() -> int:
 # guest-side logic; if they never appear, the injection layers are broken.
 # ---------------------------------------------------------------------------
 
-_CELLPAD_LOG_OLD = """    {
+_CELLPAD_LOG_OLD = r"""    {
         unsigned int ea = (unsigned int)(uintptr_t)data_guest;
         vm_write32((unsigned long long)ea + 0, (unsigned int)data->len);   /* len (s32) */"""
-_CELLPAD_LOG_NEW = """    { static unsigned _gd_n = 0; ++_gd_n;
+_CELLPAD_LOG_NEW = r"""    { static unsigned _gd_n = 0; ++_gd_n;
       unsigned _b1 = (unsigned)data->button[CELL_PAD_BTN_OFFSET_DIGITAL1];
       unsigned _b2 = (unsigned)data->button[CELL_PAD_BTN_OFFSET_DIGITAL2];
       if ((_b1 | _b2) || (_gd_n % 2000) == 0)
@@ -3316,7 +3316,7 @@ _CELLPAD_LOG_NEW = """    { static unsigned _gd_n = 0; ++_gd_n;
 CELLPAD_LOG_FILE_OVERLAY = FileOverlay(
     path="libs/input/cellPad.c",
     base_sha256="ece0d1772e451943f047152a2afe642f8861ad5a5668f4705ea8f6ac768fa179",
-    patched_sha256="3305857c015e2269cd77b16c08c248d46522d249a6aecfc1a773f0c34d612cd6",
+    patched_sha256="5169afcfb52000c752a0293a5a23478ccd356812b693ebe1ca9dc96cf0fde761",
     compile=False,
     replacements=(
         (_CELLPAD_LOG_OLD, _CELLPAD_LOG_NEW),
