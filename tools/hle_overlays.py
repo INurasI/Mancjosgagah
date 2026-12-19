@@ -1853,9 +1853,43 @@ typedef u32 CellOvisHandle;
 VK_ROTATION_FILE_OVERLAY = FileOverlay(
     path="libs/video/rsx_vulkan_backend.c",
     base_sha256="eafe295943bcd21f4ee00f4159edac84d1f3b727816d1e17452909e3f8bb8223",
-    patched_sha256="e9e8a2f4b54b55479a0e6bde51316b7761ac28d83003dc4a5c7df1570d5025ec",
+    patched_sha256="c11c8e3ec4b71bc153cc389b94f500b8fff862bc2dc420ad7c48013a2e77c433",
     compile=False,   # needs <vulkan/vulkan.h>: no toolchain-free runner has it; the NDK build is the compile gate
     replacements=(
+        (
+         r"""static void vk_dump_ppm(const unsigned char* rgba)
+{
+    FILE* f = fopen(s_vk.dump_path, "wb");
+    if (!f) { VK_LOG("cannot open %s for the frame dump\n", s_vk.dump_path); return; }
+    fprintf(f, "P6\n%u %u\n255\n", s_vk.width, s_vk.height);
+    for (size_t i = 0; i < (size_t)s_vk.width * s_vk.height; i++)
+        fwrite(rgba + i * 4, 1, 3, f);
+    fclose(f);
+}
+""",
+         r"""static void vk_dump_ppm(const unsigned char* rgba)
+{
+    FILE* f = fopen(s_vk.dump_path, "wb");
+    if (!f) { VK_LOG("cannot open %s for the frame dump\n", s_vk.dump_path); return; }
+    fprintf(f, "P6\n%u %u\n255\n", s_vk.width, s_vk.height);
+    for (size_t i = 0; i < (size_t)s_vk.width * s_vk.height; i++)
+        fwrite(rgba + i * 4, 1, 3, f);
+    fclose(f);
+    /* ф17z.7: чексумма кадра — развести "дамп врёт" vs "рендер чёрный". */
+    { size_t nz = 0; unsigned sum = 0;
+      size_t n = (size_t)s_vk.width * s_vk.height;
+      for (size_t i = 0; i < n; i++) {
+          unsigned r = rgba[i*4], g = rgba[i*4+1], b = rgba[i*4+2];
+          if (r | g | b) nz++;
+          sum = sum * 31u + r * 7u + g * 13u + b * 17u;
+      }
+      size_t c = ((size_t)(s_vk.height / 2) * s_vk.width + s_vk.width / 2) * 4;
+      printf("[vk-dump] frame %ux%u nonzero=%zu center=%02x%02x%02x sum=%08x\n",
+             s_vk.width, s_vk.height, nz, rgba[c], rgba[c+1], rgba[c+2], sum);
+      fflush(stdout); }
+}
+""",
+        ),
         (
          """    VkExtent2D       sc_extent;
 """,
