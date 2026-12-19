@@ -2723,6 +2723,10 @@ static int dbg_pad_cb(void*, int, DbgPadHostInput* out)
 {
     if (s_dbg_pad_left > 0) {
         *out = s_dbg_pad_in;
+        /* ф17z.5: стики всегда центр. s_dbg_pad_in нулевой (0 = угол стика!),
+         * а cellPad.c пишет их в hs->analog_* при !=128 — pad-verb ломал
+         * стики на время пресса. */
+        out->lx = out->ly = out->rx = out->ry = 128;
         if (s_dbg_pad_left < 100000000) s_dbg_pad_left--;
         return 1;                          /* in use, merge me */
     }
@@ -2824,7 +2828,7 @@ int main(int argc, char** argv)
 DEBUG_CONSOLE_FILE_OVERLAY = FileOverlay(
     path="templates/project/main.cpp",
     base_sha256="b103a91c0e4ceb4790f53a5e88996823a5eee61660a0e33a5be884853b69cedc",
-    patched_sha256="bd9e830106e78cd8d52d582bfa8bfa5dfd138e66addd3dbd7ce0a27574185b50",
+    patched_sha256="b86aa35551bdec5cbd3ad517e37cc7f2495f0025f391243411deb6879d022a3f",
     compile=False,
     replacements=(
         (_DEBUG_CONSOLE_OLD_MAIN, _DEBUG_CONSOLE_NEW_MAIN),
@@ -3309,6 +3313,30 @@ _CELLPAD_LOG_NEW = r"""    { static unsigned _gd_n = 0; ++_gd_n;
           printf("[cellPad] GetData#%u port%u len=%d btn=%04x%04x\n",
                  _gd_n, port_no, data->len, _b2, _b1);
     }
+    /* ф17z.5: PS-кнопка. Packed-маска форка (DIGITAL2<<8)|DIGITAL1 не имеет
+     * бита для PS (0x100 в packed занят L2). PS3_PAD_PS_MODE=1 трактует
+     * бит 8 packed-маски как PS (CELL_PAD_CTRL_PS = 0x100 в DIGITAL1-слове,
+     * RPCS3 pad_types.h), а не как L2: экраны "press the PS button" иначе
+     * недостижимы синтетическим вводом. */
+    { static int _psm = -1;
+      if (_psm < 0) _psm = getenv("PS3_PAD_PS_MODE") ? 1 : 0;
+      if (_psm) {
+          unsigned _m = (unsigned)data->button[CELL_PAD_BTN_OFFSET_DIGITAL1] |
+                        ((unsigned)data->button[CELL_PAD_BTN_OFFSET_DIGITAL2] << 8);
+          if (_m & 0x100) {
+              data->button[CELL_PAD_BTN_OFFSET_DIGITAL1] |= 0x100;   /* PS */
+              data->button[CELL_PAD_BTN_OFFSET_DIGITAL2] &= ~0x01u;  /* не L2 */
+          }
+      } }
+    /* ф17z.5: sensor-нейтраль. Игра поставила SetPortSetting(SENSON_ON),
+     * форк не пишет button[20..23] (memset 0). Реальный Sixaxis в покое
+     * даёт ~0x200 по осям; нули выглядят как дикий разворот пада. */
+    if (setting & CELL_PAD_SETTING_SENSOR_ON) {
+        data->button[CELL_PAD_BTN_OFFSET_SENSOR_X] = 0x200;
+        data->button[CELL_PAD_BTN_OFFSET_SENSOR_Y] = 0x200;
+        data->button[CELL_PAD_BTN_OFFSET_SENSOR_Z] = 0x200;
+        data->button[CELL_PAD_BTN_OFFSET_SENSOR_G] = 0x200;
+    }
     {
         unsigned int ea = (unsigned int)(uintptr_t)data_guest;
         vm_write32((unsigned long long)ea + 0, (unsigned int)data->len);   /* len (s32) */"""
@@ -3316,7 +3344,7 @@ _CELLPAD_LOG_NEW = r"""    { static unsigned _gd_n = 0; ++_gd_n;
 CELLPAD_LOG_FILE_OVERLAY = FileOverlay(
     path="libs/input/cellPad.c",
     base_sha256="ece0d1772e451943f047152a2afe642f8861ad5a5668f4705ea8f6ac768fa179",
-    patched_sha256="5169afcfb52000c752a0293a5a23478ccd356812b693ebe1ca9dc96cf0fde761",
+    patched_sha256="a8a4713932dc677cd9f2c4c76e331766d5fae5ce58e165f71af55cce34db9f74",
     compile=False,
     replacements=(
         (_CELLPAD_LOG_OLD, _CELLPAD_LOG_NEW),

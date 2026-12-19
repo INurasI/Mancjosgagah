@@ -1093,6 +1093,8 @@ jobs:
           # экран игры. PPM перезаписывается каждый 30-й present; драйвер
           # копирует снимок после каждой попытки ввода -> история экранов.
           export PS3RECOMP_VK_DUMP="$RUNNER_TEMP/hr/frame.ppm" PS3RECOMP_VK_DUMP_EVERY=30
+          # ф17z.5: PS-кнопка достижима (бит 8 packed-маски = PS, не L2).
+          export PS3_PAD_PS_MODE=1
           # PAD_AUTOPRESS УБРАН (ф17r): с ф17i по ф17q он пульсировал CROSS
           # каждые 4 с ПАРАЛЛЕЛЬНО PAD_FILE-драйверу — меню получало сумбур
           # (крест каждые 4 с отменял/повторял выбор), слепая навигация не
@@ -1164,12 +1166,27 @@ jobs:
               sleep 2
               printf 'pad %s 200\n' "${M[$((i % ${#M[@]}))]}" >> "$PS3_DEBUG"
             fi
+            # ф17z.5: PS-кнопка (press-the-PS-button экраны) ТОЛЬКО через
+            # pad-verb: PAD_FILE split слал бы бит 8 как L2 в DIGITAL2.
+            case "$i" in
+              3|11|19|27|35|43) sleep 2; printf 'pad 0x100 200\n' >> "$PS3_DEBUG" ;;
+            esac
             sleep 25
             O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null || true); O=${O:-0}
             S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null || true); S=${S:-0}
             P=$(grep -ac "PAD_FILE press" "$RL" 2>/dev/null || true); P=${P:-0}
             echo "attempt $i press=${M[$((i % ${#M[@]}))]} opens=$O spu=$S padfile=$P" | tee -a "$DRIVERLOG"
-            cp "$RUNNER_TEMP/hr/frame.ppm" "$RUNNER_TEMP/hr/frames/frame-$(printf '%03d' "$i").ppm" 2>/dev/null || true
+            # ф17z.5: cp-гонка с записью vk_dump_ppm (fwrite всего файла):
+            # снимаем до/после паузы, берём стабильный размер, логируем.
+            FP="$RUNNER_TEMP/hr/frame.ppm"
+            if [ -f "$FP" ]; then
+              A=$(stat -c%s "$FP" 2>/dev/null || echo 0); sleep 1
+              B=$(stat -c%s "$FP" 2>/dev/null || echo 0)
+              cp "$FP" "$RUNNER_TEMP/hr/frames/frame-$(printf '%03d' "$i").ppm" 2>/dev/null || true
+              echo "frame.ppm size=$A/$B" >> "$DRIVERLOG"
+            else
+              echo "frame.ppm MISSING" >> "$DRIVERLOG"
+            fi
             if [ "$O" -gt $((BASE_O + 2)) ]; then
               echo "::notice title=DRIVER::FILE ACTIVITY at attempt $i (opens=$O base=$BASE_O) — прекратили ввод, ждём ia3-фид" | tee -a "$DRIVERLOG"
               DETECTED=1; : > "$PADF"; break
