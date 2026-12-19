@@ -2769,6 +2769,10 @@ static int dbg_pad_cb(void*, int, DbgPadHostInput* out)
     return 0;
 }
 
+/* ф17з.9: stack verb — C symbol from runtime/syscalls/sys_ppu_thread.c.
+ * extern "C" only at namespace scope (a block-scope linkage spec is illegal). */
+extern "C" void ppu_debug_dump_all_stacks(void);
+
 static DWORD WINAPI debug_console(LPVOID param)
 {
     const char* path = (const char*)param;
@@ -2804,7 +2808,6 @@ static DWORD WINAPI debug_console(LPVOID param)
             dbg_printf("  pad <hex> [n]    inject buttons for n pad polls (default 100)\n");
             dbg_printf("  stack            dump live guest thread stacks\n");
         } else if (!strcmp(verb, "stack")) {
-            extern "C" void ppu_debug_dump_all_stacks(void);   /* C symbol! */
             ppu_debug_dump_all_stacks();
         } else if (!strcmp(verb, "stat")) {
             dbg_printf("  uptime   %.1f s\n", (GetTickCount() - t0) / 1000.0);
@@ -2866,7 +2869,7 @@ int main(int argc, char** argv)
 DEBUG_CONSOLE_FILE_OVERLAY = FileOverlay(
     path="templates/project/main.cpp",
     base_sha256="b103a91c0e4ceb4790f53a5e88996823a5eee61660a0e33a5be884853b69cedc",
-    patched_sha256="fb8d58dcd594bb59d253f7f02e6bc2ae7bd06910228b1aa548fce173be0223aa",
+    patched_sha256="64be0df8ced976cef63de217c89f672780226b898a8ba09cc694009a59a87713",
     compile=False,
     replacements=(
         (_DEBUG_CONSOLE_OLD_MAIN, _DEBUG_CONSOLE_NEW_MAIN),
