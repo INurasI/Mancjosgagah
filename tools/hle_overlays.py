@@ -3328,15 +3328,6 @@ _CELLPAD_LOG_NEW = r"""    { static unsigned _gd_n = 0; ++_gd_n;
               data->button[CELL_PAD_BTN_OFFSET_DIGITAL2] &= ~0x01u;  /* не L2 */
           }
       } }
-    /* ф17z.5: sensor-нейтраль. Игра поставила SetPortSetting(SENSON_ON),
-     * форк не пишет button[20..23] (memset 0). Реальный Sixaxis в покое
-     * даёт ~0x200 по осям; нули выглядят как дикий разворот пада. */
-    if (setting & CELL_PAD_SETTING_SENSOR_ON) {
-        data->button[CELL_PAD_BTN_OFFSET_SENSOR_X] = 0x200;
-        data->button[CELL_PAD_BTN_OFFSET_SENSOR_Y] = 0x200;
-        data->button[CELL_PAD_BTN_OFFSET_SENSOR_Z] = 0x200;
-        data->button[CELL_PAD_BTN_OFFSET_SENSOR_G] = 0x200;
-    }
     {
         unsigned int ea = (unsigned int)(uintptr_t)data_guest;
         vm_write32((unsigned long long)ea + 0, (unsigned int)data->len);   /* len (s32) */"""
@@ -3344,7 +3335,7 @@ _CELLPAD_LOG_NEW = r"""    { static unsigned _gd_n = 0; ++_gd_n;
 CELLPAD_LOG_FILE_OVERLAY = FileOverlay(
     path="libs/input/cellPad.c",
     base_sha256="ece0d1772e451943f047152a2afe642f8861ad5a5668f4705ea8f6ac768fa179",
-    patched_sha256="a8a4713932dc677cd9f2c4c76e331766d5fae5ce58e165f71af55cce34db9f74",
+    patched_sha256="7fb0d3d07858a73613d6979b49b5c5f9b5ee557adad35a72cd02f6f8b81b0bc2",
     compile=False,
     replacements=(
         (_CELLPAD_LOG_OLD, _CELLPAD_LOG_NEW),
