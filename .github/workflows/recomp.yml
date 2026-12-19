@@ -1095,6 +1095,10 @@ jobs:
           export PS3RECOMP_VK_DUMP="$RUNNER_TEMP/hr/frame.ppm" PS3RECOMP_VK_DUMP_EVERY=30
           # ф17z.5: PS-кнопка достижима (бит 8 packed-маски = PS, не L2).
           export PS3_PAD_PS_MODE=1
+          # ф17z.8: len по RPCS3-канону (SENSOR=24/PRESS=20) + ввод на все
+          # порты + стик-навигация (гипотезы len/порта/стика — одним раном).
+          export PS3_PAD_LEN_RPC3=1 PS3_PAD_ALLPORTS=1
+          export PAD_STICK="128,0,128,128"
           # PAD_AUTOPRESS УБРАН (ф17r): с ф17i по ф17q он пульсировал CROSS
           # каждые 4 с ПАРАЛЛЕЛЬНО PAD_FILE-драйверу — меню получало сумбур
           # (крест каждые 4 с отменял/повторял выбор), слепая навигация не

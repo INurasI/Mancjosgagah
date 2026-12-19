@@ -3366,13 +3366,75 @@ _CELLPAD_LOG_NEW = r"""    { static unsigned _gd_n = 0; ++_gd_n;
         unsigned int ea = (unsigned int)(uintptr_t)data_guest;
         vm_write32((unsigned long long)ea + 0, (unsigned int)data->len);   /* len (s32) */"""
 
+# ф17z.8: len-конвенция RPCS3 (8/20/24) против форка (8/24/28): игра поставила
+# SENSOR_ON и может отбрасывать пакеты с "неправильной" длиной (SDK-канон 24).
+_CELLPAD_LEN_OLD = r"""    {
+        static int always = -1;
+        if (always < 0) always = getenv("PAD_ALWAYS_CHANGE") ? 1 : 0;
+        if (!always && port_no < PAD_MAX_HOST_PORTS && data->len) {
+            if (!s_data_fresh[port_no]) data->len = 0;   /* nothing new: end the drain */
+            else                        s_data_fresh[port_no] = 0;
+        }
+    }"""
+_CELLPAD_LEN_NEW = r"""    {
+        static int always = -1;
+        if (always < 0) always = getenv("PAD_ALWAYS_CHANGE") ? 1 : 0;
+        if (!always && port_no < PAD_MAX_HOST_PORTS && data->len) {
+            if (!s_data_fresh[port_no]) data->len = 0;   /* nothing new: end the drain */
+            else                        s_data_fresh[port_no] = 0;
+        }
+    }
+    /* ф17z.8: PS3_PAD_LEN_RPC3=1 — len по RPCS3 (эталон SDK): SENSOR=24, PRESS=20. */
+    { static int _lr = -1;
+      if (_lr < 0) _lr = getenv("PS3_PAD_LEN_RPC3") ? 1 : 0;
+      if (_lr && data->len > 0) {
+          if (setting & CELL_PAD_SETTING_SENSOR_ON)      data->len = 24;
+          else if (setting & CELL_PAD_SETTING_PRESS_ON)  data->len = 20;
+      } }"""
+
+# ф17z.8: PS3_PAD_ALLPORTS=1 — ввод и connected на все порты (гипотеза порта).
+_CELLPAD_PORT_OLD = r"""    if (port_no >= PAD_MAX_HOST_PORTS || (!s_host_state[port_no].connected && port_no != 0)) {
+        goto emit;   /* data stays zeroed -> len=0 */
+    }"""
+_CELLPAD_PORT_NEW = r"""    /* ф17z.8: PS3_PAD_ALLPORTS=1 — ввод/статус на ВСЕ порты. */
+    { static int _ap = -1;
+      if (_ap < 0) _ap = getenv("PS3_PAD_ALLPORTS") ? 1 : 0;
+      if (_ap && port_no < PAD_MAX_HOST_PORTS && port_no != 0) {
+          s_host_state[port_no].connected = 1;
+          s_host_state[port_no].buttons |= s_host_state[0].buttons;
+      } }
+    if (port_no >= PAD_MAX_HOST_PORTS || (!s_host_state[port_no].connected && port_no != 0)) {
+        goto emit;   /* data stays zeroed -> len=0 */
+    }"""
+
+# ф17z.8: GetInfo(v1) лог.
+_CELLPAD_GI_OLD = r"""    pad_poll_backend();
+
+    /* Present a virtual pad on port 0 when nothing physical is attached, the
+     * same as cellPadGetInfo2 does."""
+_CELLPAD_GI_NEW = r"""    pad_poll_backend();
+
+    /* ф17z.8: лог GetInfo(v1) — что игра видит о падах (первые 5). */
+    { static int _gi = 0; if (_gi < 5) { _gi++;
+        printf("[cellPad] GetInfo(v1) #%d max=%u\n", _gi, (unsigned)s_max_connect); fflush(stdout); } }
+
+    /* Present a virtual pad on port 0 when nothing physical is attached, the
+     * same as cellPadGetInfo2 does."""
+
+CELLPAD_EXTRA_PAIRS = (
+    (_CELLPAD_LEN_OLD, _CELLPAD_LEN_NEW),
+    (_CELLPAD_PORT_OLD, _CELLPAD_PORT_NEW),
+    (_CELLPAD_GI_OLD, _CELLPAD_GI_NEW),
+)
+
 CELLPAD_LOG_FILE_OVERLAY = FileOverlay(
     path="libs/input/cellPad.c",
     base_sha256="ece0d1772e451943f047152a2afe642f8861ad5a5668f4705ea8f6ac768fa179",
-    patched_sha256="7fb0d3d07858a73613d6979b49b5c5f9b5ee557adad35a72cd02f6f8b81b0bc2",
+    patched_sha256="1d741342f481cadd00bef02e907898a2cf437308cb2afada31be358a7c81309f",
     compile=False,
     replacements=(
         (_CELLPAD_LOG_OLD, _CELLPAD_LOG_NEW),
+        *CELLPAD_EXTRA_PAIRS,
     ),
 )
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, CELLPAD_LOG_FILE_OVERLAY)
