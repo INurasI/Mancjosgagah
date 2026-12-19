@@ -1163,6 +1163,26 @@ void _cellGcmFunc15(void* context)
 {
     (void)context;
 }
+
+/* ф17з.11: flip diagnostics on demand (debug-console "stack" verb): every
+ * counter the flip completion machine keeps, so "the title polls
+ * GetFlipStatus forever" turns into one line naming the stage that never
+ * advances (queued vs reached vs completed vs the tick/req seq gate). */
+void cellGcm_flip_diag(void)
+{
+    fprintf(stderr,
+        "[flipdiag] status=%u (0=DONE 1=WAITING) req_seq=%u tick_seq=%u "
+        "queued=%u reached=%u completed=%u direct_pending=%d "
+        "flip_pending=%d request_count=%u vblank=%u gcm_pending=%d "
+        "pacing=%d\n",
+        (unsigned)s_flip_status, (unsigned)s_flip_req_seq,
+        (unsigned)s_flip_tick_seq, (unsigned)s_fifo_flips_queued,
+        (unsigned)s_fifo_flips_reached, (unsigned)s_fifo_flips_completed,
+        (int)s_flip_direct_pending, (int)s_flip_pending,
+        (unsigned)s_flip_request_count, (unsigned)s_vblank_count,
+        (int)GCM_PENDING_PEEK(), (int)s_flip_pacing);
+    fflush(stderr);
+}
 """,
             ),
         ),
@@ -1765,7 +1785,7 @@ RUNTIME_SDK_SHA256 = {
          "5426ea2a9dd8b2d9ba06c0a8d91541d4c482ff7845e5985246294c7930daa91c"),
     "libs/video/cellGcmSys.c":
         ("4db4797c050142452dad43bcf27dc951ed1d79288c3f6eccc99e5e5b3b88da89",
-         "eaae89f074160fbbd8d0e78b76499ef877454364ff7008f5e36e15df1ad560a4"),
+         "47cc3387e449c608c522c8e3116f36bfb26f1070d93623d5dd5b63f2533f953f"),
     "libs/system/cellSaveData.c":
         ("47156d0cdf95b027116480f73632219cf3045908a69b2fc2e91f549698303b31",
          "14eab65ab35532f6349bfaa89c5bf83c739953103a491f5a51f8cd78457fd315"),
@@ -2775,6 +2795,8 @@ extern "C" void ppu_debug_dump_all_stacks(void);
 /* ф17з.10: the same but over g_resv_ctxs (every context incl. the main one
  * that never lives in g_ppu_threads) + the BCTRL ring of indirect targets. */
 extern "C" void ppu_report_guest_lrs(void);
+/* ф17з.11: flip-machine counters (cellGcmSys.c overlay). */
+extern "C" void cellGcm_flip_diag(void);
 
 static DWORD WINAPI debug_console(LPVOID param)
 {
@@ -2813,6 +2835,7 @@ static DWORD WINAPI debug_console(LPVOID param)
         } else if (!strcmp(verb, "stack")) {
             ppu_debug_dump_all_stacks();
             ppu_report_guest_lrs();   /* g_resv_ctxs: ALL contexts incl. main + BCTRL ring */
+            cellGcm_flip_diag();      /* ф17з.11: flip machine counters */
         } else if (!strcmp(verb, "stat")) {
             dbg_printf("  uptime   %.1f s\n", (GetTickCount() - t0) / 1000.0);
             dbg_printf("  flips    %u\n", cellGcm_flip_request_count());
@@ -2873,7 +2896,7 @@ int main(int argc, char** argv)
 DEBUG_CONSOLE_FILE_OVERLAY = FileOverlay(
     path="templates/project/main.cpp",
     base_sha256="b103a91c0e4ceb4790f53a5e88996823a5eee61660a0e33a5be884853b69cedc",
-    patched_sha256="fb9694e2318197fbf1bb84fc21c3fd79d5fc842cdf6e7f07e7d8251103bc16b5",
+    patched_sha256="0fb61e08b42b5277f7a81dbb45b0c065caa0caae8a86ac6cdea6a044956a7e5d",
     compile=False,
     replacements=(
         (_DEBUG_CONSOLE_OLD_MAIN, _DEBUG_CONSOLE_NEW_MAIN),
