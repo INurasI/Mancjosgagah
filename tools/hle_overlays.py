@@ -3290,6 +3290,41 @@ def main() -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------
+# ф17z: GetData emission logging (libs/input/cellPad.c). The menu ignored
+# every injected press while cellPadGetData was the guest's LAST HLE call
+# nonstop. This overlay prints what the guest actually receives: len + the
+# digital button words, every 2000th call and EVERY call with any button set.
+# If presses appear here and the menu still ignores them, the blindness is
+# guest-side logic; if they never appear, the injection layers are broken.
+# ---------------------------------------------------------------------------
+
+_CELLPAD_LOG_OLD = """    {
+        unsigned int ea = (unsigned int)(uintptr_t)data_guest;
+        vm_write32((unsigned long long)ea + 0, (unsigned int)data->len);   /* len (s32) */"""
+_CELLPAD_LOG_NEW = """    { static unsigned _gd_n = 0; ++_gd_n;
+      unsigned _b1 = (unsigned)data->button[CELL_PAD_BTN_OFFSET_DIGITAL1];
+      unsigned _b2 = (unsigned)data->button[CELL_PAD_BTN_OFFSET_DIGITAL2];
+      if ((_b1 | _b2) || (_gd_n % 2000) == 0)
+          printf("[cellPad] GetData#%u port%u len=%d btn=%04x%04x\n",
+                 _gd_n, port_no, data->len, _b2, _b1);
+    }
+    {
+        unsigned int ea = (unsigned int)(uintptr_t)data_guest;
+        vm_write32((unsigned long long)ea + 0, (unsigned int)data->len);   /* len (s32) */"""
+
+CELLPAD_LOG_FILE_OVERLAY = FileOverlay(
+    path="libs/input/cellPad.c",
+    base_sha256="ece0d1772e451943f047152a2afe642f8861ad5a5668f4705ea8f6ac768fa179",
+    patched_sha256="3305857c015e2269cd77b16c08c248d46522d249a6aecfc1a773f0c34d612cd6",
+    compile=False,
+    replacements=(
+        (_CELLPAD_LOG_OLD, _CELLPAD_LOG_NEW),
+    ),
+)
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, CELLPAD_LOG_FILE_OVERLAY)
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
 # ---------------------------------------------------------------------------
