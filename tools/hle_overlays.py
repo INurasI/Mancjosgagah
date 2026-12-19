@@ -2802,6 +2802,10 @@ static DWORD WINAPI debug_console(LPVOID param)
             dbg_printf("  knobs [prefix]   diagnostics this run was started with\n");
             dbg_printf("  find32 <hex>     committed-memory scan for a BE u32\n");
             dbg_printf("  pad <hex> [n]    inject buttons for n pad polls (default 100)\n");
+            dbg_printf("  stack            dump live guest thread stacks\n");
+        } else if (!strcmp(verb, "stack")) {
+            extern void ppu_debug_dump_all_stacks(void);
+            ppu_debug_dump_all_stacks();
         } else if (!strcmp(verb, "stat")) {
             dbg_printf("  uptime   %.1f s\n", (GetTickCount() - t0) / 1000.0);
             dbg_printf("  flips    %u\n", cellGcm_flip_request_count());
@@ -2862,7 +2866,7 @@ int main(int argc, char** argv)
 DEBUG_CONSOLE_FILE_OVERLAY = FileOverlay(
     path="templates/project/main.cpp",
     base_sha256="b103a91c0e4ceb4790f53a5e88996823a5eee61660a0e33a5be884853b69cedc",
-    patched_sha256="b86aa35551bdec5cbd3ad517e37cc7f2495f0025f391243411deb6879d022a3f",
+    patched_sha256="5e99b34d42c548f89212548da3d3d397e4e8e8d3ca5569c4e1a521aa4abc9849",
     compile=False,
     replacements=(
         (_DEBUG_CONSOLE_OLD_MAIN, _DEBUG_CONSOLE_NEW_MAIN),
@@ -3438,6 +3442,49 @@ CELLPAD_LOG_FILE_OVERLAY = FileOverlay(
     ),
 )
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, CELLPAD_LOG_FILE_OVERLAY)
+
+
+
+# ---------------------------------------------------------------------------
+# ф17z.9: stack verb support — dump the guest stack of every live thread from
+# the debug console, so a "what is the title waiting on" question gets answered
+# from the outside: the state-machine loop spins but never reacts to input or
+# draws menu geometry; the guest call chain says which state is stuck.
+# ---------------------------------------------------------------------------
+_SYSPPU_STACK_OLD = r"""    lv2_syscall_register(tbl, SYS_PPU_THREAD_RENAME,              sys_ppu_thread_rename);
+}
+"""
+_SYSPPU_STACK_NEW = r"""    lv2_syscall_register(tbl, SYS_PPU_THREAD_RENAME,              sys_ppu_thread_rename);
+}
+
+/* ф17z.9: debug-console "stack" verb: walk g_ppu_threads and dump each live
+ * thread's guest stack (ppu_dump_guest_stack reads VM only -- safe from the
+ * console thread). */
+extern void ppu_dump_guest_stack(ppu_context*, const char*);
+void ppu_debug_dump_all_stacks(void)
+{
+    for (int i = 0; i < PPU_THREAD_MAX; i++) {
+        ppu_thread_info* t = &g_ppu_threads[i];
+        if (t->state != PPU_THREAD_STATE_RUNNING && t->state != PPU_THREAD_STATE_DETACHED)
+            continue;
+        char tag[96];
+        snprintf(tag, sizeof tag, "stackdump tid=%d name=\"%s\" prof_pc=0x%08X",
+                 i + 1, t->name, (unsigned)t->prof_pc);
+        ppu_dump_guest_stack(&t->ctx, tag);
+    }
+}
+"""
+
+SYSPPU_STACK_FILE_OVERLAY = FileOverlay(
+    path="runtime/syscalls/sys_ppu_thread.c",
+    base_sha256="351f2607bd580a3962352f1aa3398dd41043d24b82f38fb95805efcb17d27ee4",
+    patched_sha256="74de2527099cc3ef59025343ff71293a7a8224599dc4a86036849ca293795f64",
+    compile=False,
+    replacements=(
+        (_SYSPPU_STACK_OLD, _SYSPPU_STACK_NEW),
+    ),
+)
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, SYSPPU_STACK_FILE_OVERLAY)
 
 
 if __name__ == "__main__":
