@@ -1112,6 +1112,13 @@ jobs:
           # g_sys_fs_root="." и гост ищет ./USRDIR/... от CWD (run 45e76a4:
           # вечный errno=2 на FILELIST.BIN при существующем файле).
           export PS3_VFS_ROOT="$RUNNER_TEMP/hr/isofull"
+          # ф17y: PS3_DEBUG-консоль (оверлей Track B) — драйвер шлёт stat/pad
+          # команды, ответы копятся в <path>.out и попадают в diag.
+          export PS3_DEBUG="$RUNNER_TEMP/hr/dbgcmd"
+          : > "$PS3_DEBUG"
+          # ф17y: сняться с freshness-drain (второй GetData в кадре получал
+          # len=0 и съедал прессы — кандидат №1 на «меню игнорирует ввод»).
+          export PAD_ALWAYS_CHANGE=1
           # VFS: запускать КОПИЮ в isofull (derive_vfs_root снимает EBOOT.elf/
           # USRDIR/PS3_GAME). Артефактный ELF даёт VFS root = modules/ и гост
           # вечно ищет /dev_bdvd/PS3_GAME/USRDIR/DATA/FILELIST.BIN (run 48b66d0).
@@ -1143,6 +1150,12 @@ jobs:
           for i in $(seq 0 49); do
             kill -0 "$GPID" 2>/dev/null || break
             printf '%s\n' "${M[$((i % ${#M[@]}))]}" > "$PADF"
+            # ф17y: состояние в консоль (ответ в dbgcmd.out -> diag) и,
+            # с попытки 25, дублируем пресс вторым инжекционным слоем.
+            printf 'stat\n' >> "$PS3_DEBUG"
+            if [ "$i" -ge 25 ]; then
+              printf 'pad %s 200\n' "${M[$((i % ${#M[@]}))]}" >> "$PS3_DEBUG"
+            fi
             sleep 25
             O=$(grep -ac "\[fs\] open" "$RL" 2>/dev/null || true); O=${O:-0}
             S=$(grep -ac "dispatch HIT" "$RL" 2>/dev/null || true); S=${S:-0}
@@ -1161,6 +1174,8 @@ jobs:
             tail -c 3000 "$RL" | tee -a "$DRIVERLOG" | tail -8
           fi
           cp "$DRIVERLOG" "diag/driver-${{ github.run_id }}.txt" || true
+          # ф17y: лог консоли (stat/pad-ответы) в diag
+          cp "$RUNNER_TEMP/hr/dbgcmd.out" "diag/dbg-console-${{ github.run_id }}.txt" 2>/dev/null || true
           # Экраны игры: PPM -> PNG (чистый python; усечённые файлы пропускаются)
           python3 tools/ppm_to_png.py "$RUNNER_TEMP"/hr/frames/*.ppm --outdir diag/ 2>&1 | tail -5 || true
           ls diag/*.png 2>/dev/null | head -3 || true
@@ -1175,7 +1190,7 @@ jobs:
           # ф17q: вся хронология событий (без usleep/WAIT-спама) — bad-раны
           # теряли середину trimmed-лога именно там, где игра решала, создавать
           # ли SPU-задачи (runs 49860336778/49993547319: 0 CreateTask за 21 мин).
-          grep -aE "fmod-probe|fmod-g|fmod-e62|f62-force|CreateTask|dispatch HIT|dispatch MISS|taskset\]|CreateTaskset|JoinTaskset|\[cellSpurs\]|audio-peak|audio-ring|\[fs\]|sys_fs|SaveData|BootCheck|ContentPermit|LoadModule|Trophy|spu_workload|spurs|LV2|WAKE|usercmd|CLEAR_SURFACE|DRAW_" "$RL" > "diag/host-run-events-${{ github.run_id }}.txt" || true
+          grep -aE "fmod-probe|fmod-g|fmod-e62|f62-force|cellPad|PAD_FILE|PAD_SCRIPT|\[dbg\]|CreateTask|dispatch HIT|dispatch MISS|taskset\]|CreateTaskset|JoinTaskset|\[cellSpurs\]|audio-peak|audio-ring|\[fs\]|sys_fs|SaveData|BootCheck|ContentPermit|LoadModule|Trophy|spu_workload|spurs|LV2|WAKE|usercmd|CLEAR_SURFACE|DRAW_" "$RL" > "diag/host-run-events-${{ github.run_id }}.txt" || true
           grep -aE "audio-rate|audio-peak|RSX FPS|waitprof" "$RL" > "diag/audio-fps-${{ github.run_id }}.txt" || true
           grep -av "ALSA lib" "$RL" | tail -c 100000 > "diag/host-run-noalsa-${{ github.run_id }}.txt" || true
           cp "$RUNNER_TEMP/hr/feedprobe_report.json" "diag/feedprobe_report-${{ github.run_id }}.json" 2>/dev/null || true

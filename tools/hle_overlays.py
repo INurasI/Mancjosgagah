@@ -2710,6 +2710,27 @@ static void dbg_find32(uint32_t v)
     dbg_printf("  %d hit(s)\n", hits);
 }
 
+/* ── pad verb: button injection at the cellPad host-input layer ──────────────
+ * libs/input/cellPad.c merges this callback into port 0 on every poll sweep
+ * (cellPad_set_host_input). Headless CI has no SDL pad: this becomes the only
+ * live input, identical in kind to a real controller's report. */
+typedef struct DbgPadHostInput { unsigned short buttons; unsigned char lx, ly, rx, ry, l2, r2; } DbgPadHostInput;
+typedef int (*DbgPadHostInputFn)(void* user, int focused, DbgPadHostInput* out);
+extern "C" void cellPad_set_host_input(DbgPadHostInputFn fn, void* user);
+static DbgPadHostInput s_dbg_pad_in;   /* buttons; sticks centred */
+static int s_dbg_pad_left = 0;         /* polls the press still holds */
+static int dbg_pad_cb(void*, int, DbgPadHostInput* out)
+{
+    if (s_dbg_pad_left > 0) {
+        *out = s_dbg_pad_in;
+        if (s_dbg_pad_left < 100000000) s_dbg_pad_left--;
+        return 1;                          /* in use, merge me */
+    }
+    memset(out, 0, sizeof *out);
+    out->lx = out->ly = out->rx = out->ry = 128;
+    return 0;
+}
+
 static DWORD WINAPI debug_console(LPVOID param)
 {
     const char* path = (const char*)param;
@@ -2742,6 +2763,7 @@ static DWORD WINAPI debug_console(LPVOID param)
             dbg_printf("  poke32 <hex> <v> write a guest u32\n");
             dbg_printf("  knobs [prefix]   diagnostics this run was started with\n");
             dbg_printf("  find32 <hex>     committed-memory scan for a BE u32\n");
+            dbg_printf("  pad <hex> [n]    inject buttons for n pad polls (default 100)\n");
         } else if (!strcmp(verb, "stat")) {
             dbg_printf("  uptime   %.1f s\n", (GetTickCount() - t0) / 1000.0);
             dbg_printf("  flips    %u\n", cellGcm_flip_request_count());
@@ -2763,6 +2785,19 @@ static DWORD WINAPI debug_console(LPVOID param)
             dbg_knobs(pfx);
         } else if (!strcmp(verb, "find32") && sscanf(cmd, "%*s %x", &a) == 1) {
             dbg_find32(a);
+        } else if (!strcmp(verb, "pad")) {
+            unsigned pm = 0, pn = 0;
+            sscanf(cmd, "%*s %hx %u", &pm, &pn);
+            if (pm) {
+                s_dbg_pad_in.buttons = (unsigned short)pm;
+                s_dbg_pad_in.lx = s_dbg_pad_in.ly = s_dbg_pad_in.rx = s_dbg_pad_in.ry = 128;
+                s_dbg_pad_in.l2 = s_dbg_pad_in.r2 = 0;
+                s_dbg_pad_left = pn ? (int)pn : 100;
+                dbg_printf("  pad 0x%04X for %d polls\n", pm, s_dbg_pad_left);
+            } else {
+                s_dbg_pad_left = 0;
+                dbg_printf("  pad released\n");
+            }
         } else {
             dbg_printf("  ? '%s' -- try 'help'\n", verb);
         }
@@ -2779,7 +2814,8 @@ static void debug_console_start(void)
     static char dbgpath[1024];
     const char* dp = getenv("PS3_DEBUG");
     if (dp && *dp) { snprintf(dbgpath, sizeof dbgpath, "%s", dp);
-                     CreateThread(NULL, 0, debug_console, dbgpath, 0, NULL); }
+                     CreateThread(NULL, 0, debug_console, dbgpath, 0, NULL);
+                     cellPad_set_host_input(&dbg_pad_cb, nullptr); }
 }
 
 int main(int argc, char** argv)
@@ -2788,7 +2824,7 @@ int main(int argc, char** argv)
 DEBUG_CONSOLE_FILE_OVERLAY = FileOverlay(
     path="templates/project/main.cpp",
     base_sha256="b103a91c0e4ceb4790f53a5e88996823a5eee61660a0e33a5be884853b69cedc",
-    patched_sha256="1e97807cfd0e461a3cc4ca4a9a32cb45b4295e19dbfee2d14c641293d1ff2321",
+    patched_sha256="bd9e830106e78cd8d52d582bfa8bfa5dfd138e66addd3dbd7ce0a27574185b50",
     compile=False,
     replacements=(
         (_DEBUG_CONSOLE_OLD_MAIN, _DEBUG_CONSOLE_NEW_MAIN),
