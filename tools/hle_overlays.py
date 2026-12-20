@@ -712,7 +712,7 @@ CELLSAIL_FILE_OVERLAYS = (
     FileOverlay(
         path="libs/codec/cellSail.c",
         base_sha256="d2c091d2169895defcfe92e087ac0c3c4cb4ec8bde8d1aea26d5199edff870b1",
-        patched_sha256="03c5ab2d96e88cf08e76fbb60fd8b105e15201fb903dbee48697db8754a37c70",
+        patched_sha256="b471a1b0ed15019f0d32a1a261b4c8b92767d41fc6f93de43d483d451b85e853",
         replacements=(
             (
             r"""#include <stdlib.h>   /* getenv -- Clang errors on the implicit declaration MSVC allows */
@@ -1405,6 +1405,28 @@ s32 cellSailPlayerFinalize(u32 pSelf)
     printf("[cellSail]   ev(%u,%u) -> cb=0x%08X pArg=0x%08X arg0=%u\n", (unsigned)major,
            (unsigned)minor, cb, s_sail_players[slot].arg_ea, (unsigned)arg0);""",
             ),
+            (
+            r"""s32 cellSailGraphicsAdapterGetFrame(u32 pSelf, u32 pInfo)
+{
+    (void)pSelf; (void)pInfo;  /* RPCS3: no state checks, frame info untouched */""",
+            r"""s32 cellSailGraphicsAdapterGetFrame(u32 pSelf, u32 pInfo)
+{
+    (void)pSelf;
+    /* RPCS3 zeroes the frame-info out-pointer with the rest of vm in this
+     * todo handler: the title polls, sees "no frame" and keeps waiting.
+     * An uninitialised guest word reads as a frame pointer instead
+     * (run 50626604066 pumped on garbage). */
+    if (vm_base && pInfo) vm_write32(pInfo, 0);""",
+            ),
+            (
+            r"""s32 cellSailSoundAdapterGetFrame(u32 pSelf, u32 samples, u32 pInfo)
+{
+    (void)pInfo;  /* RPCS3 leaves the frame info untouched */""",
+            r"""s32 cellSailSoundAdapterGetFrame(u32 pSelf, u32 samples, u32 pInfo)
+{
+    /* Deterministic "no frame": *pInfo = NULL (RPCS3 zeroed-vm parity). */
+    if (vm_base && pInfo) vm_write32(pInfo, 0);""",
+            ),
         ),
     ),
 )
@@ -2092,7 +2114,7 @@ RUNTIME_SDK_SHA256 = {
          "686266223a09c9d78ee2dd5ce51ae6b402dec5f755f38581eea697417f5d11e6"),
     "libs/codec/cellSail.c":
         ("d2c091d2169895defcfe92e087ac0c3c4cb4ec8bde8d1aea26d5199edff870b1",
-         "03c5ab2d96e88cf08e76fbb60fd8b105e15201fb903dbee48697db8754a37c70"),
+         "b471a1b0ed15019f0d32a1a261b4c8b92767d41fc6f93de43d483d451b85e853"),
     "libs/video/cellResc.c":
         ("0d35bc91090d6b8dd5765c9fced4e5a2252f92e4d081a36aa99c065ac1096c93",
          "5426ea2a9dd8b2d9ba06c0a8d91541d4c482ff7845e5985246294c7930daa91c"),
