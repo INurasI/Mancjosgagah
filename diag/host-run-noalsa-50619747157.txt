@@ -1,0 +1,1869 @@
+5=68 r6=3489878720
+[fmod-probe] f=0053FA10 r3=3489884336 r4=0 r5=68 r6=3489884336
+[fmod-probe] f=0053FA10 r3=3489878876 r4=0 r5=68 r6=3489878872
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellPad] GetData#139245 port0 len=24 btn=00400000
+[cellPad] GetData#139246 port1 len=24 btn=00400000
+[cellPad] GetData#139247 port2 len=24 btn=00400000
+[cellPad] GetData#139248 port3 len=24 btn=00400000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489883400 r4=0 r5=68 r6=3489883400
+[fmod-probe] f=0053FA10 r3=267380528 r4=0 r5=560 r6=84148224
+[fmod-probe] f=0053FA10 r3=3489876452 r4=0 r5=84 r6=3489876448
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489880352 r4=0 r5=84 r6=3489880344
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=3489880196 r4=0 r5=84 r6=3489880192
+[fmod-probe] f=0053FA10 r3=3489884408 r4=0 r5=84 r6=3489884400
+[fmod-probe] f=0053FA10 r3=3489884336 r4=0 r5=68 r6=3489884336
+[cellPad] GetData#139249 port0 len=24 btn=00400000
+[cellPad] GetData#139250 port1 len=24 btn=00400000
+[cellPad] GetData#139251 port2 len=24 btn=00400000
+[cellPad] GetData#139252 port3 len=24 btn=00400000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[audio-ring] port 0 ridx=241599 blk=7 ring=[.......#]
+[fmod-probe] f=0053FA10 r3=3489877628 r4=0 r5=68 r6=3489877624
+[fmod-global] f=00507AA0 n=120800 toc=0071e664 p26=008874e0 p30=008892e0 p24=006665b8
+[fmod-gtoc] f=00507AA0: 008874e0 008874d8 00672500 00000000 008892e0 bf800000 008892e0 006665b8
+[fmod-g26] f=00507AA0 p26+00: 4d583039 00000004 0088ff30 00000001 00000155 00000200 000000e0 00ced400
+[fmod-g26] f=00507AA0 p26+1C00: 00000000 00000000 008892e0 00000000
+[fmod-g26] f=00507AA0 p26+5A50: 00000000 00000000 00000000 00000000
+[fmod-gch] f=00507AA0 k=0: 0088ff30 00000001 00000155 00000200 000000e0 00ced400 000002aa 00000000 3d954c99 00000000 00000000 00000000 3cc710cc 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 bcdca0c0
+[fmod-gch] f=00507AA0 k=1: 00890730 00000001 00000155 00000200 000000e0 00ced400 000002aa 00000000 00000000 3d954c99 00000000 00000000 3cc710cc 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 be19943c
+[fmod-gout] f=00507AA0: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[fmod-g30] f=00507AA0 acc8000: 28feed89 29016d91 2902ff46 29042891
+[fmod-gvr] f=00507AA0 vr0-1: 3f656041 3ea3d70b 2871256b 00000000 00000000 000002e0 3f656041 3ea3d70b a94db8d9 00000000 00000000 00000130
+[fmod-gvr] f=00507AA0 vr2-3: 3f656041 3ea3d70b aa1e1122 00000000 00000000 000000be 3f656041 3ea3d70b 2b067a54 00000000 00000000 00000340
+[fmod-gvr] f=00507AA0 vr4-5: 3f656041 3ea3d70b 2b41cdce 00000000 00000000 0000018a 3f656041 3ea3d70b ab4ec920 00000000 00000000 00000514
+[fmod-gvr] f=00507AA0 vr6-7: 3f656041 3ea3d70b 2b8e241b 00000000 00000000 0000018a 3f656041 3ea3d70b 2b54fa94 00000000 00000000 0000010f
+[fmod-g24] f=00507AA0: 0000045c 00000473 0000022c 000001b9
+[fmod-probe] f=004FF310 r3=8942816 r4=0 r5=0 r6=8950496
+[fmod-probe] f=0055D0A0 r3=8942816 r4=0 r5=0 r6=8950496
+[fmod-probe] f=0053FA10 r3=3489883244 r4=0 r5=68 r6=3489883240
+[fmod-probe] f=0053FA10 r3=3489876692 r4=0 r5=68 r6=3489876688
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489882308 r4=0 r5=68 r6=3489882304
+[fmod-probe] f=0053FA10 r3=3489882224 r4=0 r5=84 r6=3489882216
+[fmod-probe] f=0053FA10 r3=3489876608 r4=0 r5=84 r6=3489876600
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489881132 r4=0 r5=84 r6=3489881128
+[fmod-probe] f=0053FA10 r3=3489885656 r4=0 r5=84 r6=3489885648
+[fmod-probe] f=0053FA10 r3=3489880196 r4=0 r5=84 r6=3489880192
+[fmod-probe] f=0053FA10 r3=3489884720 r4=0 r5=84 r6=3489884712
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellPad] GetData#139253 port0 len=24 btn=00400000
+[cellPad] GetData#139254 port1 len=24 btn=00400000
+[cellPad] GetData#139255 port2 len=24 btn=00400000
+[cellPad] GetData#139256 port3 len=24 btn=00400000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellPad] GetData#139257 port0 len=24 btn=00400000
+[cellPad] GetData#139258 port1 len=24 btn=00400000
+[cellPad] GetData#139259 port2 len=24 btn=00400000
+[cellPad] GetData#139260 port3 len=24 btn=00400000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=267379968 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489879500 r4=0 r5=68 r6=3489879496
+[fmod-probe] f=0053FA10 r3=3489884024 r4=0 r5=68 r6=3489884024
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellPad] GetData#139261 port0 len=24 btn=00400000
+[cellPad] GetData#139262 port1 len=24 btn=00400000
+[cellPad] GetData#139263 port2 len=24 btn=00400000
+[cellPad] GetData#139264 port3 len=24 btn=00400000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489878564 r4=0 r5=68 r6=3489878560
+[fmod-probe] f=0053FA10 r3=3489883088 r4=0 r5=68 r6=3489883088
+[fmod-probe] f=0053FA10 r3=3489877628 r4=0 r5=68 r6=3489877624
+[fmod-probe] f=0053FA10 r3=3489877076 r4=0 r5=84 r6=3489877072
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489882692 r4=0 r5=84 r6=3489882688
+[fmod-probe] f=0053FA10 r3=3489876140 r4=0 r5=84 r6=3489876136
+[fmod-probe] f=0053FA10 r3=3489880664 r4=0 r5=84 r6=3489880656
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=133120
+[fmod-probe] f=0053FA10 r3=3489876224 r4=0 r5=68 r6=3489876224
+[fmod-probe] f=0053FA10 r3=3489880592 r4=0 r5=68 r6=3489880592
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellPad] GetData#139265 port0 len=24 btn=00400000
+[cellPad] GetData#139266 port1 len=24 btn=00400000
+[cellPad] GetData#139267 port2 len=24 btn=00400000
+[cellPad] GetData#139268 port3 len=24 btn=00400000
+[cellPad] GetData#139269 port0 len=24 btn=00400000
+[cellPad] GetData#139270 port1 len=24 btn=00400000
+[cellPad] GetData#139271 port2 len=24 btn=00400000
+[cellPad] GetData#139272 port3 len=24 btn=00400000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879656 r4=0 r5=68 r6=3489879656
+[fmod-probe] f=0053FA10 r3=3489884180 r4=0 r5=68 r6=3489884176
+[fmod-probe] f=0053FA10 r3=3489878720 r4=0 r5=68 r6=3489878720
+[fmod-probe] f=0053FA10 r3=3489878948 r4=0 r5=84 r6=3489878944
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489883472 r4=0 r5=84 r6=3489883464
+[fmod-probe] f=0053FA10 r3=3489878012 r4=0 r5=84 r6=3489878008
+[fmod-probe] f=0053FA10 r3=3489882536 r4=0 r5=84 r6=3489882528
+[fmod-probe] f=0053FA10 r3=3489877076 r4=0 r5=84 r6=3489877072
+[usercmd] #69632 arg=0x00000001 handlers=0x0 qid=0
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellPad] GetData#139273 port0 len=24 btn=00400000
+[cellPad] GetData#139274 port1 len=24 btn=00400000
+[cellPad] GetData#139275 port2 len=24 btn=00400000
+[cellPad] GetData#139276 port3 len=24 btn=00400000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876848 r4=0 r5=68 r6=3489876848
+[fmod-probe] f=0053FA10 r3=3489882464 r4=0 r5=68 r6=3489882464
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=67584
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellPad] GetData#139277 port0 len=24 btn=00400000
+[cellPad] GetData#139278 port1 len=24 btn=00400000
+[cellPad] GetData#139279 port2 len=24 btn=00400000
+[cellPad] GetData#139280 port3 len=24 btn=00400000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489880592 r4=0 r5=68 r6=3489880592
+[fmod-probe] f=0053FA10 r3=3489885116 r4=0 r5=68 r6=3489885112
+[fmod-probe] f=0053FA10 r3=267380096 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489878636 r4=0 r5=84 r6=3489878632
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489883160 r4=0 r5=84 r6=3489883152
+[fmod-probe] f=0053FA10 r3=3489877700 r4=0 r5=84 r6=3489877696
+[fmod-probe] f=0053FA10 r3=3489882224 r4=0 r5=84 r6=3489882216
+[fmod-probe] f=0053FA10 r3=267380880 r4=0 r5=560 r6=131074
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877628 r4=0 r5=68 r6=3489877624
+[fmod-probe] f=0053FA10 r3=3489882152 r4=0 r5=68 r6=3489882152
+[fmod-probe] f=0053FA10 r3=3489876692 r4=0 r5=68 r6=3489876688
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellPad] GetData#139281 port0 len=24 btn=00400000
+[cellPad] GetData#139282 port1 len=24 btn=00400000
+[cellPad] GetData#139283 port2 len=24 btn=00400000
+[cellPad] GetData#139284 port3 len=24 btn=00400000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellPad] GetData#139285 port0 len=24 btn=00400000
+[cellPad] GetData#139286 port1 len=24 btn=00400000
+[cellPad] GetData#139287 port2 len=24 btn=00400000
+[cellPad] GetData#139288 port3 len=24 btn=00400000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489881216 r4=0 r5=68 r6=3489881216
+[RSX FPS] display=0.00 guest=15.65 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489881912 r4=0 r5=84 r6=3489881904
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=3489880508 r4=0 r5=84 r6=3489880504
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellPad] GetData#139289 port0 len=24 btn=00400000
+[cellPad] GetData#139290 port1 len=24 btn=00400000
+[cellPad] GetData#139291 port2 len=24 btn=00400000
+[cellPad] GetData#139292 port3 len=24 btn=00400000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489885032 r4=0 r5=84 r6=3489885024
+[fmod-probe] f=0053FA10 r3=3489879572 r4=0 r5=84 r6=3489879568
+[fmod-probe] f=0053FA10 r3=3489879032 r4=0 r5=68 r6=3489879032
+[fmod-probe] f=0053FA10 r3=3489884648 r4=0 r5=68 r6=3489884648
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489878096 r4=0 r5=68 r6=3489878096
+[fmod-probe] f=0053FA10 r3=3489883712 r4=0 r5=68 r6=3489883712
+[fmod-probe] f=0053FA10 r3=3489878252 r4=0 r5=68 r6=3489878248
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[audio-peak] 1286 s: peak 0.0944
+[fmod-probe] f=0053FA10 r3=3489877700 r4=0 r5=84 r6=3489877696
+[fmod-probe] f=0053FA10 r3=3489882224 r4=0 r5=84 r6=3489882216
+[fmod-probe] f=0053FA10 r3=3489876764 r4=0 r5=84 r6=3489876760
+[fmod-probe] f=0053FA10 r3=3489881288 r4=0 r5=84 r6=3489881280
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489875828 r4=0 r5=84 r6=4
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489881216 r4=0 r5=68 r6=3489881216
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489885740 r4=0 r5=68 r6=3489885736
+[fmod-probe] f=0053FA10 r3=3489880280 r4=0 r5=68 r6=3489880280
+[fmod-probe] f=0053FA10 r3=3489884804 r4=0 r5=68 r6=3489884800
+[fmod-probe] f=0053FA10 r3=3489885116 r4=0 r5=68 r6=3489885112
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877544 r4=0 r5=84 r6=3489877536
+[fmod-probe] f=0053FA10 r3=3489883160 r4=0 r5=84 r6=3489883152
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489881288 r4=0 r5=84 r6=3489881280
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489881216 r4=0 r5=68 r6=3489881216
+[fmod-probe] f=0053FA10 r3=3489885584 r4=0 r5=68 r6=3489885584
+[fmod-probe] f=0053FA10 r3=3489879032 r4=0 r5=68 r6=3489879032
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489884648 r4=0 r5=68 r6=3489884648
+[fmod-probe] f=0053FA10 r3=3489878096 r4=0 r5=68 r6=3489878096
+[fmod-probe] f=0053FA10 r3=3489879104 r4=0 r5=84 r6=3489879096
+[fmod-probe] f=0053FA10 r3=3489883160 r4=0 r5=84 r6=3489883152
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877700 r4=0 r5=84 r6=3489877696
+[fmod-probe] f=0053FA10 r3=3489882224 r4=0 r5=84 r6=3489882216
+[fmod-probe] f=0053FA10 r3=3489876764 r4=0 r5=84 r6=3489876760
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876536 r4=0 r5=68 r6=3489876536
+[fmod-probe] f=0053FA10 r3=3489882152 r4=0 r5=68 r6=3489882152
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489881216 r4=0 r5=68 r6=3489881216
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489885740 r4=0 r5=68 r6=3489885736
+[fmod-probe] f=0053FA10 r3=3489880280 r4=0 r5=68 r6=3489880280
+[fmod-probe] f=0053FA10 r3=3489879728 r4=0 r5=84 r6=3489879720
+[fmod-probe] f=0053FA10 r3=3489885032 r4=0 r5=84 r6=3489885024
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489878480 r4=0 r5=84 r6=3489878472
+[fmod-probe] f=0053FA10 r3=3489884096 r4=0 r5=84 r6=3489884088
+[fmod-probe] f=0053FA10 r3=3489878636 r4=0 r5=84 r6=3489878632
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489883160 r4=0 r5=84 r6=3489883152
+[fmod-probe] f=0053FA10 r3=3489882620 r4=0 r5=68 r6=3489882616
+[fmod-probe] f=0053FA10 r3=3489877160 r4=0 r5=68 r6=3489877160
+[fmod-probe] f=0053FA10 r3=3489881684 r4=0 r5=68 r6=3489881680
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876224 r4=0 r5=68 r6=3489876224
+[fmod-probe] f=0053FA10 r3=3489881840 r4=0 r5=68 r6=3489881840
+[fmod-probe] f=0053FA10 r3=3489881600 r4=0 r5=84 r6=3489881592
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489875828 r4=0 r5=84 r6=4
+[fmod-probe] f=0053FA10 r3=3489880352 r4=0 r5=84 r6=3489880344
+[fmod-probe] f=0053FA10 r3=3489884876 r4=0 r5=84 r6=3489884872
+[fmod-probe] f=0053FA10 r3=3489879416 r4=0 r5=84 r6=3489879408
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489885032 r4=0 r5=84 r6=3489885024
+[fmod-probe] f=0053FA10 r3=3489884804 r4=0 r5=68 r6=3489884800
+[fmod-probe] f=0053FA10 r3=3489879344 r4=0 r5=68 r6=3489879344
+[fmod-probe] f=0053FA10 r3=3489884180 r4=0 r5=68 r6=3489884176
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879032 r4=0 r5=68 r6=3489879032
+[fmod-probe] f=0053FA10 r3=3489883868 r4=0 r5=68 r6=3489883864
+[fmod-probe] f=0053FA10 r3=267380608 r4=0 r5=560 r6=86245640
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876452 r4=0 r5=84 r6=3489876448
+[fmod-probe] f=0053FA10 r3=3489882068 r4=0 r5=84 r6=3489882064
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=182272
+[fmod-probe] f=0053FA10 r3=3489880820 r4=0 r5=84 r6=3489880816
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489880280 r4=0 r5=68 r6=3489880280
+[fmod-probe] f=0053FA10 r3=3489884804 r4=0 r5=68 r6=3489884800
+[fmod-probe] f=0053FA10 r3=3489879344 r4=0 r5=68 r6=3489879344
+[fmod-probe] f=0053FA10 r3=3489884960 r4=0 r5=68 r6=3489884960
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489878408 r4=0 r5=68 r6=3489878408
+[RSX FPS] display=0.00 guest=17.80 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489878948 r4=0 r5=84 r6=3489878944
+[fmod-probe] f=0053FA10 r3=3489883472 r4=0 r5=84 r6=3489883464
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489878012 r4=0 r5=84 r6=3489878008
+[fmod-probe] f=0053FA10 r3=3489882536 r4=0 r5=84 r6=3489882528
+[fmod-probe] f=0053FA10 r3=3489877076 r4=0 r5=84 r6=3489877072
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489881600 r4=0 r5=84 r6=3489881592
+[audio-peak] 1287 s: peak 0.0923
+[fmod-probe] f=0053FA10 r3=3489876140 r4=0 r5=84 r6=3489876136
+[fmod-probe] f=0053FA10 r3=3489875912 r4=0 r5=68 r6=3489875912
+[fmod-probe] f=0053FA10 r3=3489881528 r4=0 r5=68 r6=3489881528
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=67584
+[fmod-probe] f=0053FA10 r3=3489880592 r4=0 r5=68 r6=3489880592
+[fmod-probe] f=0053FA10 r3=3489885116 r4=0 r5=68 r6=3489885112
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879656 r4=0 r5=68 r6=3489879656
+[fmod-probe] f=0053FA10 r3=3489884180 r4=0 r5=68 r6=3489884176
+[fmod-probe] f=0053FA10 r3=3489883628 r4=0 r5=84 r6=3489883624
+[fmod-probe] f=0053FA10 r3=3489877856 r4=0 r5=84 r6=3489877848
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489883472 r4=0 r5=84 r6=3489883464
+[fmod-probe] f=0053FA10 r3=3489876920 r4=0 r5=84 r6=3489876912
+[fmod-probe] f=0053FA10 r3=3489882536 r4=0 r5=84 r6=3489882528
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489875984 r4=0 r5=84 r6=3489875976
+[fmod-probe] f=0053FA10 r3=3489876536 r4=0 r5=68 r6=3489876536
+[fmod-probe] f=0053FA10 r3=3489881060 r4=0 r5=68 r6=3489881056
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489880124 r4=0 r5=68 r6=3489880120
+[fmod-probe] f=0053FA10 r3=3489885740 r4=0 r5=68 r6=3489885736
+[audio-ring] port 0 ridx=241999 blk=7 ring=[.......#]
+[fmod-probe] f=0053FA10 r3=267378816 r4=0 r5=560 r6=267379228
+[fmod-probe] f=0053FA10 r3=3489880040 r4=0 r5=84 r6=3489880032
+[fmod-global] f=00507AA0 n=121000 toc=0071e664 p26=008874e0 p30=008892e0 p24=006665b8
+[fmod-gtoc] f=00507AA0: 008874e0 008874d8 00672500 00000000 008892e0 bf800000 008892e0 006665b8
+[fmod-g26] f=00507AA0 p26+00: 4d583039 00000004 0088ff30 00000001 00000155 00000200 000000e0 04f87400
+[fmod-g26] f=00507AA0 p26+1C00: 00000000 00000000 008892e0 00000000
+[fmod-g26] f=00507AA0 p26+5A50: 00000000 00000000 00000000 00000000
+[fmod-gch] f=00507AA0 k=0: 0088ff30 00000001 00000155 00000200 000000e0 04f87400 000002aa 00000000 3d954c99 00000000 00000000 00000000 3cc710cc 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 bcdca0c0
+[fmod-gch] f=00507AA0 k=1: 00890730 00000001 00000155 00000200 000000e0 04f87400 000002aa 00000000 00000000 3d954c99 00000000 00000000 3cc710cc 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 be19943c
+[fmod-gout] f=00507AA0: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[fmod-g30] f=00507AA0 acc8000: 28feed89 29016d91 2902ff46 29042891
+[fmod-gvr] f=00507AA0 vr0-1: 3f656041 3ea3d70b 2871256b 00000000 00000000 000002e0 3f656041 3ea3d70b a94db8d9 00000000 00000000 00000130
+[fmod-gvr] f=00507AA0 vr2-3: 3f656041 3ea3d70b aa1e1122 00000000 00000000 000000be 3f656041 3ea3d70b 2b067a54 00000000 00000000 00000340
+[fmod-gvr] f=00507AA0 vr4-5: 3f656041 3ea3d70b 2b41cdce 00000000 00000000 0000018a 3f656041 3ea3d70b ab4ec920 00000000 00000000 00000514
+[fmod-gvr] f=00507AA0 vr6-7: 3f656041 3ea3d70b 2b8e241b 00000000 00000000 0000018a 3f656041 3ea3d70b 2b54fa94 00000000 00000000 0000010f
+[fmod-g24] f=00507AA0: 0000045c 00000473 0000022c 000001b9
+[f62-struct] f=00507AA0 n=121000 r8=008874e0 r6=00000000 r2=0071e664
+[f62-struct] r8+1C08: 008892e0 008aff30 008cced0 008de300 008ef6e0 008f0720 00000000
+[fmod-probe] f=004FF310 r3=8942816 r4=0 r5=0 r6=8950496
+[fmod-probe] f=0055D0A0 r3=8942816 r4=0 r5=0 r6=8950496
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489884564 r4=0 r5=84 r6=3489884560
+[fmod-probe] f=0053FA10 r3=3489879104 r4=0 r5=84 r6=3489879096
+[fmod-probe] f=0053FA10 r3=3489883628 r4=0 r5=84 r6=3489883624
+[fmod-probe] f=0053FA10 r3=267380880 r4=0 r5=560 r6=2752554
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876224 r4=0 r5=68 r6=3489876224
+[fmod-probe] f=0053FA10 r3=3489881840 r4=0 r5=68 r6=3489881840
+[audio-rate] 197.5 blocks/s (real time 187.5), queue ran dry 0 times, queued 2048 samples, gaps 0 (0 blk), dev 21 paused 0
+[fmod-probe] f=0053FA10 r3=3489876068 r4=0 r5=68 r6=3489876064
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489880592 r4=0 r5=68 r6=3489880592
+[fmod-probe] f=0053FA10 r3=3489885116 r4=0 r5=68 r6=3489885112
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489879104 r4=0 r5=84 r6=3489879096
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489884720 r4=0 r5=84 r6=3489884712
+[fmod-probe] f=0053FA10 r3=3489878168 r4=0 r5=84 r6=3489878160
+[fmod-probe] f=0053FA10 r3=3489883784 r4=0 r5=84 r6=3489883776
+[fmod-probe] f=0053FA10 r3=267380880 r4=0 r5=560 r6=33686018
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877784 r4=0 r5=68 r6=3489877784
+[fmod-probe] f=0053FA10 r3=3489882308 r4=0 r5=68 r6=3489882304
+[fmod-probe] f=0053FA10 r3=3489876848 r4=0 r5=68 r6=3489876848
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489881372 r4=0 r5=68 r6=3489881368
+[fmod-probe] f=0053FA10 r3=267380704 r4=0 r5=560 r6=69599274
+[fmod-probe] f=0053FA10 r3=3489876764 r4=0 r5=84 r6=3489876760
+[fmod-probe] f=0053FA10 r3=3489881288 r4=0 r5=84 r6=3489881280
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489875828 r4=0 r5=84 r6=4
+[fmod-probe] f=0053FA10 r3=3489880352 r4=0 r5=84 r6=3489880344
+[fmod-probe] f=0053FA10 r3=3489884876 r4=0 r5=84 r6=3489884872
+[fmod-probe] f=0053FA10 r3=3489885116 r4=0 r5=68 r6=3489885112
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489878564 r4=0 r5=68 r6=3489878560
+[fmod-probe] f=0053FA10 r3=3489884180 r4=0 r5=68 r6=3489884176
+[fmod-probe] f=0053FA10 r3=3489877628 r4=0 r5=68 r6=3489877624
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489883244 r4=0 r5=68 r6=3489883240
+[fmod-probe] f=0053FA10 r3=3489882692 r4=0 r5=84 r6=3489882688
+[fmod-probe] f=0053FA10 r3=3489877232 r4=0 r5=84 r6=3489877224
+[fmod-probe] f=0053FA10 r3=3489881756 r4=0 r5=84 r6=3489881752
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876296 r4=0 r5=84 r6=3489876288
+[fmod-probe] f=0053FA10 r3=3489880820 r4=0 r5=84 r6=3489880816
+[fmod-probe] f=0053FA10 r3=3489881684 r4=0 r5=68 r6=3489881680
+[fmod-probe] f=0053FA10 r3=3489884960 r4=0 r5=68 r6=3489884960
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489878876 r4=0 r5=68 r6=3489878872
+[fmod-probe] f=0053FA10 r3=3489884492 r4=0 r5=68 r6=3489884488
+[fmod-probe] f=0053FA10 r3=3489877316 r4=0 r5=68 r6=3489877312
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876764 r4=0 r5=84 r6=3489876760
+[fmod-probe] f=0053FA10 r3=3489882380 r4=0 r5=84 r6=3489882376
+[fmod-probe] f=0053FA10 r3=3489876608 r4=0 r5=84 r6=3489876600
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489880820 r4=0 r5=84 r6=3489880816
+[fmod-probe] f=0053FA10 r3=3489885344 r4=0 r5=84 r6=3489885336
+[RSX FPS] display=0.00 guest=12.96 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=267379968 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489878252 r4=0 r5=68 r6=3489878248
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489883868 r4=0 r5=68 r6=3489883864
+[audio-peak] 1288 s: peak 0.1014
+[fmod-probe] f=0053FA10 r3=3489878408 r4=0 r5=68 r6=3489878408
+[fmod-probe] f=0053FA10 r3=3489882932 r4=0 r5=68 r6=3489882928
+[fmod-probe] f=0053FA10 r3=267380528 r4=0 r5=560 r6=67372036
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876920 r4=0 r5=84 r6=3489876912
+[fmod-probe] f=0053FA10 r3=3489881444 r4=0 r5=84 r6=3489881440
+[fmod-probe] f=0053FA10 r3=3489875984 r4=0 r5=84 r6=3489875976
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489881600 r4=0 r5=84 r6=3489881592
+[fmod-probe] f=0053FA10 r3=267380704 r4=0 r5=560 r6=622864680
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489880124 r4=0 r5=68 r6=3489880120
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489884648 r4=0 r5=68 r6=3489884648
+[fmod-probe] f=0053FA10 r3=3489879188 r4=0 r5=68 r6=3489879184
+[fmod-probe] f=0053FA10 r3=3489884804 r4=0 r5=68 r6=3489884800
+[fmod-probe] f=0053FA10 r3=3489884564 r4=0 r5=84 r6=3489884560
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879104 r4=0 r5=84 r6=3489879096
+[fmod-probe] f=0053FA10 r3=3489883628 r4=0 r5=84 r6=3489883624
+[fmod-probe] f=0053FA10 r3=3489878168 r4=0 r5=84 r6=3489878160
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489882692 r4=0 r5=84 r6=3489882688
+[fmod-probe] f=0053FA10 r3=3489883400 r4=0 r5=68 r6=3489883400
+[fmod-probe] f=0053FA10 r3=3489876380 r4=0 r5=68 r6=3489876376
+[fmod-probe] f=0053FA10 r3=3489880904 r4=0 r5=68 r6=3489880904
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489881060 r4=0 r5=68 r6=3489881056
+[fmod-probe] f=0053FA10 r3=3489880508 r4=0 r5=84 r6=3489880504
+[fmod-probe] f=0053FA10 r3=3489884096 r4=0 r5=84 r6=3489884088
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489878012 r4=0 r5=84 r6=3489878008
+[fmod-probe] f=0053FA10 r3=3489883628 r4=0 r5=84 r6=3489883624
+[fmod-probe] f=0053FA10 r3=267380528 r4=0 r5=560 r6=623126825
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876536 r4=0 r5=68 r6=3489876536
+[fmod-probe] f=0053FA10 r3=3489881060 r4=0 r5=68 r6=3489881056
+[fmod-probe] f=0053FA10 r3=3489885740 r4=0 r5=68 r6=3489885736
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489880196 r4=0 r5=84 r6=3489880192
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489884720 r4=0 r5=84 r6=3489884712
+[fmod-probe] f=0053FA10 r3=267378816 r4=0 r5=560 r6=267379228
+[fmod-probe] f=0053FA10 r3=3489880124 r4=0 r5=68 r6=3489880120
+[fmod-probe] f=0053FA10 r3=3489884648 r4=0 r5=68 r6=3489884648
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879188 r4=0 r5=68 r6=3489879184
+[fmod-probe] f=0053FA10 r3=3489883712 r4=0 r5=68 r6=3489883712
+[fmod-probe] f=0053FA10 r3=267380528 r4=0 r5=560 r6=84148224
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877388 r4=0 r5=84 r6=3489877384
+[fmod-probe] f=0053FA10 r3=3489883004 r4=0 r5=84 r6=3489883000
+[fmod-probe] f=0053FA10 r3=3489876452 r4=0 r5=84 r6=3489876448
+[fmod-probe] f=0053FA10 r3=3489882068 r4=0 r5=84 r6=3489882064
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=267380352 r4=0 r5=560 r6=555755808
+[fmod-probe] f=0053FA10 r3=3489876068 r4=0 r5=68 r6=3489876064
+[fmod-probe] f=0053FA10 r3=3489880592 r4=0 r5=68 r6=3489880592
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879656 r4=0 r5=68 r6=3489879656
+[fmod-probe] f=0053FA10 r3=3489885272 r4=0 r5=68 r6=3489885272
+[fmod-probe] f=0053FA10 r3=3489885188 r4=0 r5=84 r6=3489885184
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879260 r4=0 r5=84 r6=3489879256
+[fmod-probe] f=0053FA10 r3=3489883784 r4=0 r5=84 r6=3489883776
+[fmod-probe] f=0053FA10 r3=3489878324 r4=0 r5=84 r6=3489878320
+[fmod-probe] f=0053FA10 r3=3489882848 r4=0 r5=84 r6=3489882840
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=267380608 r4=0 r5=560 r6=622864672
+[fmod-probe] f=0053FA10 r3=3489877160 r4=0 r5=68 r6=3489877160
+[fmod-probe] f=0053FA10 r3=3489882776 r4=0 r5=68 r6=3489882776
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876224 r4=0 r5=68 r6=3489876224
+[fmod-probe] f=0053FA10 r3=3489881840 r4=0 r5=68 r6=3489881840
+[fmod-probe] f=0053FA10 r3=267380160 r4=0 r5=560 r6=267380572
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489880040 r4=0 r5=84 r6=3489880032
+[fmod-probe] f=0053FA10 r3=3489885656 r4=0 r5=84 r6=3489885648
+[fmod-probe] f=0053FA10 r3=3489879728 r4=0 r5=84 r6=3489879720
+[fmod-probe] f=0053FA10 r3=3489885344 r4=0 r5=84 r6=3489885336
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489884336 r4=0 r5=68 r6=3489884336
+[fmod-probe] f=0053FA10 r3=3489878252 r4=0 r5=68 r6=3489878248
+[fmod-probe] f=0053FA10 r3=3489882464 r4=0 r5=68 r6=3489882464
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[audio-peak] 1289 s: peak 0.0985
+[fmod-probe] f=0053FA10 r3=3489877004 r4=0 r5=68 r6=3489877000
+[fmod-probe] f=0053FA10 r3=3489882620 r4=0 r5=68 r6=3489882616
+[RSX FPS] display=0.00 guest=13.98 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489882068 r4=0 r5=84 r6=3489882064
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876608 r4=0 r5=84 r6=3489876600
+[fmod-probe] f=0053FA10 r3=3489881132 r4=0 r5=84 r6=3489881128
+[fmod-probe] f=0053FA10 r3=3489885656 r4=0 r5=84 r6=3489885648
+[fmod-probe] f=0053FA10 r3=3489880196 r4=0 r5=84 r6=3489880192
+[fmod-probe] f=0053FA10 r3=3489879968 r4=0 r5=68 r6=3489879968
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489885584 r4=0 r5=68 r6=3489885584
+[fmod-probe] f=0053FA10 r3=3489879032 r4=0 r5=68 r6=3489879032
+[fmod-probe] f=0053FA10 r3=3489884648 r4=0 r5=68 r6=3489884648
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489878096 r4=0 r5=68 r6=3489878096
+[fmod-probe] f=0053FA10 r3=3489878324 r4=0 r5=84 r6=3489878320
+[fmod-probe] f=0053FA10 r3=3489882848 r4=0 r5=84 r6=3489882840
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877388 r4=0 r5=84 r6=3489877384
+[fmod-probe] f=0053FA10 r3=3489881912 r4=0 r5=84 r6=3489881904
+[fmod-probe] f=0053FA10 r3=3489876452 r4=0 r5=84 r6=3489876448
+[fmod-probe] f=0053FA10 r3=3489875912 r4=0 r5=68 r6=3489875912
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489881528 r4=0 r5=68 r6=3489881528
+[fmod-probe] f=0053FA10 r3=3489876068 r4=0 r5=68 r6=3489876064
+[fmod-probe] f=0053FA10 r3=3489880592 r4=0 r5=68 r6=3489880592
+[fmod-probe] f=0053FA10 r3=3489885116 r4=0 r5=68 r6=3489885112
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=267380096 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489879104 r4=0 r5=84 r6=3489879096
+[fmod-probe] f=0053FA10 r3=3489884720 r4=0 r5=84 r6=3489884712
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489879260 r4=0 r5=84 r6=3489879256
+[fmod-probe] f=0053FA10 r3=3489883784 r4=0 r5=84 r6=3489883776
+[fmod-probe] f=0053FA10 r3=3489884804 r4=0 r5=68 r6=3489884800
+[fmod-probe] f=0053FA10 r3=3489878096 r4=0 r5=68 r6=3489878096
+[audio-ring] port 0 ridx=242399 blk=7 ring=[.......#]
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489883712 r4=0 r5=68 r6=3489883712
+[fmod-global] f=00507AA0 n=121200 toc=0071e664 p26=008874e0 p30=008892e0 p24=006665b8
+[fmod-gtoc] f=00507AA0: 008874e0 008874d8 00672500 00000000 008892e0 bf800000 008892e0 006665b8
+[fmod-g26] f=00507AA0 p26+00: 4d583039 00000004 0088ff30 00000001 00000155 00000200 000000e0 02221400
+[fmod-g26] f=00507AA0 p26+1C00: 00000000 00000000 008892e0 00000000
+[fmod-g26] f=00507AA0 p26+5A50: 00000000 00000000 00000000 00000000
+[fmod-gch] f=00507AA0 k=0: 0088ff30 00000001 00000155 00000200 000000e0 02221400 000002aa 00000000 3d954c99 00000000 00000000 00000000 3cc710cc 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 bcdca0c0
+[fmod-gch] f=00507AA0 k=1: 00890730 00000001 00000155 00000200 000000e0 02221400 000002aa 00000000 00000000 3d954c99 00000000 00000000 3cc710cc 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 be19943c
+[fmod-gout] f=00507AA0: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[fmod-g30] f=00507AA0 acc8000: 28feed89 29016d91 2902ff46 29042891
+[fmod-gvr] f=00507AA0 vr0-1: 3f656041 3ea3d70b 2871256b 00000000 00000000 000002e0 3f656041 3ea3d70b a94db8d9 00000000 00000000 00000130
+[fmod-gvr] f=00507AA0 vr2-3: 3f656041 3ea3d70b aa1e1122 00000000 00000000 000000be 3f656041 3ea3d70b 2b067a54 00000000 00000000 00000340
+[fmod-gvr] f=00507AA0 vr4-5: 3f656041 3ea3d70b 2b41cdce 00000000 00000000 0000018a 3f656041 3ea3d70b ab4ec920 00000000 00000000 00000514
+[fmod-gvr] f=00507AA0 vr6-7: 3f656041 3ea3d70b 2b8e241b 00000000 00000000 0000018a 3f656041 3ea3d70b 2b54fa94 00000000 00000000 0000010f
+[fmod-g24] f=00507AA0: 0000045c 00000473 0000022c 000001b9
+[fmod-probe] f=004FF310 r3=8942816 r4=0 r5=0 r6=8950496
+[fmod-probe] f=0055D0A0 r3=8942816 r4=0 r5=0 r6=8950496
+[fmod-probe] f=0053FA10 r3=3489877160 r4=0 r5=68 r6=3489877160
+[fmod-probe] f=0053FA10 r3=3489882776 r4=0 r5=68 r6=3489882776
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876224 r4=0 r5=68 r6=3489876224
+[fmod-probe] f=0053FA10 r3=3489881840 r4=0 r5=68 r6=3489881840
+[fmod-probe] f=0053FA10 r3=3489879260 r4=0 r5=84 r6=3489879256
+[fmod-probe] f=0053FA10 r3=3489883160 r4=0 r5=84 r6=3489883152
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877700 r4=0 r5=84 r6=3489877696
+[fmod-probe] f=0053FA10 r3=3489882224 r4=0 r5=84 r6=3489882216
+[fmod-probe] f=0053FA10 r3=3489876764 r4=0 r5=84 r6=3489876760
+[fmod-probe] f=0053FA10 r3=3489876224 r4=0 r5=68 r6=3489876224
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489881840 r4=0 r5=68 r6=3489881840
+[fmod-probe] f=0053FA10 r3=3489876380 r4=0 r5=68 r6=3489876376
+[fmod-probe] f=0053FA10 r3=3489880904 r4=0 r5=68 r6=3489880904
+[fmod-probe] f=0053FA10 r3=3489885428 r4=0 r5=68 r6=3489885424
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=267378816 r4=0 r5=560 r6=267379228
+[fmod-probe] f=0053FA10 r3=3489880820 r4=0 r5=84 r6=3489880816
+[fmod-probe] f=0053FA10 r3=3489885344 r4=0 r5=84 r6=3489885336
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879884 r4=0 r5=84 r6=3489879880
+[fmod-probe] f=0053FA10 r3=3489884408 r4=0 r5=84 r6=3489884400
+[fmod-probe] f=0053FA10 r3=267380608 r4=0 r5=560 r6=606210082
+[fmod-probe] f=0053FA10 r3=3489878096 r4=0 r5=68 r6=3489878096
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489883712 r4=0 r5=68 r6=3489883712
+[fmod-probe] f=0053FA10 r3=3489877160 r4=0 r5=68 r6=3489877160
+[fmod-probe] f=0053FA10 r3=3489882776 r4=0 r5=68 r6=3489882776
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=267380352 r4=0 r5=560 r6=67502082
+[fmod-probe] f=0053FA10 r3=3489876764 r4=0 r5=84 r6=3489876760
+[fmod-probe] f=0053FA10 r3=3489881288 r4=0 r5=84 r6=3489881280
+[fmod-probe] f=0053FA10 r3=3489875828 r4=0 r5=84 r6=4
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489880352 r4=0 r5=84 r6=3489880344
+[fmod-probe] f=0053FA10 r3=3489884876 r4=0 r5=84 r6=3489884872
+[fmod-probe] f=0053FA10 r3=3489885740 r4=0 r5=68 r6=3489885736
+[fmod-probe] f=0053FA10 r3=3489879968 r4=0 r5=68 r6=3489879968
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489884492 r4=0 r5=68 r6=3489884488
+[fmod-probe] f=0053FA10 r3=3489879032 r4=0 r5=68 r6=3489879032
+[fmod-probe] f=0053FA10 r3=3489883556 r4=0 r5=68 r6=3489883552
+[fmod-probe] f=0053FA10 r3=3489884564 r4=0 r5=84 r6=3489884560
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877856 r4=0 r5=84 r6=3489877848
+[fmod-probe] f=0053FA10 r3=3489883472 r4=0 r5=84 r6=3489883464
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876920 r4=0 r5=84 r6=3489876912
+[audio-peak] 1290 s: peak 0.0923
+[fmod-probe] f=0053FA10 r3=3489882536 r4=0 r5=84 r6=3489882528
+[fmod-probe] f=0053FA10 r3=3489882152 r4=0 r5=68 r6=3489882152
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=3489878720 r4=0 r5=68 r6=3489878720
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489884336 r4=0 r5=68 r6=3489884336
+[fmod-probe] f=0053FA10 r3=3489877784 r4=0 r5=68 r6=3489877784
+[RSX FPS] display=0.00 guest=13.76 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489879812 r4=0 r5=68 r6=3489879808
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489882848 r4=0 r5=84 r6=3489882840
+[fmod-probe] f=0053FA10 r3=3489877388 r4=0 r5=84 r6=3489877384
+[fmod-probe] f=0053FA10 r3=3489881912 r4=0 r5=84 r6=3489881904
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876452 r4=0 r5=84 r6=3489876448
+[fmod-probe] f=0053FA10 r3=3489875912 r4=0 r5=68 r6=3489875912
+[fmod-probe] f=0053FA10 r3=3489881528 r4=0 r5=68 r6=3489881528
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=67584
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489880592 r4=0 r5=68 r6=3489880592
+[fmod-probe] f=0053FA10 r3=3489885116 r4=0 r5=68 r6=3489885112
+[fmod-probe] f=0053FA10 r3=267380096 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489879416 r4=0 r5=84 r6=3489879408
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489885032 r4=0 r5=84 r6=3489885024
+[fmod-probe] f=0053FA10 r3=3489878480 r4=0 r5=84 r6=3489878472
+[fmod-probe] f=0053FA10 r3=3489884096 r4=0 r5=84 r6=3489884088
+[fmod-probe] f=0053FA10 r3=267380880 r4=0 r5=560 r6=33686018
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877784 r4=0 r5=68 r6=3489877784
+[fmod-probe] f=0053FA10 r3=3489882308 r4=0 r5=68 r6=3489882304
+[fmod-probe] f=0053FA10 r3=3489876848 r4=0 r5=68 r6=3489876848
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489881372 r4=0 r5=68 r6=3489881368
+[fmod-probe] f=0053FA10 r3=267380160 r4=0 r5=560 r6=267380572
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=3489880976 r4=0 r5=84 r6=3489880968
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489885500 r4=0 r5=84 r6=3489885496
+[fmod-probe] f=0053FA10 r3=3489880040 r4=0 r5=84 r6=3489880032
+[fmod-probe] f=0053FA10 r3=3489879968 r4=0 r5=68 r6=3489879968
+[fmod-probe] f=0053FA10 r3=3489885116 r4=0 r5=68 r6=3489885112
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877004 r4=0 r5=68 r6=3489877000
+[fmod-probe] f=0053FA10 r3=3489882620 r4=0 r5=68 r6=3489882616
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489881060 r4=0 r5=68 r6=3489881056
+[fmod-probe] f=0053FA10 r3=3489880664 r4=0 r5=84 r6=3489880656
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489878948 r4=0 r5=84 r6=3489878944
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489884564 r4=0 r5=84 r6=3489884560
+[fmod-probe] f=0053FA10 r3=3489878012 r4=0 r5=84 r6=3489878008
+[fmod-probe] f=0053FA10 r3=3489877472 r4=0 r5=68 r6=3489877472
+[fmod-probe] f=0053FA10 r3=3489881996 r4=0 r5=68 r6=3489881992
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489876536 r4=0 r5=68 r6=3489876536
+[fmod-probe] f=0053FA10 r3=3489881060 r4=0 r5=68 r6=3489881056
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=267378816 r4=0 r5=560 r6=267379228
+[fmod-probe] f=0053FA10 r3=3489880664 r4=0 r5=84 r6=3489880656
+[fmod-probe] f=0053FA10 r3=3489885188 r4=0 r5=84 r6=3489885184
+[fmod-probe] f=0053FA10 r3=3489879728 r4=0 r5=84 r6=3489879720
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489884252 r4=0 r5=84 r6=3489884248
+[fmod-probe] f=0053FA10 r3=267379968 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489878252 r4=0 r5=68 r6=3489878248
+[fmod-probe] f=0053FA10 r3=3489883868 r4=0 r5=68 r6=3489883864
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877316 r4=0 r5=68 r6=3489877312
+[fmod-probe] f=0053FA10 r3=3489882932 r4=0 r5=68 r6=3489882928
+[fmod-probe] f=0053FA10 r3=267380528 r4=0 r5=560 r6=67372036
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877232 r4=0 r5=84 r6=3489877224
+[fmod-probe] f=0053FA10 r3=3489881756 r4=0 r5=84 r6=3489881752
+[fmod-probe] f=0053FA10 r3=3489876296 r4=0 r5=84 r6=3489876288
+[fmod-probe] f=0053FA10 r3=3489880820 r4=0 r5=84 r6=3489880816
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489880124 r4=0 r5=68 r6=3489880120
+[fmod-probe] f=0053FA10 r3=3489884648 r4=0 r5=68 r6=3489884648
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879188 r4=0 r5=68 r6=3489879184
+[fmod-probe] f=0053FA10 r3=3489883712 r4=0 r5=68 r6=3489883712
+[fmod-probe] f=0053FA10 r3=3489884252 r4=0 r5=84 r6=3489884248
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[audio-peak] 1291 s: peak 0.1169
+[fmod-probe] f=0053FA10 r3=3489877856 r4=0 r5=84 r6=3489877848
+[fmod-probe] f=0053FA10 r3=3489881756 r4=0 r5=84 r6=3489881752
+[fmod-probe] f=0053FA10 r3=3489876296 r4=0 r5=84 r6=3489876288
+[fmod-probe] f=0053FA10 r3=3489880508 r4=0 r5=84 r6=3489880504
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879812 r4=0 r5=68 r6=3489879808
+[fmod-probe] f=0053FA10 r3=3489885428 r4=0 r5=68 r6=3489885424
+[fmod-probe] f=0053FA10 r3=3489879968 r4=0 r5=68 r6=3489879968
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489884492 r4=0 r5=68 r6=3489884488
+[fmod-probe] f=0053FA10 r3=267379968 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489878792 r4=0 r5=84 r6=3489878784
+[fmod-probe] f=0053FA10 r3=3489883316 r4=0 r5=84 r6=3489883312
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877856 r4=0 r5=84 r6=3489877848
+[fmod-probe] f=0053FA10 r3=3489882380 r4=0 r5=84 r6=3489882376
+[RSX FPS] display=0.00 guest=14.29 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=267380352 r4=0 r5=560 r6=555755808
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877160 r4=0 r5=68 r6=3489877160
+[fmod-probe] f=0053FA10 r3=3489881684 r4=0 r5=68 r6=3489881680
+[fmod-probe] f=0053FA10 r3=3489876224 r4=0 r5=68 r6=3489876224
+[fmod-probe] f=0053FA10 r3=3489880748 r4=0 r5=68 r6=3489880744
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489885272 r4=0 r5=68 r6=3489885272
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1446528
+[fmod-probe] f=0053FA10 r3=3489879260 r4=0 r5=84 r6=3489879256
+[fmod-probe] f=0053FA10 r3=3489884876 r4=0 r5=84 r6=3489884872
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879416 r4=0 r5=84 r6=3489879408
+[fmod-probe] f=0053FA10 r3=3489883940 r4=0 r5=84 r6=3489883936
+[fmod-probe] f=0053FA10 r3=3489883400 r4=0 r5=68 r6=3489883400
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489877940 r4=0 r5=68 r6=3489877936
+[fmod-probe] f=0053FA10 r3=3489882464 r4=0 r5=68 r6=3489882464
+[fmod-probe] f=0053FA10 r3=3489877004 r4=0 r5=68 r6=3489877000
+[fmod-probe] f=0053FA10 r3=3489878012 r4=0 r5=84 r6=3489878008
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489882380 r4=0 r5=84 r6=3489882376
+[fmod-probe] f=0053FA10 r3=3489876920 r4=0 r5=84 r6=3489876912
+[fmod-probe] f=0053FA10 r3=3489881444 r4=0 r5=84 r6=3489881440
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489875984 r4=0 r5=84 r6=3489875976
+[fmod-probe] f=0053FA10 r3=267378816 r4=0 r5=560 r6=267379228
+[fmod-probe] f=0053FA10 r3=3489879656 r4=0 r5=68 r6=3489879656
+[fmod-probe] f=0053FA10 r3=3489885272 r4=0 r5=68 r6=3489885272
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879812 r4=0 r5=68 r6=3489879808
+[fmod-probe] f=0053FA10 r3=3489884336 r4=0 r5=68 r6=3489884336
+[audio-ring] port 0 ridx=242799 blk=7 ring=[.......#]
+[fmod-probe] f=0053FA10 r3=267379968 r4=0 r5=560 r6=0
+[fmod-global] f=00507AA0 n=121400 toc=0071e664 p26=008874e0 p30=008892e0 p24=006665b8
+[fmod-gtoc] f=00507AA0: 008874e0 008874d8 00672500 00000000 008892e0 bf800000 008892e0 006665b8
+[fmod-g26] f=00507AA0 p26+00: 4d583039 00000002 0088ff30 00000001 00000155 00000200 00000100 064bb400
+[fmod-g26] f=00507AA0 p26+1C00: 00000000 00000000 008892e0 00000000
+[fmod-g26] f=00507AA0 p26+5A50: 00000000 00000000 00000000 00000000
+[fmod-gch] f=00507AA0 k=0: 0088ff30 00000001 00000155 00000200 00000100 064bb400 000002aa 00000000 3d954c99 00000000 00000000 00000000 3cc710cc 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 bcdca0c0
+[fmod-gch] f=00507AA0 k=1: 00890730 00000001 00000155 00000200 00000100 064bb400 000002aa 00000000 00000000 3d954c99 00000000 00000000 3cc710cc 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 be19943c
+[fmod-gout] f=00507AA0: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[fmod-g30] f=00507AA0 acc8000: 28feed89 29016d91 2902ff46 29042891
+[fmod-gvr] f=00507AA0 vr0-1: 3f656041 3ea3d70b 2871256b 00000000 00000000 000002e0 3f656041 3ea3d70b a94db8d9 00000000 00000000 00000130
+[fmod-gvr] f=00507AA0 vr2-3: 3f656041 3ea3d70b aa1e1122 00000000 00000000 000000be 3f656041 3ea3d70b 2b067a54 00000000 00000000 00000340
+[fmod-gvr] f=00507AA0 vr4-5: 3f656041 3ea3d70b 2b41cdce 00000000 00000000 0000018a 3f656041 3ea3d70b ab4ec920 00000000 00000000 00000514
+[fmod-gvr] f=00507AA0 vr6-7: 3f656041 3ea3d70b 2b8e241b 00000000 00000000 0000018a 3f656041 3ea3d70b 2b54fa94 00000000 00000000 0000010f
+[fmod-g24] f=00507AA0: 0000045c 00000473 0000022c 000001b9
+[fmod-probe] f=004FF310 r3=8942816 r4=0 r5=0 r6=8950496
+[fmod-probe] f=0055D0A0 r3=8942816 r4=0 r5=0 r6=8950496
+[fmod-probe] f=0053FA10 r3=3489877856 r4=0 r5=84 r6=3489877848
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489881756 r4=0 r5=84 r6=3489881752
+[fmod-probe] f=0053FA10 r3=3489875984 r4=0 r5=84 r6=3489875976
+[fmod-probe] f=0053FA10 r3=3489881600 r4=0 r5=84 r6=3489881592
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489880124 r4=0 r5=68 r6=3489880120
+[fmod-probe] f=0053FA10 r3=3489884648 r4=0 r5=68 r6=3489884648
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879188 r4=0 r5=68 r6=3489879184
+[fmod-probe] f=0053FA10 r3=3489884804 r4=0 r5=68 r6=3489884800
+[fmod-probe] f=0053FA10 r3=3489878252 r4=0 r5=68 r6=3489878248
+[fmod-probe] f=0053FA10 r3=3489883868 r4=0 r5=68 r6=3489883864
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489883628 r4=0 r5=84 r6=3489883624
+[fmod-probe] f=0053FA10 r3=3489878168 r4=0 r5=84 r6=3489878160
+[fmod-probe] f=0053FA10 r3=3489882692 r4=0 r5=84 r6=3489882688
