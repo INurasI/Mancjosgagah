@@ -1,0 +1,142 @@
+::notice title=DRIVER::baseline opens=8 spu=64
+attempt 0 press=0x4000 opens=8 spu=65 padfile=1
+frame.ppm size=2764816/2764816
+attempt 1 press=0x4000 opens=8 spu=65 padfile=2
+frame.ppm size=2764816/2764816
+attempt 2 press=0x4000 opens=8 spu=65 padfile=3
+frame.ppm size=2764816/2764816
+attempt 3 press=0x0008 opens=8 spu=65 padfile=4
+frame.ppm size=2764816/2764816
+attempt 4 press=0x0040 4 opens=8 spu=66 padfile=5
+frame.ppm size=2764816/2764816
+attempt 5 press=0x4000 opens=8 spu=66 padfile=6
+frame.ppm size=2764816/2764816
+attempt 6 press=0x2000 opens=8 spu=66 padfile=7
+frame.ppm size=2764816/2764816
+attempt 7 press=0x4000 opens=8 spu=66 padfile=8
+frame.ppm size=2764816/2764816
+attempt 8 press=0x0008 opens=8 spu=67 padfile=9
+frame.ppm size=2764816/2764816
+attempt 9 press=0x4000 opens=8 spu=67 padfile=10
+frame.ppm size=2764816/2764816
+attempt 10 press=0x0020 4 opens=8 spu=67 padfile=11
+frame.ppm size=2764816/2764816
+attempt 11 press=0x4000 opens=8 spu=68 padfile=12
+frame.ppm size=2764816/2764816
+attempt 12 press=0x0010 4 opens=8 spu=68 padfile=13
+frame.ppm size=2764816/2764816
+attempt 13 press=0x4000 opens=8 spu=68 padfile=14
+frame.ppm size=2764816/2764816
+attempt 14 press=0x2000 opens=8 spu=68 padfile=15
+frame.ppm size=2764816/2764816
+attempt 15 press=0x4000 opens=8 spu=69 padfile=16
+frame.ppm size=2764816/2764816
+attempt 16 press=0x4000 opens=8 spu=69 padfile=17
+frame.ppm size=2764816/2764816
+attempt 17 press=0x4000 opens=8 spu=69 padfile=18
+frame.ppm size=2764816/2764816
+attempt 18 press=0x4000 opens=8 spu=69 padfile=19
+frame.ppm size=2764816/2764816
+attempt 19 press=0x0008 opens=8 spu=70 padfile=20
+frame.ppm size=2764816/2764816
+attempt 20 press=0x0040 4 opens=8 spu=70 padfile=21
+frame.ppm size=2764816/2764816
+attempt 21 press=0x4000 opens=8 spu=70 padfile=22
+frame.ppm size=2764816/2764816
+attempt 22 press=0x2000 opens=8 spu=70 padfile=23
+frame.ppm size=2764816/2764816
+attempt 23 press=0x4000 opens=8 spu=71 padfile=24
+frame.ppm size=2764816/2764816
+attempt 24 press=0x0008 opens=8 spu=71 padfile=25
+frame.ppm size=2764816/2764816
+attempt 25 press=0x4000 opens=8 spu=71 padfile=26
+frame.ppm size=2764816/2764816
+attempt 26 press=0x0020 4 opens=8 spu=71 padfile=27
+frame.ppm size=2764816/2764816
+attempt 27 press=0x4000 opens=8 spu=72 padfile=28
+frame.ppm size=2764816/2764816
+attempt 28 press=0x0010 4 opens=8 spu=72 padfile=29
+frame.ppm size=2764816/2764816
+attempt 29 press=0x4000 opens=8 spu=72 padfile=30
+frame.ppm size=2764816/2764816
+attempt 30 press=0x2000 opens=8 spu=73 padfile=31
+frame.ppm size=2764816/2764816
+attempt 31 press=0x4000 opens=8 spu=73 padfile=32
+frame.ppm size=2764816/2764816
+attempt 32 press=0x4000 opens=8 spu=73 padfile=33
+frame.ppm size=2764816/2764816
+attempt 33 press=0x4000 opens=8 spu=73 padfile=34
+frame.ppm size=2764816/2764816
+attempt 34 press=0x4000 opens=8 spu=74 padfile=35
+frame.ppm size=2764816/2764816
+attempt 35 press=0x0008 opens=8 spu=74 padfile=36
+frame.ppm size=2764816/2764816
+attempt 36 press=0x0040 4 opens=8 spu=74 padfile=37
+frame.ppm size=2764816/2764816
+attempt 37 press=0x4000 opens=8 spu=75 padfile=38
+frame.ppm size=2764816/2764816
+attempt 38 press=0x2000 opens=8 spu=75 padfile=39
+frame.ppm size=2764816/2764816
+attempt 39 press=0x4000 opens=8 spu=75 padfile=40
+frame.ppm size=2764816/2764816
+attempt 40 press=0x0008 opens=8 spu=75 padfile=41
+frame.ppm size=2764816/2764816
+attempt 41 press=0x4000 opens=8 spu=76 padfile=42
+frame.ppm size=2764816/2764816
+::warning title=DRIVER::гость вышел рано rc=137 — хвост лога:
+ r5=84 r6=3489878472
+[fmod-probe] f=0053FA10 r3=3489883784 r4=0 r5=84 r6=3489883776
+[fmod-probe] f=0053FA10 r3=3489878408 r4=0 r5=68 r6=3489878408
+[fmod-probe] f=0053FA10 r3=3489883712 r4=0 r5=68 r6=3489883712
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489879032 r4=0 r5=68 r6=3489879032
+[fmod-probe] f=0053FA10 r3=3489884336 r4=0 r5=68 r6=3489884336
+[fmod-probe] f=0053FA10 r3=3489878480 r4=0 r5=84 r6=3489878472
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489884096 r4=0 r5=84 r6=3489884088
+[fmod-probe] f=0053FA10 r3=3489879104 r4=0 r5=84 r6=3489879096
+[fmod-probe] f=0053FA10 r3=3489883472 r4=0 r5=84 r6=3489883464
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489878480 r4=0 r5=84 r6=3489878472
+[fmod-probe] f=0053FA10 r3=3489884096 r4=0 r5=84 r6=3489884088
+[fmod-probe] f=0053FA10 r3=3489877628 r4=0 r5=68 r6=3489877624
+[audio-peak] 1291 s: peak 0.2020
+[fmod-probe] f=0053FA10 r3=3489882932 r4=0 r5=68 r6=3489882928
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[cellSpurs] CreateTaskset() ea=0x00885600 spurs=0x40000400 (real BE layout)
+[cellSpurs] JoinTaskset()
+[fmod-probe] f=0053FA10 r3=3489878252 r4=0 r5=68 r6=3489878248
+[fmod-probe] f=0053FA10 r3=3489881840 r4=0 r5=68 r6=3489881840
+[fmod-probe] f=0053FA10 r3=3489877160 r4=0 r5=68 r6=3489877160

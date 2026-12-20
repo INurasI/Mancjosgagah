@@ -1,25 +1,25 @@
 
 [dbg] > stat
   uptime   90.1 s
-  flips    3508
+  flips    2249
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
   uptime   116.1 s
-  flips    4524
+  flips    2900
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   142.1 s
-  flips    5535
+  uptime   142.2 s
+  flips    3547
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   168.1 s
-  flips    6550
+  uptime   168.2 s
+  flips    4196
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -28,51 +28,51 @@
 
 [dbg] > stat
   uptime   196.2 s
-  flips    7659
+  flips    4733
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
   uptime   222.2 s
-  flips    8689
+  flips    5220
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stack
 
 [dbg] > stat
-  uptime   250.2 s
-  flips    9794
+  uptime   250.3 s
+  flips    5797
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   276.2 s
-  flips    10800
+  uptime   276.3 s
+  flips    6333
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
   uptime   302.3 s
-  flips    11800
+  flips    6875
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   328.3 s
-  flips    12561
+  uptime   328.4 s
+  flips    7417
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   354.3 s
-  flips    13364
+  uptime   354.4 s
+  flips    7960
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   380.3 s
-  flips    14168
+  uptime   380.4 s
+  flips    8499
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -81,51 +81,51 @@
 
 [dbg] > stat
   uptime   408.4 s
-  flips    15033
+  flips    9078
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   434.4 s
-  flips    15833
+  uptime   434.6 s
+  flips    9615
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   460.4 s
-  flips    16633
+  uptime   460.6 s
+  flips    10153
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   486.4 s
-  flips    17434
+  uptime   486.6 s
+  flips    10801
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stack
 
 [dbg] > stat
-  uptime   514.5 s
-  flips    18301
+  uptime   514.7 s
+  flips    11495
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   540.5 s
-  flips    19107
+  uptime   540.7 s
+  flips    12134
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   566.5 s
-  flips    19936
+  uptime   566.7 s
+  flips    12776
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   592.5 s
-  flips    20751
+  uptime   592.8 s
+  flips    13425
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -133,38 +133,38 @@
   pad 0x0100 for 200 polls
 
 [dbg] > stat
-  uptime   620.5 s
-  flips    21641
+  uptime   620.9 s
+  flips    14013
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   646.6 s
-  flips    22465
+  uptime   646.9 s
+  flips    14556
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   672.9 s
+  flips    15094
   last HLE 0x8461E528 (sys_time_get_system_time)
   vm_base  live
 
 [dbg] > stat
-  uptime   672.6 s
-  flips    23294
+  uptime   699.0 s
+  flips    15633
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
 [dbg] > stat
-  uptime   698.6 s
-  flips    24129
-  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  uptime   725.0 s
+  flips    16169
+  last HLE 0x8461E528 (sys_time_get_system_time)
   vm_base  live
 
 [dbg] > stat
-  uptime   724.6 s
-  flips    24971
-  last HLE 0x72A577CE (cellGcmGetFlipStatus)
-  vm_base  live
-
-[dbg] > stat
-  uptime   750.7 s
-  flips    25813
+  uptime   751.1 s
+  flips    16705
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -174,8 +174,8 @@
 [dbg] > stack
 
 [dbg] > stat
-  uptime   780.7 s
-  flips    26690
+  uptime   781.2 s
+  flips    17323
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -183,9 +183,9 @@
   pad 0x0020 for 4 polls
 
 [dbg] > stat
-  uptime   808.7 s
-  flips    27473
-  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  uptime   809.2 s
+  flips    17907
+  last HLE 0x8461E528 (sys_time_get_system_time)
   vm_base  live
 
 [dbg] > pad 0x4000 200
@@ -195,8 +195,8 @@
   pad 0x0100 for 200 polls
 
 [dbg] > stat
-  uptime   838.7 s
-  flips    28289
+  uptime   839.2 s
+  flips    18531
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -204,17 +204,17 @@
   pad 0x0010 for 4 polls
 
 [dbg] > stat
-  uptime   866.8 s
-  flips    29044
-  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  uptime   867.4 s
+  flips    19113
+  last HLE 0xAEB78725 (sys_lwmutex_trylock)
   vm_base  live
 
 [dbg] > pad 0x4000 200
   pad 0x4000 for 200 polls
 
 [dbg] > stat
-  uptime   894.8 s
-  flips    29800
+  uptime   895.4 s
+  flips    19696
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -222,8 +222,8 @@
   pad 0x2000 for 200 polls
 
 [dbg] > stat
-  uptime   922.8 s
-  flips    30658
+  uptime   923.4 s
+  flips    20279
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -231,8 +231,8 @@
   pad 0x4000 for 200 polls
 
 [dbg] > stat
-  uptime   950.8 s
-  flips    31433
+  uptime   951.5 s
+  flips    20856
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -240,8 +240,8 @@
   pad 0x4000 for 200 polls
 
 [dbg] > stat
-  uptime   978.9 s
-  flips    32187
+  uptime   979.6 s
+  flips    21443
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -249,8 +249,8 @@
   pad 0x4000 for 200 polls
 
 [dbg] > stat
-  uptime   1006.9 s
-  flips    32971
+  uptime   1007.6 s
+  flips    22027
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -258,8 +258,8 @@
   pad 0x4000 for 200 polls
 
 [dbg] > stat
-  uptime   1034.9 s
-  flips    33781
+  uptime   1035.7 s
+  flips    22610
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -272,17 +272,17 @@
 [dbg] > stack
 
 [dbg] > stat
-  uptime   1066.9 s
-  flips    34708
-  last HLE 0x8461E528 (sys_time_get_system_time)
+  uptime   1067.8 s
+  flips    23278
+  last HLE 0x21AC3697 (cellGcmAddressToOffset)
   vm_base  live
 
 [dbg] > pad 0x0040 4 200
   pad 0x0040 for 4 polls
 
 [dbg] > stat
-  uptime   1095.0 s
-  flips    35525
+  uptime   1095.8 s
+  flips    23860
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -290,8 +290,8 @@
   pad 0x4000 for 200 polls
 
 [dbg] > stat
-  uptime   1123.0 s
-  flips    36346
+  uptime   1123.9 s
+  flips    24445
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -299,8 +299,8 @@
   pad 0x2000 for 200 polls
 
 [dbg] > stat
-  uptime   1151.0 s
-  flips    37246
+  uptime   1152.0 s
+  flips    25029
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -308,8 +308,8 @@
   pad 0x4000 for 200 polls
 
 [dbg] > stat
-  uptime   1179.0 s
-  flips    38148
+  uptime   1180.0 s
+  flips    25616
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
@@ -317,8 +317,8 @@
   pad 0x0008 for 200 polls
 
 [dbg] > stat
-  uptime   1207.1 s
-  flips    39053
+  uptime   1208.0 s
+  flips    26197
   last HLE 0x72A577CE (cellGcmGetFlipStatus)
   vm_base  live
 
