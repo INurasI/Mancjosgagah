@@ -2194,6 +2194,66 @@ typedef u32 CellOvisHandle;
 )
 
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# cellSysutil boot drawing events (ф17з.17): on hardware the XMB startup
+# overlay draws over the title's first frames and the OS reports the pair
+# CELL_SYSUTIL_DRAWING_BEGIN / CELL_SYSUTIL_DRAWING_END (0x121/0x122) to every
+# registered CellSysutilCallback. This title's event dispatcher (OPD 0x6FFD08)
+# releases its film-launcher self-check gate (obj+0xC) on that pair and aborts
+# the launcher in a 4x retry loop without it (black screen, CreateDescriptor=0).
+# Native recomp has no XMB overlay and never posts 0x121/0x122, so the overlay
+# queues the pair once after the first callback registration.
+# ---------------------------------------------------------------------------
+
+SYSUTIL_BOOT_EVENTS_FILE_OVERLAY = FileOverlay(
+    path="libs/system/cellSysutil.c",
+    base_sha256="d79a7bb78bd25eaa83f9a2a0505f9dbce5d3e0363efc93e91e24afe260426d31",
+    patched_sha256="fa3dc1432088931b88e22ee4ecb1d10a542b8477f398edb6575addb25c007030",
+    replacements=(
+        (
+            '''s32 cellSysutilRegisterCallback(s32 slot, CellSysutilCallback func, void* userdata)
+{''',
+            '''/* Hardware parity: boot overlay drawing events.
+ *
+ * At game boot the XMB startup overlay draws over the title's first frames and
+ * the OS reports that pair to every registered CellSysutilCallback as
+ * CELL_SYSUTIL_DRAWING_BEGIN / CELL_SYSUTIL_DRAWING_END (0x121/0x122). Titles
+ * dispatch it to mark their "system is up" state -- this game's event
+ * dispatcher (OPD 0x6FFD08) releases its film-launcher self-check gate on the
+ * pair and would otherwise abort the launcher in a retry loop (black screen).
+ * Native recomp has no XMB overlay, so we post the pair once after the first
+ * callback registration. */
+static int s_boot_draw_events_sent = 0;
+
+s32 cellSysutilRegisterCallback(s32 slot, CellSysutilCallback func, void* userdata)
+{''',
+        ),
+        (
+            '''    s_callbacks[slot].guest_opd  = func_addr;
+    s_callbacks[slot].userdata   = userdata_addr;
+    s_callbacks[slot].registered = 1;
+
+    return CELL_OK;
+}''',
+            r'''    s_callbacks[slot].guest_opd  = func_addr;
+    s_callbacks[slot].userdata   = userdata_addr;
+    s_callbacks[slot].registered = 1;
+
+    if (!s_boot_draw_events_sent) {
+        s_boot_draw_events_sent = 1;
+        for (int s = 0; s < CELL_SYSUTIL_MAX_CALLBACKS; ++s) {
+            cellSysutilQueueEvent(s, 0x0121, 0); /* CELL_SYSUTIL_DRAWING_BEGIN */
+            cellSysutilQueueEvent(s, 0x0122, 0); /* CELL_SYSUTIL_DRAWING_END */
+        }
+        printf("[cellSysutil] boot drawing events queued (0x121/0x122)\n");
+    }
+
+    return CELL_OK;
+}''',
+        ),
+    ),
+)
+
 # Android pre-rotation of the Vulkan present (verified on TECNO Spark Go 1,
 # Mali-G57): an Android landscape window reports currentTransform
 # ROTATE_90/270, but the fork's vk_record_window_blit drew the guest frame
@@ -2404,7 +2464,9 @@ static vk_rect vk_window_fit(void)
     ),
 )
 
-RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ROTATION_FILE_OVERLAY)
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS,
+                                VK_ROTATION_FILE_OVERLAY,
+                                SYSUTIL_BOOT_EVENTS_FILE_OVERLAY)
 # ---------------------------------------------------------------------------
 # Android pre-rotation of the ENGINE's Vulkan present (the active Android
 # path: PS3RECOMP_VULKAN_ENGINE_SDL -> rsx_vulkan_engine.c, which includes

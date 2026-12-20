@@ -1237,7 +1237,7 @@ jobs:
           # ф17q: вся хронология событий (без usleep/WAIT-спама) — bad-раны
           # теряли середину trimmed-лога именно там, где игра решала, создавать
           # ли SPU-задачи (runs 49860336778/49993547319: 0 CreateTask за 21 мин).
-          grep -aE "fmod-probe|fmod-g|fmod-e62|f62-force|cellPad|PAD_FILE|PAD_SCRIPT|\[dbg\]|hle#|UNRESOLVED|\[hle\]|vk-dump|cellSail|cellVdec|cellDmux|cellAdec|cellPamf|cellCodec|stackdump|WATCHDOG|BCTRL|flipdiag|gcm-pump|\[FLIP\]|CreateTask|dispatch HIT|dispatch MISS|taskset\]|CreateTaskset|JoinTaskset|\[cellSpurs\]|audio-peak|audio-ring|\[fs\]|sys_fs|SaveData|BootCheck|ContentPermit|LoadModule|Trophy|spu_workload|spurs|LV2|WAKE|usercmd|CLEAR_SURFACE|DRAW_|\[GCM2D|NV0039|NV3089|NV309E|\[RSX\] " "$RL" > "diag/host-run-events-${{ github.run_id }}.txt" || true
+          grep -aE "fmod-probe|fmod-g|fmod-e62|f62-force|cellPad|PAD_FILE|PAD_SCRIPT|\[dbg\]|hle#|UNRESOLVED|\[hle\]|vk-dump|cellSail|cellVdec|cellDmux|cellAdec|cellPamf|cellCodec|stackdump|WATCHDOG|BCTRL|flipdiag|gcm-pump|\[FLIP\]|CreateTask|dispatch HIT|dispatch MISS|taskset\]|CreateTaskset|JoinTaskset|\[cellSpurs\]|audio-peak|audio-ring|\[fs\]|sys_fs|SaveData|BootCheck|ContentPermit|LoadModule|\[cellSysutil\]|\[evt\]|Trophy|spu_workload|spurs|LV2|WAKE|usercmd|CLEAR_SURFACE|DRAW_|\[GCM2D|NV0039|NV3089|NV309E|\[RSX\] " "$RL" > "diag/host-run-events-${{ github.run_id }}.txt" || true
           grep -aE "audio-rate|audio-peak|RSX FPS|waitprof" "$RL" > "diag/audio-fps-${{ github.run_id }}.txt" || true
           grep -av "ALSA lib" "$RL" | tail -c 100000 > "diag/host-run-noalsa-${{ github.run_id }}.txt" || true
           cp "$RUNNER_TEMP/hr/feedprobe_report.json" "diag/feedprobe_report-${{ github.run_id }}.json" 2>/dev/null || true
