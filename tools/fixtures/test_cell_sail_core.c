@@ -237,9 +237,24 @@ int main(void)
               "PlayerFinalize clears the adapter's registered flag");
         CHECK(call1(snd_fin, SOUND_ADAPTER) == 0,
               "Finalize accepts the initialized, unregistered adapter");
+        CHECK(vm_base[SOUND_ADAPTER] == 0 && vm_base[SOUND_ADAPTER + 1] == 0,
+              "Finalize clears initialized and registered (firmware pairing)");
     }
     {
         void* get_frame = handler_of("cellSailSoundAdapterGetFrame");
+        void* snd_init = handler_of("cellSailSoundAdapterInitialize");
+        /* Firmware init/finalize pairing -- the ICE AGE 3 (BLES00525) splash
+         * loop re-initializes the same adapter EA on every retry (run
+         * 50593190103: 306 repeats on self=0x402C4AA8).  After Finalize the
+         * adapter must be reusable; RPCS3's Finalize is a `todo` stub that
+         * forgets to clear the flags and strands that flow. */
+        put32(SOUND_FUNCS, 0x0B0B0B0Bu);
+        put32(SOUND_FUNCS + 4, 0x0C0C0C0Cu);
+        put32(SOUND_FUNCS + 8, 0x0D0D0D0Du);
+        CHECK(call3(snd_init, SOUND_ADAPTER, SOUND_FUNCS, 0x00DADA00u) == 0,
+              "re-Initialize after Finalize succeeds on the same adapter");
+        CHECK(vm_base[SOUND_ADAPTER] == 1 && vm_base[SOUND_ADAPTER + 1] == 0,
+              "re-Initialize marks the adapter initialized and unregistered");
         CHECK(call3(get_frame, SOUND_ADAPTER, 2048, FORMAT_BUF) == 0 &&
               call3(get_frame, SOUND_ADAPTER, 2049, FORMAT_BUF) == FW_INVALID_ARG,
               "GetFrame accepts 2048 samples and rejects 2049 with INVALID_ARG");
@@ -332,10 +347,19 @@ int main(void)
         CHECK(call1(count, PLAYER) == 0, "GetDescriptorCount observes the removal");
     }
 
+    /* --- v1 Initialize delegates to Initialize2 (ICE AGE 3's constructor) --- */
+    {
+        void* init1 = handler_of("cellSailPlayerInitialize");
+        CHECK(init1 && call6(init1, PLAYER, 0x2000u, 0x2100u, 0x2200u, 0x2300u, 0) == 0,
+              "player Initialize (v1) forwards to Initialize2 and succeeds");
+        CHECK(get32(PLAYER + 72) == 0,
+              "player Initialize (v1) zeroes the descriptor counter");
+    }
+
     /* --- verified no-ops (RPCS3 UNIMPLEMENTED_FUNC / future family) --- */
     {
         static const char* noops[] = {
-            "cellSailDescriptorSetEs", "cellSailPlayerInitialize",
+            "cellSailDescriptorSetEs",
             "cellSailGraphicsAdapterPtsToTimePosition",
             "cellSailGraphicsAdapterUpdateAvSync",
             "cellSailPlayerReplaceEventHandler",

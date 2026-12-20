@@ -712,7 +712,7 @@ CELLSAIL_FILE_OVERLAYS = (
     FileOverlay(
         path="libs/codec/cellSail.c",
         base_sha256="d2c091d2169895defcfe92e087ac0c3c4cb4ec8bde8d1aea26d5199edff870b1",
-        patched_sha256="8e20312fa035c7c76348b84af75fb831f1f8cb156807ad95071951a5bd867029",
+        patched_sha256="a490d77e9dfb425291717b297b10aaa1dc88b99902a7f88da799241b832c0782",
         replacements=(
             (
             r"""#include <stdlib.h>   /* getenv -- Clang errors on the implicit declaration MSVC allows */
@@ -773,6 +773,8 @@ CELLSAIL_FILE_OVERLAYS = (
 {
     u32 self_ea = (u32)handle;
     u32 adapter_ea = (u32)(uintptr_t)adapter;
+    printf("[cellSail] SetSoundAdapter(player=0x%08X, idx=%u, adapter=0x%08X)\n",
+           self_ea, (unsigned)index, adapter_ea);
     for (int i = 0; i < CELL_SAIL_PLAYER_MAX; i++)
         if (s_sail_players[i].in_use && s_sail_players[i].self_ea == self_ea) {
             /* RPCS3 Modules/cellSail.cpp @6868dfc2: pSelf->sAdapter = pAdapter,
@@ -806,6 +808,8 @@ CELLSAIL_FILE_OVERLAYS = (
 {
     u32 self_ea = (u32)handle;
     u32 adapter_ea = (u32)(uintptr_t)adapter;
+    printf("[cellSail] SetGraphicsAdapter(player=0x%08X, idx=%u, adapter=0x%08X)\n",
+           self_ea, (unsigned)index, adapter_ea);
     for (int i = 0; i < CELL_SAIL_PLAYER_MAX; i++)
         if (s_sail_players[i].in_use && s_sail_players[i].self_ea == self_ea) {
             /* RPCS3 Modules/cellSail.cpp @6868dfc2: pSelf->gAdapter = pAdapter,
@@ -861,6 +865,7 @@ CELLSAIL_FILE_OVERLAYS = (
 """,
             r"""                                     CellSailDescriptorHandle desc)
 {
+    printf("[cellSail] RemoveDescriptor(player=%u, desc=%u)\n", handle, desc);
     if (desc >= MAX_DESCRIPTORS || !s_descs[desc].in_use)
         return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
     /* RPCS3 Modules/cellSail.cpp @6868dfc2 decrements pSelf->descriptors and
@@ -966,37 +971,53 @@ s32 cellSailSoundAdapterInitialize(u32 pSelf, u32 pCallbacks, u32 pArg)
  * Guest state is never touched.
  * -----------------------------------------------------------------------*/
 
-s32 cellSailDescriptorSetEs(void) { return CELL_OK; }
-s32 cellSailPlayerInitialize(void) { return CELL_OK; }
-s32 cellSailGraphicsAdapterPtsToTimePosition(void) { return CELL_OK; }
-s32 cellSailGraphicsAdapterUpdateAvSync(void) { return CELL_OK; }
-s32 cellSailPlayerReplaceEventHandler(void) { return CELL_OK; }
-s32 cellSailSoundAdapterPtsToTimePosition(void) { return CELL_OK; }
-s32 cellSailMp4MovieGetMovieInfo(void) { return CELL_OK; }
-s32 cellSailDescriptorOpen(void) { return CELL_OK; }
-s32 cellSailMp4MovieGetTrackByTypeAndIndex(void) { return CELL_OK; }
-s32 cellSailAviMovieGetStreamByTypeAndIndex(void) { return CELL_OK; }
-s32 cellSailSoundAdapterUpdateAvSync(void) { return CELL_OK; }
+s32 cellSailDescriptorSetEs(void) { printf("[cellSail] DescriptorSetEs()\n"); return CELL_OK; }
+/* cellSailPlayerInitialize (v1) is the pre-Initialize2 player constructor.
+ * The RPCS3 no-op leaves no player slot behind, so every later lookup by
+ * pSelf (SetSoundAdapter, AddDescriptor, ...) fails and the title restarts
+ * its whole movie setup -- one candidate for the ICE AGE 3 splash loop.
+ * Forward to Initialize2 (same first five ABI registers; v1 has none). */
+s32 cellSailPlayerInitialize(u32 pSelf, u32 pAllocator, u32 pCallback,
+                             u32 pUserParam, u32 pAttribute)
+{
+    printf("[cellSail] PlayerInitialize(v1, self=0x%08X)\n", pSelf);
+    return cellSailPlayerInitialize2(pSelf, pAllocator, pCallback,
+                                     pUserParam, pAttribute, 0);
+}
+s32 cellSailGraphicsAdapterPtsToTimePosition(void) { printf("[cellSail] GraphicsAdapterPtsToTimePosition()\n"); return CELL_OK; }
+s32 cellSailGraphicsAdapterUpdateAvSync(void) { printf("[cellSail] GraphicsAdapterUpdateAvSync()\n"); return CELL_OK; }
+s32 cellSailPlayerReplaceEventHandler(void) { printf("[cellSail] PlayerReplaceEventHandler()\n"); return CELL_OK; }
+s32 cellSailSoundAdapterPtsToTimePosition(void) { printf("[cellSail] SoundAdapterPtsToTimePosition()\n"); return CELL_OK; }
+s32 cellSailMp4MovieGetMovieInfo(void) { printf("[cellSail] Mp4MovieGetMovieInfo()\n"); return CELL_OK; }
+s32 cellSailDescriptorOpen(void) { printf("[cellSail] DescriptorOpen()\n"); return CELL_OK; }
+s32 cellSailMp4MovieGetTrackByTypeAndIndex(void) { printf("[cellSail] Mp4MovieGetTrackByTypeAndIndex()\n"); return CELL_OK; }
+s32 cellSailAviMovieGetStreamByTypeAndIndex(void) { printf("[cellSail] AviMovieGetStreamByTypeAndIndex()\n"); return CELL_OK; }
+s32 cellSailSoundAdapterUpdateAvSync(void) { printf("[cellSail] SoundAdapterUpdateAvSync()\n"); return CELL_OK; }
 s32 cellSailGraphicsAdapterGetFrame(u32 pSelf, u32 pInfo)
 {
     (void)pSelf; (void)pInfo;  /* RPCS3: no state checks, frame info untouched */
+    printf("[cellSail] GraphicsAdapterGetFrame(self=0x%08X)\n", pSelf);
     return CELL_OK;
 }
 s32 cellSailFutureGet(u32 pSelf, u64 timeout, u32 pResult)
 {
     (void)pSelf; (void)timeout; (void)pResult;
+    printf("[cellSail] FutureGet(self=0x%08X timeout=%llu)\n",
+           pSelf, (unsigned long long)timeout);
     return CELL_OK;
 }
-s32 cellSailFutureInitialize(u32 pSelf) { (void)pSelf; return CELL_OK; }
-s32 cellSailFutureFinalize(u32 pSelf) { (void)pSelf; return CELL_OK; }
+s32 cellSailFutureInitialize(u32 pSelf) { (void)pSelf; printf("[cellSail] FutureInitialize(self=0x%08X)\n", pSelf); return CELL_OK; }
+s32 cellSailFutureFinalize(u32 pSelf) { (void)pSelf; printf("[cellSail] FutureFinalize(self=0x%08X)\n", pSelf); return CELL_OK; }
 s32 cellSailFutureSet(u32 pSelf, s32 result)
 {
     (void)pSelf; (void)result;
+    printf("[cellSail] FutureSet(self=0x%08X, result=%d)\n", pSelf, result);
     return CELL_OK;
 }
 s32 cellSailPlayerSetPaused(u32 pSelf, s32 paused)
 {
     (void)pSelf; (void)paused;  /* RPCS3 does not write the paused flag */
+    printf("[cellSail] PlayerSetPaused(self=0x%08X, paused=%d)\n", pSelf, paused);
     return CELL_OK;
 }
 
@@ -1012,22 +1033,36 @@ static s32 sail_overlay_adapter_finalize(u32 pSelf)
         return (s32)SAIL_FW_INVALID_STATE;
     if (vm_read8(pSelf + 1))                     /* registered */
         return (s32)SAIL_FW_INVALID_STATE;
+    /* Firmware init/finalize pairing: after Finalize the adapter must accept
+     * Initialize again.  RPCS3's SoundAdapterFinalize is a `todo` stub that
+     * validates the flags but never clears them (Modules/cellSail.cpp
+     * @6868dfc2), which strands any title that re-initializes the same
+     * adapter EA.  ICE AGE 3 (BLES00525) does exactly that on every splash
+     * retry: run 50593190103 showed 306 SoundAdapterInitialize repeats on
+     * self=0x402C4AA8, all stuck at INVALID_STATE because the bytes this
+     * Finalize leaves behind made every retry look "already initialized". */
+    vm_write8(pSelf, 0);                         /* initialized = false */
+    vm_write8(pSelf + 1, 0);                     /* registered = false */
     return CELL_OK;
 }
 
 s32 cellSailSoundAdapterFinalize(u32 pSelf)
 {
+    printf("[cellSail] SoundAdapterFinalize(self=0x%08X)\n", pSelf);
     return sail_overlay_adapter_finalize(pSelf);
 }
 
 s32 cellSailGraphicsAdapterFinalize(u32 pSelf)
 {
+    printf("[cellSail] GraphicsAdapterFinalize(self=0x%08X)\n", pSelf);
     return sail_overlay_adapter_finalize(pSelf);
 }
 
 s32 cellSailSoundAdapterGetFrame(u32 pSelf, u32 samples, u32 pInfo)
 {
     (void)pInfo;  /* RPCS3 leaves the frame info untouched */
+    printf("[cellSail] SoundAdapterGetFrame(self=0x%08X, samples=%u)\n",
+           pSelf, (unsigned)samples);
     if (!vm_base || !pSelf)
         return (s32)SAIL_FW_INVALID_STATE;
     if (!vm_read8(pSelf))                        /* !initialized */
@@ -1046,6 +1081,7 @@ s32 cellSailSoundAdapterGetFrame(u32 pSelf, u32 samples, u32 pInfo)
 s32 cellSailSoundAdapterGetFormat(u32 pSelf, u32 pFormat)
 {
     u32 i;
+    printf("[cellSail] SoundAdapterGetFormat(self=0x%08X)\n", pSelf);
     if (!vm_base || !pSelf || !pFormat)
         return CELL_OK;
     for (i = 0; i < SAIL_SOUND_FORMAT_WORDS; i++)
@@ -1057,6 +1093,7 @@ s32 cellSailSoundAdapterGetFormat(u32 pSelf, u32 pFormat)
 s32 cellSailGraphicsAdapterGetFormat(u32 pSelf, u32 pFormat)
 {
     u32 i;
+    printf("[cellSail] GraphicsAdapterGetFormat(self=0x%08X)\n", pSelf);
     if (!vm_base || !pSelf || !pFormat)
         return CELL_OK;
     for (i = 0; i < SAIL_GRAPHICS_FORMAT_WORDS; i++)
@@ -1071,14 +1108,19 @@ s32 cellSailGraphicsAdapterGetFormat(u32 pSelf, u32 pFormat)
 
 s32 cellSailPlayerGetDescriptorCount(u32 pSelf)
 {
+    s32 _n;
     if (!vm_base || !pSelf)
-        return 0;
-    return (s32)vm_read32(pSelf + SAIL_PLAYER_DESCRIPTORS_OFF);
+        _n = 0;
+    else
+        _n = (s32)vm_read32(pSelf + SAIL_PLAYER_DESCRIPTORS_OFF);
+    printf("[cellSail] GetDescriptorCount(self=0x%08X) -> %d\n", pSelf, _n);
+    return _n;
 }
 
 s32 cellSailPlayerFinalize(u32 pSelf)
 {
     u32 sAdapter, gAdapter;
+    printf("[cellSail] PlayerFinalize(self=0x%08X)\n", pSelf);
     if (!vm_base || !pSelf)
         return CELL_OK;
     /* RPCS3: clears the registered flag of both adapters the player keeps. */
@@ -1091,6 +1133,193 @@ s32 cellSailPlayerFinalize(u32 pSelf)
     return CELL_OK;
 }
 """,
+            ),
+            (
+            r"""    for (int i = 0; i < CELL_SAIL_PLAYER_MAX; i++) {
+        if (!s_sail_players[i].in_use) {
+            s_sail_players[i].in_use       = 1;
+            s_sail_players[i].self_ea      = pSelf;
+            s_sail_players[i].allocator_ea = pAllocator;
+            s_sail_players[i].callback_ea  = pCallback;
+            s_sail_players[i].arg_ea       = pUserParam;
+            break;
+        }
+    }
+    return CELL_OK;
+}
+""",
+            r"""    for (int i = 0; i < CELL_SAIL_PLAYER_MAX; i++) {
+        if (!s_sail_players[i].in_use) {
+            s_sail_players[i].in_use       = 1;
+            s_sail_players[i].self_ea      = pSelf;
+            s_sail_players[i].allocator_ea = pAllocator;
+            s_sail_players[i].callback_ea  = pCallback;
+            s_sail_players[i].arg_ea       = pUserParam;
+            /* RPCS3 Modules/cellSail.cpp @6868dfc2 ends Initialize2 by
+             * reporting the fresh player to the event handler:
+             * STATE_CHANGED with arg0 = INITIALIZED (state 0 in the SDK's
+             * nine-state numbering; see the sail_call table above).  A title
+             * that blocks on its first player event waits forever without it. */
+            printf("[cellSail]   PlayerInitialize2 -> ev STATE_CHANGED INITIALIZED\n");
+            sail_notify(i, SAIL_EV_STATE_CHANGED, 0, 0, 0);
+            break;
+        }
+    }
+    return CELL_OK;
+}
+""",
+            ),
+            (
+            r"""s32 cellSailPlayerCloseStream(CellSailPlayerHandle handle)
+{
+    const int _sp = sail_player_slot((u32)handle);""",
+            r"""s32 cellSailPlayerCloseStream(CellSailPlayerHandle handle)
+{
+    printf("[cellSail] PlayerCloseStream(%u)\n", handle);
+    const int _sp = sail_player_slot((u32)handle);""",
+            ),
+            (
+            r"""s32 cellSailPlayerPause(CellSailPlayerHandle handle)
+{
+    const int _sp = sail_player_slot((u32)handle);""",
+            r"""s32 cellSailPlayerPause(CellSailPlayerHandle handle)
+{
+    printf("[cellSail] PlayerPause(%u)\n", handle);
+    const int _sp = sail_player_slot((u32)handle);""",
+            ),
+            (
+            r"""s32 cellSailPlayerGetState(CellSailPlayerHandle handle, s32* state)
+{
+    const int _sp = sail_player_slot((u32)handle);
+    if (_sp < 0)
+        return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    if (!state) return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    vm_write32((u32)(uintptr_t)state, (u32)s_sail_players[_sp].state);
+    return CELL_OK;
+}""",
+            r"""s32 cellSailPlayerGetState(CellSailPlayerHandle handle, s32* state)
+{
+    const int _sp = sail_player_slot((u32)handle);
+    if (_sp < 0)
+        return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    if (!state) return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    vm_write32((u32)(uintptr_t)state, (u32)s_sail_players[_sp].state);
+    printf("[cellSail] PlayerGetState(%u) -> %d\n", handle, (int)s_sail_players[_sp].state);
+    return CELL_OK;
+}""",
+            ),
+            (
+            r"""s32 cellSailPlayerGetStreamNum(CellSailPlayerHandle handle, u32* streamNum)
+{
+    const int _sp = sail_player_slot((u32)handle);""",
+            r"""s32 cellSailPlayerGetStreamNum(CellSailPlayerHandle handle, u32* streamNum)
+{
+    printf("[cellSail] PlayerGetStreamNum(%u)\n", handle);
+    const int _sp = sail_player_slot((u32)handle);""",
+            ),
+            (
+            r"""s32 cellSailPlayerGetStreamInfo(CellSailPlayerHandle handle, u32 streamIndex,
+                                  CellSailStreamInfo* info)
+{
+    (void)streamIndex;""",
+            r"""s32 cellSailPlayerGetStreamInfo(CellSailPlayerHandle handle, u32 streamIndex,
+                                  CellSailStreamInfo* info)
+{
+    (void)streamIndex;
+    printf("[cellSail] PlayerGetStreamInfo(%u, idx=%u)\n", handle, (unsigned)streamIndex);""",
+            ),
+            (
+            r"""s32 cellSailPlayerCancel(CellSailPlayerHandle handle)
+{
+    const int _sp = sail_player_slot((u32)handle);
+    if (_sp < 0)
+        return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    s_sail_players[_sp].state = CELL_SAIL_PLAYER_STATE_FINISHED;
+    return CELL_OK;
+}""",
+            r"""s32 cellSailPlayerCancel(CellSailPlayerHandle handle)
+{
+    printf("[cellSail] PlayerCancel(%u)\n", handle);
+    const int _sp = sail_player_slot((u32)handle);
+    if (_sp < 0)
+        return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    s_sail_players[_sp].state = CELL_SAIL_PLAYER_STATE_FINISHED;
+    return CELL_OK;
+}""",
+            ),
+            (
+            r"""s32 cellSailPlayerIsPaused(CellSailPlayerHandle handle)
+{
+    const int _sp = sail_player_slot((u32)handle);""",
+            r"""s32 cellSailPlayerIsPaused(CellSailPlayerHandle handle)
+{
+    printf("[cellSail] PlayerIsPaused(%u)\n", handle);
+    const int _sp = sail_player_slot((u32)handle);""",
+            ),
+            (
+            r"""s32 cellSailPlayerDestroyDescriptor(CellSailPlayerHandle handle,
+                                      CellSailDescriptorHandle desc)
+{
+    (void)handle;""",
+            r"""s32 cellSailPlayerDestroyDescriptor(CellSailPlayerHandle handle,
+                                      CellSailDescriptorHandle desc)
+{
+    (void)handle;
+    printf("[cellSail] DestroyDescriptor(player=%u, desc=%u)\n", handle, desc);""",
+            ),
+            (
+            r"""s32 cellSailDescriptorDestroyDatabase(CellSailDescriptorHandle desc)
+{
+    if (desc >= MAX_DESCRIPTORS || !s_descs[desc].in_use)
+        return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    return CELL_OK;
+}""",
+            r"""s32 cellSailDescriptorDestroyDatabase(CellSailDescriptorHandle desc)
+{
+    printf("[cellSail] DescriptorDestroyDatabase(desc=%u)\n", desc);
+    if (desc >= MAX_DESCRIPTORS || !s_descs[desc].in_use)
+        return (s32)CELL_SAIL_ERROR_INVALID_ARGUMENT;
+    return CELL_OK;
+}""",
+            ),
+            (
+            r"""s32 cellSailDescriptorGetStreamType(CellSailDescriptorHandle desc, s32* type)
+{
+    if (desc >= MAX_DESCRIPTORS || !s_descs[desc].in_use || !type)""",
+            r"""s32 cellSailDescriptorGetStreamType(CellSailDescriptorHandle desc, s32* type)
+{
+    printf("[cellSail] DescriptorGetStreamType(desc=%u)\n", desc);
+    if (desc >= MAX_DESCRIPTORS || !s_descs[desc].in_use || !type)""",
+            ),
+            (
+            r"""s32 cellSailDescriptorSetAutoSelection(CellSailDescriptorHandle desc, s32 enable)
+{
+    (void)enable;""",
+            r"""s32 cellSailDescriptorSetAutoSelection(CellSailDescriptorHandle desc, s32 enable)
+{
+    (void)enable;
+    printf("[cellSail] DescriptorSetAutoSelection(desc=%u, enable=%d)\n", desc, enable);""",
+            ),
+            (
+            r"""s32 cellSailDescriptorGetUri(CellSailDescriptorHandle desc, char* uri, u32 maxLen)
+{
+    if (desc >= MAX_DESCRIPTORS || !s_descs[desc].in_use || !uri)""",
+            r"""s32 cellSailDescriptorGetUri(CellSailDescriptorHandle desc, char* uri, u32 maxLen)
+{
+    printf("[cellSail] DescriptorGetUri(desc=%u)\n", desc);
+    if (desc >= MAX_DESCRIPTORS || !s_descs[desc].in_use || !uri)""",
+            ),
+            (
+            r"""s32 cellSailMemAllocatorInitialize(CellSailMemAllocator* allocator,
+                                     CellSailMemAllocatorFuncs* pFuncs, void* pArg)
+{
+    /* These arguments are guest EAs, not host records. Copy the two callback""",
+            r"""s32 cellSailMemAllocatorInitialize(CellSailMemAllocator* allocator,
+                                     CellSailMemAllocatorFuncs* pFuncs, void* pArg)
+{
+    printf("[cellSail] MemAllocatorInitialize(alloc=0x%08X, funcs=0x%08X)\n",
+           (unsigned)(uintptr_t)allocator, (unsigned)(uintptr_t)pFuncs);
+    /* These arguments are guest EAs, not host records. Copy the two callback""",
             ),
         ),
     ),
@@ -1779,7 +2008,7 @@ RUNTIME_SDK_SHA256 = {
          "686266223a09c9d78ee2dd5ce51ae6b402dec5f755f38581eea697417f5d11e6"),
     "libs/codec/cellSail.c":
         ("d2c091d2169895defcfe92e087ac0c3c4cb4ec8bde8d1aea26d5199edff870b1",
-         "8e20312fa035c7c76348b84af75fb831f1f8cb156807ad95071951a5bd867029"),
+         "a490d77e9dfb425291717b297b10aaa1dc88b99902a7f88da799241b832c0782"),
     "libs/video/cellResc.c":
         ("0d35bc91090d6b8dd5765c9fced4e5a2252f92e4d081a36aa99c065ac1096c93",
          "5426ea2a9dd8b2d9ba06c0a8d91541d4c482ff7845e5985246294c7930daa91c"),
