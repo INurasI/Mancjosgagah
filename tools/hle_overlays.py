@@ -1147,7 +1147,7 @@ CELLGCM_FILE_OVERLAYS = (
     FileOverlay(
         path="libs/video/cellGcmSys.c",
         base_sha256="310a367559fa53d35068b0a035e4c2b068971c303da3f5c372484b5c612e7211",
-        patched_sha256="0819e8ce29db9ad0ae9e36faa0980d9c080440486361f7e48dc3c8402cf920ff",
+        patched_sha256="3a04fb94faa11cfc840c64a07d04e16f6a26354365829897d9b7bd16eae4868b",
         replacements=(
             (
             r"""    s_fifo_calloff = 0;
@@ -1180,7 +1180,7 @@ void cellGcm_flip_diag(void)
         (unsigned)s_fifo_flips_reached, (unsigned)s_fifo_flips_completed,
         (int)s_flip_direct_pending, (int)s_flip_pending,
         (unsigned)s_flip_request_count, (unsigned)s_vblank_count,
-        (int)GCM_PENDING_PEEK(), (int)s_flip_pacing);
+        (int)s_gcm_pending, (int)s_flip_pacing);  /* bits: 1=vblank 2=flip */
     fflush(stderr);
 }
 """,
@@ -1785,7 +1785,7 @@ RUNTIME_SDK_SHA256 = {
          "5426ea2a9dd8b2d9ba06c0a8d91541d4c482ff7845e5985246294c7930daa91c"),
     "libs/video/cellGcmSys.c":
         ("4db4797c050142452dad43bcf27dc951ed1d79288c3f6eccc99e5e5b3b88da89",
-         "47cc3387e449c608c522c8e3116f36bfb26f1070d93623d5dd5b63f2533f953f"),
+         "2aee528498ebee1a208f1412b149fd0291001b0b67b20feba5a7e6385fe2ba4a"),
     "libs/system/cellSaveData.c":
         ("47156d0cdf95b027116480f73632219cf3045908a69b2fc2e91f549698303b31",
          "14eab65ab35532f6349bfaa89c5bf83c739953103a491f5a51f8cd78457fd315"),
