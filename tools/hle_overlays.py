@@ -712,7 +712,7 @@ CELLSAIL_FILE_OVERLAYS = (
     FileOverlay(
         path="libs/codec/cellSail.c",
         base_sha256="d2c091d2169895defcfe92e087ac0c3c4cb4ec8bde8d1aea26d5199edff870b1",
-        patched_sha256="8c83d544d913d75c8186c32802ace6c63d6296a280ea45f8d20afead352d7a10",
+        patched_sha256="03c5ab2d96e88cf08e76fbb60fd8b105e15201fb903dbee48697db8754a37c70",
         replacements=(
             (
             r"""#include <stdlib.h>   /* getenv -- Clang errors on the implicit declaration MSVC allows */
@@ -998,7 +998,25 @@ s32 cellSailPlayerInitialize(u32 pSelf, u32 preset, u32 pAllocator,
 }
 s32 cellSailGraphicsAdapterPtsToTimePosition(void) { printf("[cellSail] GraphicsAdapterPtsToTimePosition()\n"); return CELL_OK; }
 s32 cellSailGraphicsAdapterUpdateAvSync(void) { printf("[cellSail] GraphicsAdapterUpdateAvSync()\n"); return CELL_OK; }
-s32 cellSailPlayerReplaceEventHandler(void) { printf("[cellSail] PlayerReplaceEventHandler()\n"); return CELL_OK; }
+s32 cellSailPlayerReplaceEventHandler(u32 pSelf, u32 pCallback, u32 pUserParam)
+{
+    printf("[cellSail] PlayerReplaceEventHandler(self=0x%08X cb=0x%08X user=0x%08X)\n",
+           pSelf, pCallback, pUserParam);
+    /* ICE AGE 3 swaps handlers right after Boot's CALL_COMPLETED (run
+     * 50619747157): the boot waiter FutureSets and is retired, and the state
+     * machine's event sink takes over -- but our no-op kept routing events to
+     * the retired handler's pArg, so the CLOSED notification that should
+     * trigger the stream open went to the wrong context.  Route subsequent
+     * events to the replacement like the firmware does. */
+    for (int i = 0; i < CELL_SAIL_PLAYER_MAX; i++) {
+        if (s_sail_players[i].in_use && s_sail_players[i].self_ea == pSelf) {
+            s_sail_players[i].callback_ea = pCallback;
+            s_sail_players[i].arg_ea      = pUserParam;
+            break;
+        }
+    }
+    return CELL_OK;
+}
 s32 cellSailSoundAdapterPtsToTimePosition(void) { printf("[cellSail] SoundAdapterPtsToTimePosition()\n"); return CELL_OK; }
 s32 cellSailMp4MovieGetMovieInfo(void) { printf("[cellSail] Mp4MovieGetMovieInfo()\n"); return CELL_OK; }
 s32 cellSailDescriptorOpen(void) { printf("[cellSail] DescriptorOpen()\n"); return CELL_OK; }
@@ -2074,7 +2092,7 @@ RUNTIME_SDK_SHA256 = {
          "686266223a09c9d78ee2dd5ce51ae6b402dec5f755f38581eea697417f5d11e6"),
     "libs/codec/cellSail.c":
         ("d2c091d2169895defcfe92e087ac0c3c4cb4ec8bde8d1aea26d5199edff870b1",
-         "8c83d544d913d75c8186c32802ace6c63d6296a280ea45f8d20afead352d7a10"),
+         "03c5ab2d96e88cf08e76fbb60fd8b105e15201fb903dbee48697db8754a37c70"),
     "libs/video/cellResc.c":
         ("0d35bc91090d6b8dd5765c9fced4e5a2252f92e4d081a36aa99c065ac1096c93",
          "5426ea2a9dd8b2d9ba06c0a8d91541d4c482ff7845e5985246294c7930daa91c"),

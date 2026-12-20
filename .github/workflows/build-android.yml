@@ -119,7 +119,12 @@ jobs:
               _CAND_SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$_CAND" --jq '.head_sha' || true)
               if [ "$_CAND_SHA" != "$GITHUB_SHA" ] && [ -n "$(git diff --name-only "$_CAND_SHA" "$GITHUB_SHA" -- $LIFTING_PATHS)" ]; then
                 echo "Lifting code changed since run $_CAND (${_CAND_SHA:0:8}); waiting for the Recomp run of $GITHUB_SHA..."
-                for _attempt in $(seq 1 50); do
+                # 150 x 30s = 75 min: the Recomp run itself takes ~55 min on
+                # this repo, and 50 attempts (25 min) expired long before it
+                # finished -- the beta then bound the PREVIOUS commit's run
+                # and the lifting-пути сверка failed (runs 50593190043,
+                # 50612262064).  75 min covers the run with slack.
+                for _attempt in $(seq 1 150); do
                   _RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&status=completed&conclusion=success&per_page=100" --jq "[.workflow_runs[] | select(.name == \"Recompilation (PPU/SPU)\" and .head_sha == \"$GITHUB_SHA\")][0].id" || true)
                   case "$_RUN" in
                     ''|*[!0-9]*) sleep 30; continue ;;
