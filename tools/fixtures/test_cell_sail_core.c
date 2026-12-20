@@ -347,7 +347,13 @@ int main(void)
         CHECK(call1(count, PLAYER) == 0, "GetDescriptorCount observes the removal");
     }
 
-    /* --- v1 Initialize delegates to Initialize2 (ICE AGE 3's constructor) --- */
+    /* --- v1 Initialize delegates to Initialize2 (ICE AGE 3's constructor).
+     * Register ABI: (pSelf, preset, pAllocator, pCallback, pUserParam) --
+     * run 50612262117 shows arg2 = 6 = PRESET_AV_SYNC_AUTO_DETECT, arg3 = the
+     * allocator record EA (the MemAllocatorInitialize target), arg4 = the
+     * event handler OPD.  The delegate must forward (pSelf, pAllocator,
+     * pCallback, pUserParam) with the preset skipped, or sail_notify calls the
+     * allocator stub instead of the game's event handler. --- */
     {
         void* init1 = handler_of("cellSailPlayerInitialize");
         CHECK(init1 && call6(init1, PLAYER, 0x2000u, 0x2100u, 0x2200u, 0x2300u, 0) == 0,
@@ -368,8 +374,6 @@ int main(void)
             "cellSailMp4MovieGetTrackByTypeAndIndex",
             "cellSailAviMovieGetStreamByTypeAndIndex",
             "cellSailSoundAdapterUpdateAvSync",
-            "cellSailFutureGet", "cellSailFutureInitialize",
-            "cellSailFutureFinalize", "cellSailFutureSet",
             "cellSailPlayerSetPaused",
         };
         int all_ok = 1;
@@ -380,6 +384,28 @@ int main(void)
         CHECK(all_ok, "no-op handlers return CELL_OK without touching guest state");
         CHECK(get32(0x2000) == 0 && get32(0x3000) == 0,
               "no-op handlers left the probed guest words untouched");
+    }
+
+    /* --- future family: ICE AGE 3 polls FutureGet(timeout=0) once after
+     * PlayerBoot and reads *pResult as the boot outcome (run 50612262117: the
+     * old no-op left the guest word untouched, the game read stale stack
+     * garbage as a failed boot and tore the player down -- the splash init
+     * loop). Get must report the stored result and 0 while unset. --- */
+    {
+        void* fini = handler_of("cellSailFutureInitialize");
+        void* fget = handler_of("cellSailFutureGet");
+        void* fset = handler_of("cellSailFutureSet");
+        void* ffin = handler_of("cellSailFutureFinalize");
+        CHECK(fini && fget && fset && ffin, "future handlers are registered");
+        CHECK(call1(fini, 0x1600u) == 0, "FutureInitialize succeeds");
+        CHECK(call3(fget, 0x1600u, 0, 0x1700u) == 0 && get32(0x1700u) == 0,
+              "FutureGet on an unset future reports success 0");
+        CHECK(call2(fset, 0x1600u, 7) == 0, "FutureSet succeeds");
+        CHECK(call3(fget, 0x1600u, 0, 0x1700u) == 0 && get32(0x1700u) == 7,
+              "FutureGet returns the stored result");
+        CHECK(call1(ffin, 0x1600u) == 0, "FutureFinalize succeeds");
+        CHECK(call3(fget, 0x1600u, 0, 0x1700u) == 0 && get32(0x1700u) == 0,
+              "FutureGet after Finalize reports success 0 again");
     }
 
     free(vm_base);

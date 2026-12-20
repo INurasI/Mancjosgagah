@@ -712,7 +712,7 @@ CELLSAIL_FILE_OVERLAYS = (
     FileOverlay(
         path="libs/codec/cellSail.c",
         base_sha256="d2c091d2169895defcfe92e087ac0c3c4cb4ec8bde8d1aea26d5199edff870b1",
-        patched_sha256="a490d77e9dfb425291717b297b10aaa1dc88b99902a7f88da799241b832c0782",
+        patched_sha256="8c83d544d913d75c8186c32802ace6c63d6296a280ea45f8d20afead352d7a10",
         replacements=(
             (
             r"""#include <stdlib.h>   /* getenv -- Clang errors on the implicit declaration MSVC allows */
@@ -976,13 +976,25 @@ s32 cellSailDescriptorSetEs(void) { printf("[cellSail] DescriptorSetEs()\n"); re
  * The RPCS3 no-op leaves no player slot behind, so every later lookup by
  * pSelf (SetSoundAdapter, AddDescriptor, ...) fails and the title restarts
  * its whole movie setup -- one candidate for the ICE AGE 3 splash loop.
- * Forward to Initialize2 (same first five ABI registers; v1 has none). */
-s32 cellSailPlayerInitialize(u32 pSelf, u32 pAllocator, u32 pCallback,
-                             u32 pUserParam, u32 pAttribute)
+ *
+ * Register ABI, from run 50612262117's trace of ICE AGE 3's calls:
+ * (pSelf, preset, pAllocator, pCallback, pUserParam).  The register after
+ * pSelf is the numeric PRESET (the game passes 6 =
+ * CELL_SAIL_PLAYER_PRESET_AV_SYNC_AUTO_DETECT), not the allocator -- arg3 is
+ * the game's allocator record EA (the same EA MemAllocatorInitialize got) and
+ * arg4 is the event handler OPD in .text.  The previous "same first five
+ * registers" forwarding treated the preset as pAllocator and the allocator
+ * record as pCallback, so sail_notify called the game's malloc stub instead
+ * of its event handler and every player event was silently lost: the game
+ * polled its future once, read an untouched word and tore the player down.
+ * v1 carries no attribute/resource blocks; Initialize2 zeroes them anyway. */
+s32 cellSailPlayerInitialize(u32 pSelf, u32 preset, u32 pAllocator,
+                             u32 pCallback, u32 pUserParam)
 {
-    printf("[cellSail] PlayerInitialize(v1, self=0x%08X)\n", pSelf);
+    printf("[cellSail] PlayerInitialize(v1, self=0x%08X preset=%d alloc=0x%08X cb=0x%08X user=0x%08X)\n",
+           pSelf, (int)preset, pAllocator, pCallback, pUserParam);
     return cellSailPlayerInitialize2(pSelf, pAllocator, pCallback,
-                                     pUserParam, pAttribute, 0);
+                                     pUserParam, 0, 0);
 }
 s32 cellSailGraphicsAdapterPtsToTimePosition(void) { printf("[cellSail] GraphicsAdapterPtsToTimePosition()\n"); return CELL_OK; }
 s32 cellSailGraphicsAdapterUpdateAvSync(void) { printf("[cellSail] GraphicsAdapterUpdateAvSync()\n"); return CELL_OK; }
@@ -999,19 +1011,65 @@ s32 cellSailGraphicsAdapterGetFrame(u32 pSelf, u32 pInfo)
     printf("[cellSail] GraphicsAdapterGetFrame(self=0x%08X)\n", pSelf);
     return CELL_OK;
 }
-s32 cellSailFutureGet(u32 pSelf, u64 timeout, u32 pResult)
+/* CellSailFuture (RPCS3 cellSail.h): {mutex_id, cond_id, flags, result,
+ * userParam} -- a firmware future the title polls after async player calls.
+ * Run 50612262117: ICE AGE 3 calls FutureInitialize -> PlayerBoot ->
+ * FutureGet(timeout=0) ONCE and reads *pResult as the boot outcome; our
+ * no-op left the guest word untouched, the game read stale stack garbage as
+ * a failed boot and tore the whole player down -- the splash init loop.
+ * Keep the future state host-side keyed by the guest EA (the future lives on
+ * the game's stack): unset -> report 0 (success, the RPCS3 no-op's effective
+ * answer on zeroed vm), set -> report the stored result. */
+typedef struct { u32 ea; u8 in_use; u8 set; s32 result; } sail_future_t;
+#define CELL_SAIL_FUTURE_MAX 8
+static sail_future_t s_sail_futures[CELL_SAIL_FUTURE_MAX];
+
+static sail_future_t* sail_future(u32 ea, int make)
 {
-    (void)pSelf; (void)timeout; (void)pResult;
-    printf("[cellSail] FutureGet(self=0x%08X timeout=%llu)\n",
-           pSelf, (unsigned long long)timeout);
+    for (int i = 0; i < CELL_SAIL_FUTURE_MAX; i++)
+        if (s_sail_futures[i].in_use && s_sail_futures[i].ea == ea)
+            return &s_sail_futures[i];
+    if (!make) return NULL;
+    for (int i = 0; i < CELL_SAIL_FUTURE_MAX; i++) {
+        if (!s_sail_futures[i].in_use) {
+            s_sail_futures[i].in_use  = 1;
+            s_sail_futures[i].ea      = ea;
+            s_sail_futures[i].set     = 0;
+            s_sail_futures[i].result  = 0;
+            return &s_sail_futures[i];
+        }
+    }
+    return NULL;
+}
+
+s32 cellSailFutureInitialize(u32 pSelf)
+{
+    printf("[cellSail] FutureInitialize(self=0x%08X)\n", pSelf);
+    sail_future_t* f = sail_future(pSelf, 1);
+    if (f) { f->set = 0; f->result = 0; }
     return CELL_OK;
 }
-s32 cellSailFutureInitialize(u32 pSelf) { (void)pSelf; printf("[cellSail] FutureInitialize(self=0x%08X)\n", pSelf); return CELL_OK; }
-s32 cellSailFutureFinalize(u32 pSelf) { (void)pSelf; printf("[cellSail] FutureFinalize(self=0x%08X)\n", pSelf); return CELL_OK; }
+s32 cellSailFutureFinalize(u32 pSelf)
+{
+    printf("[cellSail] FutureFinalize(self=0x%08X)\n", pSelf);
+    sail_future_t* f = sail_future(pSelf, 0);
+    if (f) f->in_use = 0;
+    return CELL_OK;
+}
 s32 cellSailFutureSet(u32 pSelf, s32 result)
 {
-    (void)pSelf; (void)result;
     printf("[cellSail] FutureSet(self=0x%08X, result=%d)\n", pSelf, result);
+    sail_future_t* f = sail_future(pSelf, 1);
+    if (f) { f->set = 1; f->result = result; }
+    return CELL_OK;
+}
+s32 cellSailFutureGet(u32 pSelf, u64 timeout, u32 pResult)
+{
+    sail_future_t* f = sail_future(pSelf, 0);
+    s32 out = (f && f->set) ? f->result : 0;
+    printf("[cellSail] FutureGet(self=0x%08X timeout=%llu res_out=0x%08X -> %d)\n",
+           pSelf, (unsigned long long)timeout, pResult, out);
+    if (vm_base && pResult) vm_write32(pResult, (u32)out);
     return CELL_OK;
 }
 s32 cellSailPlayerSetPaused(u32 pSelf, s32 paused)
@@ -1320,6 +1378,14 @@ s32 cellSailPlayerFinalize(u32 pSelf)
     printf("[cellSail] MemAllocatorInitialize(alloc=0x%08X, funcs=0x%08X)\n",
            (unsigned)(uintptr_t)allocator, (unsigned)(uintptr_t)pFuncs);
     /* These arguments are guest EAs, not host records. Copy the two callback""",
+            ),
+            (
+            r"""    if (slot < 0 || !g_ps3_guest_caller) return;
+    const u32 cb = s_sail_players[slot].callback_ea;""",
+            r"""    if (slot < 0 || !g_ps3_guest_caller) return;
+    const u32 cb = s_sail_players[slot].callback_ea;
+    printf("[cellSail]   ev(%u,%u) -> cb=0x%08X pArg=0x%08X arg0=%u\n", (unsigned)major,
+           (unsigned)minor, cb, s_sail_players[slot].arg_ea, (unsigned)arg0);""",
             ),
         ),
     ),
@@ -2008,7 +2074,7 @@ RUNTIME_SDK_SHA256 = {
          "686266223a09c9d78ee2dd5ce51ae6b402dec5f755f38581eea697417f5d11e6"),
     "libs/codec/cellSail.c":
         ("d2c091d2169895defcfe92e087ac0c3c4cb4ec8bde8d1aea26d5199edff870b1",
-         "a490d77e9dfb425291717b297b10aaa1dc88b99902a7f88da799241b832c0782"),
+         "8c83d544d913d75c8186c32802ace6c63d6296a280ea45f8d20afead352d7a10"),
     "libs/video/cellResc.c":
         ("0d35bc91090d6b8dd5765c9fced4e5a2252f92e4d081a36aa99c065ac1096c93",
          "5426ea2a9dd8b2d9ba06c0a8d91541d4c482ff7845e5985246294c7930daa91c"),
