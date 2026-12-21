@@ -2195,35 +2195,39 @@ typedef u32 CellOvisHandle;
 
 # ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
-# cellSysutil boot drawing events (ф17з.17): on hardware the XMB startup
-# overlay draws over the title's first frames and the OS reports the pair
+# cellSysutil boot drawing events (ф17з.17/18): on hardware the XMB system
+# overlay draws over the title and the OS reports the pair
 # CELL_SYSUTIL_DRAWING_BEGIN / CELL_SYSUTIL_DRAWING_END (0x121/0x122) to every
 # registered CellSysutilCallback. This title's event dispatcher (OPD 0x6FFD08)
-# releases its film-launcher self-check gate (obj+0xC) on that pair and aborts
-# the launcher in a 4x retry loop without it (black screen, CreateDescriptor=0).
-# Native recomp has no XMB overlay and never posts 0x121/0x122, so the overlay
-# queues the pair once after the first callback registration.
+# releases its film-launcher self-check gate (obj+0xC) on that pair, and the
+# launcher zeroes the gate at the start of every setup attempt -- so a
+# one-shot delivery loses the race and the launcher skips the source-open
+# dispatch (black screen, CreateDescriptor=0, 4 boot/finalize retries). The
+# overlay keeps synthesizing the pair on every CheckCallback poll instead;
+# both codes drain in the same call, so a title that pauses on BEGIN and
+# resumes on END never sees a paused window. Deliveries are logged (the
+# rate-limited boot-draw line plus every queued-event delivery) so a device
+# log shows exactly what the game's dispatcher received.
 # ---------------------------------------------------------------------------
 
 SYSUTIL_BOOT_EVENTS_FILE_OVERLAY = FileOverlay(
     path="libs/system/cellSysutil.c",
     base_sha256="d79a7bb78bd25eaa83f9a2a0505f9dbce5d3e0363efc93e91e24afe260426d31",
-    patched_sha256="fa3dc1432088931b88e22ee4ecb1d10a542b8477f398edb6575addb25c007030",
+    patched_sha256="71642dd9815dbf4c142f8ab8d2bfb7aa3646927143837b5176f9b9d548f85458",
     replacements=(
         (
             '''s32 cellSysutilRegisterCallback(s32 slot, CellSysutilCallback func, void* userdata)
 {''',
-            '''/* Hardware parity: boot overlay drawing events.
- *
- * At game boot the XMB startup overlay draws over the title's first frames and
- * the OS reports that pair to every registered CellSysutilCallback as
- * CELL_SYSUTIL_DRAWING_BEGIN / CELL_SYSUTIL_DRAWING_END (0x121/0x122). Titles
- * dispatch it to mark their "system is up" state -- this game's event
- * dispatcher (OPD 0x6FFD08) releases its film-launcher self-check gate on the
- * pair and would otherwise abort the launcher in a retry loop (black screen).
- * Native recomp has no XMB overlay, so we post the pair once after the first
- * callback registration. */
-static int s_boot_draw_events_sent = 0;
+            '''/* Hardware parity (ф17з.17/18): the XMB system overlay draws over the title
+ * and the OS reports CELL_SYSUTIL_DRAWING_BEGIN / CELL_SYSUTIL_DRAWING_END
+ * (0x121/0x122) to every registered CellSysutilCallback. This title's event
+ * dispatcher (OPD 0x6FFD08) releases its film-launcher gate (obj+0xC) on the
+ * pair; its launcher zeroes that gate at the start of every setup attempt, so
+ * a one-shot delivery loses the race and the launcher skips the source-open
+ * dispatch (black screen, CreateDescriptor=0). CheckCallback therefore keeps
+ * synthesizing the pair on every poll. */
+static int s_boot_draw_armed = 0;
+static unsigned s_boot_draw_logged = 0;
 
 s32 cellSysutilRegisterCallback(s32 slot, CellSysutilCallback func, void* userdata)
 {''',
@@ -2235,19 +2239,56 @@ s32 cellSysutilRegisterCallback(s32 slot, CellSysutilCallback func, void* userda
 
     return CELL_OK;
 }''',
-            r'''    s_callbacks[slot].guest_opd  = func_addr;
+            '''    s_callbacks[slot].guest_opd  = func_addr;
     s_callbacks[slot].userdata   = userdata_addr;
     s_callbacks[slot].registered = 1;
+    s_boot_draw_armed = 1;
 
-    if (!s_boot_draw_events_sent) {
-        s_boot_draw_events_sent = 1;
-        for (int s = 0; s < CELL_SYSUTIL_MAX_CALLBACKS; ++s) {
-            cellSysutilQueueEvent(s, 0x0121, 0); /* CELL_SYSUTIL_DRAWING_BEGIN */
-            cellSysutilQueueEvent(s, 0x0122, 0); /* CELL_SYSUTIL_DRAWING_END */
+    return CELL_OK;
+}''',
+        ),
+        (
+            r'''        if (g_ps3_guest_caller) {
+            g_ps3_guest_caller(s_callbacks[e.slot].guest_opd,
+                               (uint64_t)e.status,
+                               (uint64_t)e.param,
+                               (uint64_t)s_callbacks[e.slot].userdata,
+                               0, 0, 0, 0, 0);
         }
-        printf("[cellSysutil] boot drawing events queued (0x121/0x122)\n");
     }
-
+    return CELL_OK;
+}''',
+            r'''        if (g_ps3_guest_caller) {
+            printf("[cellSysutil] deliver status=0x%X param=0x%llX -> opd=0x%08X\n",
+                   (unsigned)e.status, (unsigned long long)e.param,
+                   s_callbacks[e.slot].guest_opd);
+            g_ps3_guest_caller(s_callbacks[e.slot].guest_opd,
+                               (uint64_t)e.status,
+                               (uint64_t)e.param,
+                               (uint64_t)s_callbacks[e.slot].userdata,
+                               0, 0, 0, 0, 0);
+        }
+    }
+    /* Boot-draw pair (see the header comment): synthesized every poll so the
+     * launcher's per-attempt gate re-arms. Both codes drain in the same call,
+     * so a title that pauses on BEGIN and resumes on END never sees a paused
+     * window. */
+    if (s_boot_draw_armed && g_ps3_guest_caller) {
+        if (s_boot_draw_logged < 8 || (s_boot_draw_logged % 600u) == 0) {
+            printf("[cellSysutil] boot-draw #%u (0x121/0x122) pumped\n",
+                   s_boot_draw_logged);
+        }
+        s_boot_draw_logged++;
+        for (int s = 0; s < CELL_SYSUTIL_MAX_CALLBACKS; ++s) {
+            if (!s_callbacks[s].registered || !s_callbacks[s].guest_opd) continue;
+            g_ps3_guest_caller(s_callbacks[s].guest_opd,
+                               (uint64_t)0x0121, 0,
+                               (uint64_t)s_callbacks[s].userdata, 0, 0, 0, 0, 0);
+            g_ps3_guest_caller(s_callbacks[s].guest_opd,
+                               (uint64_t)0x0122, 0,
+                               (uint64_t)s_callbacks[s].userdata, 0, 0, 0, 0, 0);
+        }
+    }
     return CELL_OK;
 }''',
         ),
