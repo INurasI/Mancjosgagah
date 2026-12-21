@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           FROM="${{ inputs.from_tag }}"
           if [ -z "$FROM" ]; then
-            FROM=$(gh release list --limit 30 | cut -f2 | grep '^beta-' | head -1 || true)
+            FROM=$(gh release list --limit 30 | cut -f3 | grep '^beta-' | head -1 || true)
           fi
           [ -n "$FROM" ] || { echo "::error::нет beta-релиза с APK"; exit 1; }
           echo "источник: $FROM"
