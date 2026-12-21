@@ -1,0 +1,326 @@
+
+[dbg] > stat
+  uptime   90.1 s
+  flips    4945
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   116.1 s
+  flips    6492
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   142.1 s
+  flips    7922
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   168.1 s
+  flips    9478
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x100 200
+  pad 0x0100 for 200 polls
+
+[dbg] > stat
+  uptime   196.2 s
+  flips    10326
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   222.2 s
+  flips    11095
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stack
+
+[dbg] > stat
+  uptime   250.2 s
+  flips    11993
+  last HLE 0xAEB78725 (sys_lwmutex_trylock)
+  vm_base  live
+
+[dbg] > stat
+  uptime   276.2 s
+  flips    13527
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   302.3 s
+  flips    15081
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   328.4 s
+  flips    15919
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   354.4 s
+  flips    16752
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   380.4 s
+  flips    17553
+  last HLE 0x8461E528 (sys_time_get_system_time)
+  vm_base  live
+
+[dbg] > pad 0x100 200
+  pad 0x0100 for 200 polls
+
+[dbg] > stat
+  uptime   408.4 s
+  flips    18432
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   434.5 s
+  flips    19261
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   460.5 s
+  flips    20078
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   486.5 s
+  flips    20868
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stack
+
+[dbg] > stat
+  uptime   514.6 s
+  flips    21838
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   540.7 s
+  flips    22662
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   566.7 s
+  flips    23487
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   592.7 s
+  flips    24329
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x100 200
+  pad 0x0100 for 200 polls
+
+[dbg] > stat
+  uptime   620.7 s
+  flips    25232
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   646.8 s
+  flips    26067
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   672.9 s
+  flips    26837
+  last HLE 0x8461E528 (sys_time_get_system_time)
+  vm_base  live
+
+[dbg] > stat
+  uptime   698.9 s
+  flips    27669
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > stat
+  uptime   724.9 s
+  flips    28485
+  last HLE 0xAEB78725 (sys_lwmutex_trylock)
+  vm_base  live
+
+[dbg] > stat
+  uptime   750.9 s
+  flips    29301
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x4000 200
+  pad 0x4000 for 200 polls
+
+[dbg] > stack
+
+[dbg] > stat
+  uptime   781.0 s
+  flips    30242
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x0020 4 200
+  pad 0x0020 for 4 polls
+
+[dbg] > stat
+  uptime   809.1 s
+  flips    31093
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x4000 200
+  pad 0x4000 for 200 polls
+
+[dbg] > pad 0x100 200
+  pad 0x0100 for 200 polls
+
+[dbg] > stat
+  uptime   839.1 s
+  flips    32003
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x0010 4 200
+  pad 0x0010 for 4 polls
+
+[dbg] > stat
+  uptime   867.1 s
+  flips    32858
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x4000 200
+  pad 0x4000 for 200 polls
+
+[dbg] > stat
+  uptime   895.2 s
+  flips    33729
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x2000 200
+  pad 0x2000 for 200 polls
+
+[dbg] > stat
+  uptime   923.3 s
+  flips    34634
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x4000 200
+  pad 0x4000 for 200 polls
+
+[dbg] > stat
+  uptime   951.3 s
+  flips    35522
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x4000 200
+  pad 0x4000 for 200 polls
+
+[dbg] > stat
+  uptime   979.3 s
+  flips    36415
+  last HLE 0xAEB78725 (sys_lwmutex_trylock)
+  vm_base  live
+
+[dbg] > pad 0x4000 200
+  pad 0x4000 for 200 polls
+
+[dbg] > stat
+  uptime   1007.4 s
+  flips    37298
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x4000 200
+  pad 0x4000 for 200 polls
+
+[dbg] > stat
+  uptime   1035.5 s
+  flips    38178
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x0008 200
+  pad 0x0008 for 200 polls
+
+[dbg] > pad 0x100 200
+  pad 0x0100 for 200 polls
+
+[dbg] > stack
+
+[dbg] > stat
+  uptime   1067.5 s
+  flips    39183
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x0040 4 200
+  pad 0x0040 for 4 polls
+
+[dbg] > stat
+  uptime   1095.5 s
+  flips    40078
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x4000 200
+  pad 0x4000 for 200 polls
+
+[dbg] > stat
+  uptime   1123.7 s
+  flips    40954
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x2000 200
+  pad 0x2000 for 200 polls
+
+[dbg] > stat
+  uptime   1151.7 s
+  flips    41842
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x4000 200
+  pad 0x4000 for 200 polls
+
+[dbg] > stat
+  uptime   1179.7 s
+  flips    42826
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+
+[dbg] > pad 0x0008 200
+  pad 0x0008 for 200 polls
+
+[dbg] > stat
+  uptime   1207.7 s
+  flips    43721
+  last HLE 0x21AC3697 (cellGcmAddressToOffset)
+  vm_base  live
+
+[dbg] > pad 0x4000 200
+  pad 0x4000 for 200 polls
