@@ -13,6 +13,9 @@ on:
         description: "Источник (пусто = свежайший beta-*)"
         required: false
         default: ""
+  push:
+    paths:
+      - ".github/workflows/promote-apk.yml"
 
 permissions:
   contents: write
