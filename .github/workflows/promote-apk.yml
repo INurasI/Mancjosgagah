@@ -1,0 +1,47 @@
+name: Promote APK (android-latest)
+
+# Постоянный релиз «как у других Android-портов»: берёт свежий APK из
+# beta-* релиза и публикует/обновляет стабильный релиз android-latest с
+# постоянной ссылкой releases/download/android-latest/app-release.apk.
+# Запуск вручную (workflow_dispatch); каждая beta-сборка также обновляет
+# android-latest сама (см. build-android.yml).
+
+on:
+  workflow_dispatch:
+    inputs:
+      from_tag:
+        description: "Источник (пусто = свежайший beta-*)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скопировать APK в android-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          FROM="${{ inputs.from_tag }}"
+          if [ -z "$FROM" ]; then
+            FROM=$(gh release list --limit 30 | awk '$1 ~ /^beta-/ {print $1; exit}')
+          fi
+          [ -n "$FROM" ] || { echo "::error::нет beta-релиза с APK"; exit 1; }
+          echo "источник: $FROM"
+          rm -f app-release.apk
+          gh release download "$FROM" --pattern "app-release.apk" --dir . --clobber
+          [ -s app-release.apk ] || { echo "::error::APK не скачался"; exit 1; }
+          LTAG="android-latest"
+          if ! gh release view "$LTAG" >/dev/null 2>&1; then
+            gh release create "$LTAG" \
+              --target "${{ github.sha }}" \
+              --latest \
+              --title "Ice Age 3 (PS3) → Android — latest APK" \
+              --notes "Нативный Android-порт Ice Age 3: Dawn of the Dinosaurs (PS3) — статическая рекомпиляция PPU/SPU + свой Runtime с Vulkan (не эмулятор). Статус: запуск/геймплей отлаживаются — рабочий APK с полной диагностикой. Установка: разрешите установку из неизвестных источников; распакуйте файлы игры из своего ISO в Android/data/kz.inurasi.iceage3/files/game (см. android/README.md в репозитории); APK содержит только рекомпилированный код и рантайм — игровые файлы ISO/SELF/PRX не входят и не распространяются. Диагностика: в лаунчере есть экспорт лога (ia3-diag.zip) — пришлите его при проблемах. Подпись: ephemeral release-keystore сборки."
+          fi
+          gh release upload "$LTAG" app-release.apk --clobber
+          echo "::notice title=android-latest::обновлён из $FROM"

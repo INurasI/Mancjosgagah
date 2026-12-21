@@ -500,6 +500,26 @@ jobs:
             sleep 25
           done
           [ "$arc" = 1 ] || { echo "::error::gh release upload failed after 3 attempts"; exit 1; }
+          # Стабильный релиз (как у других Android-портов): постоянная ссылка
+          # releases/download/android-latest/app-release.apk на свежий APK.
+          LTAG="android-latest"
+          lout=""
+          if ! gh release view "$LTAG" >/dev/null 2>&1; then
+            for i in 1 2 3; do
+              lout=$(gh release create "$LTAG" \
+                --target "$GITHUB_SHA" \
+                --latest \
+                --title "Ice Age 3 (PS3) → Android — latest APK" \
+                --notes "Нативный Android-порт Ice Age 3: Dawn of the Dinosaurs (PS3) — статическая рекомпиляция PPU/SPU + свой Runtime с Vulkan (не эмулятор). Статус: запуск/геймплей отлаживаются — рабочий APK с полной диагностикой. Установка: разрешите установку из неизвестных источников; распакуйте игры из своего ISO в Android/data/kz.inurasi.iceage3/files/game (см. android/README.md в репозитории); APK содержит только рекомпилированный код и рантайм — игровые файлы ISO/SELF/PRX не входят и не распространяются. Диагностика: в лаунчере есть экспорт лога (ia3-diag.zip) — пришлите его при проблемах. Подпись: ephemeral release-keystore сборки." 2>&1) && break
+              echo "::warning title=latest release attempt $i::${lout:0:200}"
+              sleep 25
+            done
+          fi
+          for i in 1 2 3; do
+            out=$(gh release upload "$LTAG" android/app/build/outputs/apk/release/app-release.apk --clobber 2>&1) && break
+            echo "::warning title=latest upload attempt $i::${out:0:200}"
+            sleep 25
+          done
 
       - name: Ошибка сборки в аннотации (диагностика)
         if: failure()
