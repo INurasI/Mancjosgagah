@@ -560,7 +560,7 @@ jobs:
           done < /tmp/old_arts.txt
           echo "::notice title=ф17t::run_started $RUN_START; deleted $N old artifacts (failures $FAIL)"
 
-      - name: Охота за caller 62A8E0 v10 (OPD-дескриптор, указатели, lis/ori, bl)
+      - name: Охота за caller 4B1588 v10 (OPD-дескриптор, указатели, lis/ori, bl)
         if: always()
         run: |
           if [ -z "$RUN_DIR" ]; then echo "::warning::RUN_DIR не найден — охота пропущена"; exit 0; fi
@@ -595,7 +595,7 @@ jobs:
           for s in secs: s['name'] = sname(s)
           out.append(f"ELF: {elf_path} ({len(buf)} B); PROGBITS: " + ", ".join(f"{s['name']}@{s['addr']:x}+{s['size']:x}" for s in secs if s['type'] == 1 and s['size'])[:800])
           def word_at(off): return struct.unpack_from('>I', buf, off)[0]
-          # --- 0) functions.json: границы + opd 62A8E0 ---
+          # --- 0) functions.json: границы + opd 4B1588 ---
           fj = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else None
           bounds = []; target_opd = None
           if fj:
@@ -606,11 +606,11 @@ jobs:
                   for e in entries:
                       st = _i(e.get('start')); en = e.get('end', e.get('start'))
                       bounds.append((st, _i(en) if en else st))
-                      if st == 0x62A8E0:
+                      if st == 0x4B1588:
                           op = e.get('opd')
                           target_opd = _i(op) if op else None
                   bounds.sort()
-                  out.append(f"functions.json: {fj} ({len(bounds)} функций); opd(62A8E0) = {hex(target_opd) if target_opd else 'нет поля'}")
+                  out.append(f"functions.json: {fj} ({len(bounds)} функций); opd(4B1588) = {hex(target_opd) if target_opd else 'нет поля'}")
               except Exception as ex:
                   out.append(f"functions.json ошибка: {ex}")
           else:
@@ -629,13 +629,13 @@ jobs:
               n = opd['size'] // 24
               for i in range(n):
                   fn, = struct.unpack_from('>Q', buf, opd['off'] + i * 24)
-                  if fn == 0x0062A8E0:
+                  if fn == 0x004B1588:
                       opd_addr = opd['addr'] + i * 24
                       break
-          out.append(f"OPD-адрес 62A8E0: {hex(opd_addr) if opd_addr else 'НЕ НАЙДЕН'}")
-          # --- 2) слова == 0x62A8E0 и == opd по всем PROGBITS (кроме .text) ---
-          pats = [0x0062A8E0] + ([opd_addr] if opd_addr else [])
-          text = next((s for s in secs if s['type'] == 1 and s['size'] and s['addr'] <= 0x62A8E0 < s['addr'] + s['size']), None)
+          out.append(f"OPD-адрес 4B1588: {hex(opd_addr) if opd_addr else 'НЕ НАЙДЕН'}")
+          # --- 2) слова == 0x4B1588 и == opd по всем PROGBITS (кроме .text) ---
+          pats = [0x004B1588] + ([opd_addr] if opd_addr else [])
+          text = next((s for s in secs if s['type'] == 1 and s['size'] and s['addr'] <= 0x4B1588 < s['addr'] + s['size']), None)
           if text is None:
               text = max((s for s in secs if s['type'] == 1 and s['size']), key=lambda s: s['size'], default=None)
           for s in secs:
@@ -661,7 +661,7 @@ jobs:
                               out.append(f"HIT {s['name']}+0x{j:X} (VM 0x{s['addr']+j:08X}) == 0x{pat:08X}")
                       idx = j + 4
                   if hits: out.append(f"  итого {s['name']}: {hits} слов == 0x{pat:08X}")
-          # --- 3) lis/ori в .text: (0x0062,0xA8E0) и vtable (0x0070, 0x2B00..0x2E00) ---
+          # --- 3) lis/ori в .text: (0x004B,0x1588) и vtable (0x006F, 0xFC00..0xFE00) ---
           if text and text['size']:
               tw = buf[text['off']:text['off']+text['size']]
               nw = len(tw) // 4
@@ -691,13 +691,13 @@ jobs:
                               break
                   if not found:
                       out.append(f"TEXT {tag}: не найдено")
-              scan(lambda a: a == 0x0062, lambda b: b == 0xA8E0, "lis/ori 62A8E0")
-              scan(lambda a: a == 0x0070, lambda b: 0x2B00 <= b <= 0x2E00, "lis/ori vtable 702B..702E")
-          # --- 4) bl до 62A8E0 (прямий caller) і до 4FF310/55D0A0 (ланцюг фіда) ---
+              scan(lambda a: a == 0x004B, lambda b: b == 0x1588, "lis/ori 4B1588")
+              scan(lambda a: a == 0x006F, lambda b: 0xFC00 <= b <= 0xFE00, "lis/ori opd 6FFC..6FFE")
+          # --- 4) bl до 4B1588 (прямий caller) і до 4FF310/55D0A0 (ланцюг фіда) ---
           if text and text['size']:
               tw = buf[text['off']:text['off']+text['size']]
               nw = len(tw) // 4
-              bl_targets = {0x0062A8E0: '62A8E0', 0x004FF310: '4FF310', 0x0055D0A0: '55D0A0'}
+              bl_targets = {0x004B1588: '4B1588', 0x004FF310: '4FF310', 0x0055D0A0: '55D0A0'}
               for i in range(nw):
                   w, = struct.unpack_from('>I', tw, i * 4)
                   if (w & 0xFC000001) != 0x48000001:

@@ -2195,61 +2195,38 @@ typedef u32 CellOvisHandle;
 
 # ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
-# cellSysutil boot-ready event (ф17з.17-19): this title registers a sysutil
-# event dispatcher (OPD 0x6FFD08) whose jump table (inline at 0x4B1404,
-# status-0x101 base) maps exactly one code -- 0x101 -- to the branch that
-# releases its film-launcher self-check gate (obj+0xC=1). The launcher
-# zeroes that gate at the start of every setup attempt and skips the
-# source-open dispatch while it reads 0 (black screen, CreateDescriptor=0,
-# 4 boot/finalize retries). On hardware the boot-time sysutil event opens
-# it; native recomp has no system software, so the overlay synthesizes
-# status 0x101 on every CheckCallback poll (the poller runs concurrently
-# with the setup chain, so the gate re-arms inside every attempt). The
-# codes 0x121/0x122 and 0x131/0x132 are NOT this gate: the same table maps
-# them to the overlay/menu flag bytes on the neighbouring object (runs
-# 50669541438/50783523370 delivered those pairs continuously and
-# CreateDescriptor stayed 0). Deliveries are logged (rate-limited boot-ready
-# line plus every queued-event delivery) so a device log shows exactly what
-# the game's dispatcher received.
+# cellSysutil delivery logging (ф17з.17-20): every queued sysutil event
+# delivery is logged ("deliver status=... -> opd=...") so a device log
+# (last_run_err.txt / ia3-diag.zip) and the CI events filter show exactly
+# what the title's event dispatcher (OPD 0x6FFD08) receives.
+#
+# History (do not re-try): synthesized boot events were WRONG for this
+# title. The launcher gate (obj+0xC) is set only by the game's own
+# func_004B1588 (OPD 0x6FFD10) callback; the dispatcher's jump table
+# (inline at 0x4B1404) maps 0x101 -> gate+quit (REQUEST_EXITGAME -- the
+# title shuts down cleanly, run 50813744397), 0x121/0x122 -> the overlay
+# flag byte 0x74, 0x131/0x132 -> the menu flag byte 0x75 (runs 50669541438
+# / 50783523370: those pairs pumped 78k times and CreateDescriptor stayed
+# 0). Log only.
 # ---------------------------------------------------------------------------
 
 SYSUTIL_BOOT_EVENTS_FILE_OVERLAY = FileOverlay(
     path="libs/system/cellSysutil.c",
     base_sha256="d79a7bb78bd25eaa83f9a2a0505f9dbce5d3e0363efc93e91e24afe260426d31",
-    patched_sha256="9668d2014705b536b5f6f615daa5f2a65ff5ed436c5e9818c000bc4a250621bd",
+    patched_sha256="c9224f082a224d026ca4f46d6a2a886b1180ac5193ea7765df03ea1c969bfbd8",
     replacements=(
         (
             '''s32 cellSysutilRegisterCallback(s32 slot, CellSysutilCallback func, void* userdata)
 {''',
-            '''/* Hardware parity (ф17з.17-19): the event dispatcher this title registers
- * (OPD 0x6FFD08, status-0x101 switch) releases its film-launcher gate
- * (obj+0xC) on status 0x101 -- the boot "game loaded" sysutil event. Its
- * launcher zeroes that gate at the start of every setup attempt, so a
- * one-shot delivery loses the race and the launcher skips the source-open
- * dispatch (black screen, CreateDescriptor=0). CheckCallback therefore keeps
- * synthesizing the event on every poll. (The jump table at 0x4B1404 maps
- * 0x101 -> the ready branch; 0x121/0x122 and 0x131/0x132 only toggle the
- * overlay/menu flags on the neighbouring object.) */
-static int s_boot_draw_armed = 0;
-static unsigned s_boot_draw_logged = 0;
+            '''/* Diagnostics (ф17з.17-20): every queued sysutil event delivery is logged so
+ * a device/CI log shows exactly what the title's event dispatcher receives.
+ * Synthesized boot events were tried here (0x121/0x122 pairs, then 0x101) and
+ * BOTH were wrong for this title: the launcher gate (obj+0xC) is set only by
+ * the game's own func_004B1588 (OPD 0x6FFD10) callback, while 0x101 is
+ * REQUEST_EXITGAME and makes the title shut down. No synthesis: log only. */
 
 s32 cellSysutilRegisterCallback(s32 slot, CellSysutilCallback func, void* userdata)
 {''',
-        ),
-        (
-            '''    s_callbacks[slot].guest_opd  = func_addr;
-    s_callbacks[slot].userdata   = userdata_addr;
-    s_callbacks[slot].registered = 1;
-
-    return CELL_OK;
-}''',
-            '''    s_callbacks[slot].guest_opd  = func_addr;
-    s_callbacks[slot].userdata   = userdata_addr;
-    s_callbacks[slot].registered = 1;
-    s_boot_draw_armed = 1;
-
-    return CELL_OK;
-}''',
         ),
         (
             r'''        if (g_ps3_guest_caller) {
@@ -2271,22 +2248,6 @@ s32 cellSysutilRegisterCallback(s32 slot, CellSysutilCallback func, void* userda
                                (uint64_t)e.param,
                                (uint64_t)s_callbacks[e.slot].userdata,
                                0, 0, 0, 0, 0);
-        }
-    }
-    /* Boot-ready event (see the header comment): synthesized every poll so
-     * the launcher's per-attempt gate re-arms. The dispatcher's jump table
-     * maps exactly status 0x101 to the gate-release branch. */
-    if (s_boot_draw_armed && g_ps3_guest_caller) {
-        if (s_boot_draw_logged < 8 || (s_boot_draw_logged % 600u) == 0) {
-            printf("[cellSysutil] boot-ready #%u (0x101) pumped\n",
-                   s_boot_draw_logged);
-        }
-        s_boot_draw_logged++;
-        for (int s = 0; s < CELL_SYSUTIL_MAX_CALLBACKS; ++s) {
-            if (!s_callbacks[s].registered || !s_callbacks[s].guest_opd) continue;
-            g_ps3_guest_caller(s_callbacks[s].guest_opd,
-                               (uint64_t)0x0101, 0,
-                               (uint64_t)s_callbacks[s].userdata, 0, 0, 0, 0, 0);
         }
     }
     return CELL_OK;
