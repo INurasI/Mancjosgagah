@@ -2487,7 +2487,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS,
 VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
     path="libs/video/rsx_vulkan_encode.inc",
     base_sha256="e8182f4fea7aac7373f7fe04c3d9f874aab73655f6563e708565efa2a763e8f2",
-    patched_sha256="bc0f089afe9063391db5faa8792be0b34e581315e5232ce7c0ec4c16848e5dd5",
+    patched_sha256="badecf556d2966040c0df93712ae21ae6f3b68d72b49a5ed561409c08ac3e6ec",
     compile=False,   # included by rsx_vulkan_engine.c (SDL3 + Vulkan headers); the NDK/host build is the compile gate
     replacements=(
         (
@@ -2512,7 +2512,11 @@ VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
       if (rotv && *rotv) { const int f = atoi(rotv); rot = (f == 90 || f == 180 || f == 270) ? (u32)f : 0;
                            s_rot_env = (f == 90 || f == 180 || f == 270) ? f : 0; }
       else s_rot_env = 0;
-      if ((rot == 90 || rot == 270) && caps.currentExtent.width > caps.currentExtent.height) rot = 0;
+      /* NO landscape-extent fallback here (the B-005 root: the TECNO KL4
+       * reports a landscape extent WITH ROTATE_90 and the old fallback chose
+       * IDENTITY "for the compositor to rotate" -- the compositor's turn then
+       * showed the frame sideways. The present now makes the turn itself
+       * (the transpose pass), so the extent's shape no longer matters. */
       s_swap_rot = (int)rot;
       ci.preTransform = rot ? caps.currentTransform : VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
     }
@@ -2534,12 +2538,56 @@ VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
         (
          """                float lvp[4]; int lrect[4];
                 const int part = rsx_present_layout(src->w, src->h, s_swap_ext.width, s_swap_ext.height, lvp, lrect);
+                u32 vw = (u32)(lvp[2] + 0.5f), vh = (u32)(lvp[3] + 0.5f);
+                if (vw < 1) vw = 1;
+                if (vh < 1) vh = 1;
+                if (s_hdr_on && s_present_hdr_pso && vw <= 16384 && vh <= 16384) {
+                    /* RSX_HDR: the HDR pass -- decoded, area-averaged, the
+                     * highlights -- at that size in the swap chain's format,
+                     * then the same blit. */
+                    const u32 ho = eng_present_target_fmt(&s_hdr_obj, vw, vh, s_swap_fmt);
+                    if (ho) {
+                        const EngObj* pl = eng_obj(s_plane_obj);
+                        const int hl = s_hdr_highlights && pl && s_plane_surface &&
+                                       eng_owner(s_plane_surface) == src && pl->w == src->w && pl->h == src->h;
+                        static int dbg = -1;   /* RSX_HDR_DEBUG=1: the plane shown (kPresentHdrHLSL) */
+                        if (dbg < 0) { const char* e = getenv(\"RSX_HDR_DEBUG\"); dbg = e && *e && *e != '0'; }
+                        const float k[8] = { s_hdr_white / 80.0f, s_hdr_peak / 80.0f, s_hdr_srgb ? 1.0f : 0.0f,
+                                             hl ? (dbg ? 2.0f : 1.0f) : 0.0f, s_hdr_pq ? 1.0f : 0.0f, s_hdr_hue, 0.0f, 0.0f };
+                        eng_helper_constants(k, 8);
+                        if (hl) eng_helper_t1(s_plane_obj);
+                        eng_present_pass(s_present_hdr_pso, shown, ho);
+                        shown = ho;
+                    }
+                } else if (s_area_pso && vw <= 16384 && vh <= 16384 &&
+                    (src->w > vw + vw / 4 || src->h > vh + vh / 4)) {
+                    const u32 ar2 = eng_present_target(&s_area_obj, vw, vh);
+                    if (ar2) { eng_present_pass(s_area_pso, shown, ar2); shown = ar2; }
+                }
+                if (shown != present_surface) src = eng_obj(shown);
+                obj_layout(src, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+                VkImageLayout sl = VK_IMAGE_LAYOUT_UNDEFINED;
+                img_layout(s_swap_img[img_index], &sl, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+                bar_flush();
+                if (part) {
+                    const VkClearColorValue black = { { 0.0f, 0.0f, 0.0f, 1.0f } };
+                    const VkImageSubresourceRange all = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+                    vkCmdClearColorImage(s_cmd, s_swap_img[img_index], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &all);
+                }
+                /* lrect, in the source's pixels */
+                const float kx = (float)src->w / lvp[2], ky = (float)src->h / lvp[3];
+                VkImageBlit bl = {0};
+                bl.srcSubresource.aspectMask = bl.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+                bl.srcSubresource.layerCount = bl.dstSubresource.layerCount = 1;
+                bl.srcOffsets[0].x = (int32_t)((lrect[0] - lvp[0]) * kx + 0.5f);
+                bl.srcOffsets[0].y = (int32_t)((lrect[1] - lvp[1]) * ky + 0.5f);
+                bl.srcOffsets[1].x = (int32_t)((lrect[0] + lrect[2] - lvp[0]) * kx + 0.5f);
+                bl.srcOffsets[1].y = (int32_t)((lrect[1] + lrect[3] - lvp[1]) * ky + 0.5f);
+                bl.srcOffsets[1].z = 1;
+                bl.dstOffsets[0].x = lrect[0]; bl.dstOffsets[0].y = lrect[1];
+                bl.dstOffsets[1].x = lrect[0] + lrect[2]; bl.dstOffsets[1].y = lrect[1] + lrect[3]; bl.dstOffsets[1].z = 1;
 """,
-         """                /* Pre-rotated (s_swap_rot): the frame lays out on the upright
-                 * canvas -- the buffer's width and height swapped for a 90/270
-                 * turn -- and the blit's destination rectangle below maps that
-                 * placement into buffer coordinates with the rotation in it. */
-                /* The driver cache file: written while the game runs, not
+         """                /* The driver cache file: written while the game runs, not
                  * only at shutdown -- a phone user swipes the app away and
                  * the shutdown path never comes. Every 10 s when new
                  * pipelines appeared; the create and the save share the
@@ -2553,38 +2601,146 @@ VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
                       }
                   } }
                 const u32 bw = s_swap_ext.width, bh = s_swap_ext.height;
-                const u32 uw = (s_swap_rot == 90 || s_swap_rot == 270) ? bh : bw;
-                const u32 uh = (s_swap_rot == 90 || s_swap_rot == 270) ? bw : bh;
+                /* B-005 pre-rotation (the turn the compositor adds on a
+                 * portrait panel): the frame lays out on the SCREEN -- the
+                 * window the player sees. A 90/270 turn is made by the
+                 * transpose pass, because vkCmdBlitImage cannot turn (its
+                 * map is axis-aligned; the old dst-rectangle trick only
+                 * squashed the frame), and the blit carries the turn's flip
+                 * as its reversed source axis. */
                 float lvp[4]; int lrect[4];
-                const int part = rsx_present_layout(src->w, src->h, uw, uh, lvp, lrect);
+                const int part = rsx_present_layout(src->w, src->h, bw, bh, lvp, lrect);
+                u32 vw = (u32)(lvp[2] + 0.5f), vh = (u32)(lvp[3] + 0.5f);
+                if (vw < 1) vw = 1;
+                if (vh < 1) vh = 1;
+                if (s_hdr_on && s_present_hdr_pso && vw <= 16384 && vh <= 16384) {
+                    /* RSX_HDR: the HDR pass -- decoded, area-averaged, the
+                     * highlights -- at that size in the swap chain's format,
+                     * then the same blit. */
+                    const u32 ho = eng_present_target_fmt(&s_hdr_obj, vw, vh, s_swap_fmt);
+                    if (ho) {
+                        const EngObj* pl = eng_obj(s_plane_obj);
+                        const int hl = s_hdr_highlights && pl && s_plane_surface &&
+                                       eng_owner(s_plane_surface) == src && pl->w == src->w && pl->h == src->h;
+                        static int dbg = -1;   /* RSX_HDR_DEBUG=1: the plane shown (kPresentHdrHLSL) */
+                        if (dbg < 0) { const char* e = getenv(\"RSX_HDR_DEBUG\"); dbg = e && *e && *e != '0'; }
+                        const float k[8] = { s_hdr_white / 80.0f, s_hdr_peak / 80.0f, s_hdr_srgb ? 1.0f : 0.0f,
+                                             hl ? (dbg ? 2.0f : 1.0f) : 0.0f, s_hdr_pq ? 1.0f : 0.0f, s_hdr_hue, 0.0f, 0.0f };
+                        eng_helper_constants(k, 8);
+                        if (hl) eng_helper_t1(s_plane_obj);
+                        eng_present_pass(s_present_hdr_pso, shown, ho);
+                        shown = ho;
+                    }
+                } else if (s_area_pso && vw <= 16384 && vh <= 16384 &&
+                    (src->w > vw + vw / 4 || src->h > vh + vh / 4)) {
+                    const u32 ar2 = eng_present_target(&s_area_obj, vw, vh);
+                    if (ar2) { eng_present_pass(s_area_pso, shown, ar2); shown = ar2; }
+                }
+                if (shown != present_surface) src = eng_obj(shown);
+                /* the crop the layout shows, in the shown frame's pixels */
+                const float kx = (float)src->w / lvp[2], ky = (float)src->h / lvp[3];
+                const int cx0 = (int)((lrect[0] - lvp[0]) * kx + 0.5f);
+                const int cy0 = (int)((lrect[1] - lvp[1]) * ky + 0.5f);
+                const int cx1 = (int)((lrect[0] + lrect[2] - lvp[0]) * kx + 0.5f);
+                const int cy1 = (int)((lrect[1] + lrect[3] - lvp[1]) * ky + 0.5f);
+                if ((s_swap_rot == 90 || s_swap_rot == 270) && s_rot_pso) {
+                    /* the turn: the shown frame transposed into a target of
+                     * its own swapped size (the transpose shader samples at
+                     * the swapped pixel), then the blit places it */
+                    const u32 tp = eng_present_target(&s_rot_obj, src->h, src->w);
+                    if (tp) {
+                        eng_present_pass(s_rot_pso, shown, tp);
+                        shown = tp;
+                        src = eng_obj(tp);
+                    }
+                }
+                obj_layout(src, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+                VkImageLayout sl = VK_IMAGE_LAYOUT_UNDEFINED;
+                img_layout(s_swap_img[img_index], &sl, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+                bar_flush();
+                VkImageBlit bl = {0};
+                bl.srcSubresource.aspectMask = bl.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+                bl.srcSubresource.layerCount = bl.dstSubresource.layerCount = 1;
+                bl.srcOffsets[1].z = 1;
+                bl.dstOffsets[1].z = 1;
+                if (s_swap_rot == 90 || s_swap_rot == 270) {
+                    /* The frame's screen fit -> the buffer rectangle whose
+                     * image under the compositor's own turn is exactly that
+                     * fit: the compositor maps the buffer's (x,y) to the
+                     * screen's (y*bw/bh, (bw-1-x)*bh/bw) -- a turn with two
+                     * stretches -- so the rectangle is the fit's transposed,
+                     * re-stretched twin. */
+                    int rx0 = (int)((float)(bh - lrect[1] - lrect[3]) * (float)bw / (float)bh + 0.5f);
+                    int ry0 = (int)((float)lrect[0] * (float)bh / (float)bw + 0.5f);
+                    int rw  = (int)((float)lrect[3] * (float)bw / (float)bh + 0.5f);
+                    int rh  = (int)((float)lrect[2] * (float)bh / (float)bw + 0.5f);
+                    if (rx0 < 0) rx0 = 0;
+                    if (ry0 < 0) ry0 = 0;
+                    if (rx0 + rw > (int)bw) rw = (int)bw - rx0;
+                    if (ry0 + rh > (int)bh) rh = (int)bh - ry0;
+                    if (rx0 || ry0 || rw != (int)bw || rh != (int)bh) {
+                        const VkClearColorValue black = { { 0.0f, 0.0f, 0.0f, 1.0f } };
+                        const VkImageSubresourceRange all = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+                        vkCmdClearColorImage(s_cmd, s_swap_img[img_index], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &all);
+                    }
+                    /* the crop in the transposed frame: the axes swap */
+                    int tx0 = cy0, ty0 = cx0, tx1 = cy1, ty1 = cx1;
+                    bl.srcOffsets[0].x = tx0; bl.srcOffsets[0].y = ty0;
+                    bl.srcOffsets[1].x = tx1; bl.srcOffsets[1].y = ty1;
+                    if (s_swap_rot == 90) {
+                        /* clockwise: the turn's flip is the reversed x */
+                        bl.srcOffsets[0].x = tx1; bl.srcOffsets[1].x = tx0;
+                    } else {
+                        /* counter-clockwise: the reversed y */
+                        bl.srcOffsets[0].y = ty1; bl.srcOffsets[1].y = ty0;
+                    }
+                    bl.dstOffsets[0].x = rx0; bl.dstOffsets[0].y = ry0;
+                    bl.dstOffsets[1].x = rx0 + rw; bl.dstOffsets[1].y = ry0 + rh;
+                } else {
+                    if (part) {
+                        const VkClearColorValue black = { { 0.0f, 0.0f, 0.0f, 1.0f } };
+                        const VkImageSubresourceRange all = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+                        vkCmdClearColorImage(s_cmd, s_swap_img[img_index], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &all);
+                    }
+                    bl.srcOffsets[0].x = cx0; bl.srcOffsets[0].y = cy0;
+                    bl.srcOffsets[1].x = cx1; bl.srcOffsets[1].y = cy1;
+                    bl.dstOffsets[0].x = lrect[0]; bl.dstOffsets[0].y = lrect[1];
+                    bl.dstOffsets[1].x = lrect[0] + lrect[2]; bl.dstOffsets[1].y = lrect[1] + lrect[3];
+                    if (s_swap_rot == 180) {
+                        /* a half-turn: both source axes reversed */
+                        bl.srcOffsets[0].x = cx1; bl.srcOffsets[1].x = cx0;
+                        bl.srcOffsets[0].y = cy1; bl.srcOffsets[1].y = cy0;
+                    }
+                }
 """,
         ),
         (
-         """                bl.dstOffsets[0].x = lrect[0]; bl.dstOffsets[0].y = lrect[1];
-                bl.dstOffsets[1].x = lrect[0] + lrect[2]; bl.dstOffsets[1].y = lrect[1] + lrect[3]; bl.dstOffsets[1].z = 1;
+         """static const char kHelperCopyPS[] =
+    \"Texture2D<float4> src : register(t0);\\n\"
+    \"struct VSOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };\\n\"
+    \"float4 main(VSOut i) : SV_Target { return src.Load(int3(i.pos.xy, 0)); }\\n\";
 """,
-         """                if (s_swap_rot == 90) {
-                    /* the content turns clockwise: frame top-left -> buffer top-right */
-                    bl.dstOffsets[0].x = (int32_t)(bw - lrect[1] - lrect[3]);
-                    bl.dstOffsets[0].y = (int32_t)lrect[0];
-                    bl.dstOffsets[1].x = (int32_t)(bw - lrect[1]);
-                    bl.dstOffsets[1].y = (int32_t)(lrect[0] + lrect[2]); bl.dstOffsets[1].z = 1;
-                } else if (s_swap_rot == 270) {
-                    /* counter-clockwise: frame top-left -> buffer bottom-left */
-                    bl.dstOffsets[0].x = (int32_t)lrect[1];
-                    bl.dstOffsets[0].y = (int32_t)(bh - lrect[0] - lrect[2]);
-                    bl.dstOffsets[1].x = (int32_t)(lrect[1] + lrect[3]);
-                    bl.dstOffsets[1].y = (int32_t)(bh - lrect[0]); bl.dstOffsets[1].z = 1;
-                } else if (s_swap_rot == 180) {
-                    bl.dstOffsets[0].x = (int32_t)(bw - lrect[0] - lrect[2]);
-                    bl.dstOffsets[0].y = (int32_t)(bh - lrect[1] - lrect[3]);
-                    bl.dstOffsets[1].x = (int32_t)(bw - lrect[0]);
-                    bl.dstOffsets[1].y = (int32_t)(bh - lrect[1]); bl.dstOffsets[1].z = 1;
-                } else {
-                    bl.dstOffsets[0].x = lrect[0]; bl.dstOffsets[0].y = lrect[1];
-                    bl.dstOffsets[1].x = lrect[0] + lrect[2]; bl.dstOffsets[1].y = lrect[1] + lrect[3];
-                    bl.dstOffsets[1].z = 1;
-                }
+         """static const char kHelperCopyPS[] =
+    \"Texture2D<float4> src : register(t0);\\n\"
+    \"struct VSOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };\\n\"
+    \"float4 main(VSOut i) : SV_Target { return src.Load(int3(i.pos.xy, 0)); }\\n\";
+
+/* The 90-degree turn the present needs on a portrait panel (B-005): the
+ * frame sampled at the SWAPPED pixel -- vkCmdBlitImage cannot turn (its map
+ * is axis-aligned), so the turn is made here, into a target of the frame's
+ * own swapped size. The turn's mirror half is the blit's reversed axis. */
+static const char kHelperTransposePS[] =
+    \"Texture2D<float4> src : register(t0);\\n\"
+    \"struct VSOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };\\n\"
+    \"float4 main(VSOut i) : SV_Target { return src.Load(int3(i.pos.y, i.pos.x, 0)); }\\n\";
+""",
+        ),
+        (
+         """    s_helper_ps_copy = eng_module(kHelperCopyPS, RSX_SPV_STAGE_FRAGMENT, \"helper copy\");
+""",
+         """    s_helper_ps_copy = eng_module(kHelperCopyPS, RSX_SPV_STAGE_FRAGMENT, \"helper copy\");
+    s_helper_ps_transpose = eng_module(kHelperTransposePS, RSX_SPV_STAGE_FRAGMENT, \"helper transpose\");
+    s_rot_pso = eng_helper_pso(s_helper_ps_transpose, VK_FORMAT_R8G8B8A8_UNORM);
 """,
         ),
         (
@@ -2644,6 +2800,9 @@ static void eng_dump_frame(u32 surface);""",
  * eng_swapchain_create comes only after it. */
 static int s_swap_rot;
 static int s_rot_env;   /* the PS3RECOMP_VK_ROT value the current swap chain was created with (0 = auto) */
+static VkShaderModule s_helper_ps_transpose;   /* the 90/270 turn (kHelperTransposePS) */
+static VkPipeline s_rot_pso;
+static u32 s_rot_obj;   /* the transposed target the turn draws into */
 static int eng_swapchain_create(void);
 static void eng_dump_frame(u32 surface);""",
         ),
