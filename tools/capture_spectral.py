@@ -104,8 +104,8 @@ def main(argv=None) -> int:
     if len(blocks) == 0:
         print('нет записей порта 0', file=sys.stderr)
         return 2
-    gaps = int((np.diff(idxs) != 1).sum())
-    print(f'блоков={len(blocks)} idx {idxs[0]}..{idxs[-1]} гэпов={gaps}')
+    gaps = int((np.diff(idxs) % 8 != 1).sum())
+    print(f'блоков={len(blocks)} idx {idxs[0]}..{idxs[-1]} гэпов={gaps} (счётчик слота mod 8)')
     # 2048 f32 = 256 кадров × 8 каналов interleaved (порт 0 открыт на 8ch)
     mix = blocks[:, 0::8].reshape(-1)   # канал 0 (L) непрерывной лентой
 
@@ -122,7 +122,8 @@ def main(argv=None) -> int:
     print('\n[C] контроль (r18): плоскостность/АМ:')
     eps = 1e-12
     flat = np.exp(np.log(mag + eps).mean(axis=1)) / (mag.mean(axis=1) + eps)
-    env = np.abs(mix).reshape(-1, args.rate // 20).mean(axis=1)  # 50 мс огибающая
+    win = args.rate // 20
+    env = np.abs(mix[:len(mix) // win * win]).reshape(-1, win).mean(axis=1)  # 50 мс огибающая
     env -= env.mean()
     ac = np.correlate(env, env, 'full')[len(env) - 1:]   # ac[0] = lag 0
     ac /= (ac[0] + 1e-30)

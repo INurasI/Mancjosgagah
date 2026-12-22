@@ -2849,7 +2849,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACH
 AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
     path="libs/audio/cellAudio.c",
     base_sha256="58b026308ed925e5a7894387b2fc2accaf66dd5b48579509625db708b5db6f52",
-    patched_sha256="d8f785bc80010a109cb4917044c5bef7d8a30933371e0d14366024df676a9e37",
+    patched_sha256="2f167b98c2eec06ec3f7cc479aea89e46ceb8adcf4f786ed5c4fead59169bfb3",
     compile=False,   # compiled inside the runtime build; the sha check is the gate here
     replacements=(
         (
@@ -2927,6 +2927,84 @@ AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
         (
 '        { static FILE* rf = (FILE*)-1;\n          if (rf == (FILE*)-1) { const char* e = getenv("AUDIO_PORT_RAW"); rf = e ? fopen(e, "wb") : NULL; }\n          if (rf && p != 0) {\n              u32 hdr[2] = { (u32)p, block_idx };\n              fwrite(hdr, 4, 2, rf);\n              for (u32 k = 0; k < CELL_AUDIO_BLOCK_SAMPLES * nch; k++) {\n                  float f = ld_be_f32(&src[k]); fwrite(&f, 4, 1, rf); }\n          } }',
 '        { /* Round 15: re-read every ~2 s like the mix capture, and take\n           * port 0 too when AUDIO_PORT_RAW0=1 -- the game\'s voice output\n           * (FMOD\'s mixed stereo) is port 0, and B-022\'s buzz is a defect\n           * in what it WRITES, so the capture has to include it. */\n          static FILE* rf = NULL;\n          static int take0 = -1;\n          static int since_check = 0;\n          if (++since_check >= 37) { since_check = 0;\n              const char* e = getenv("AUDIO_PORT_RAW");\n              if (e && e[0]) {\n                  if (!rf) rf = fopen(e, "wb");\n                  const char* e0 = getenv("AUDIO_PORT_RAW0");\n                  take0 = e0 && e0[0] == \'1\';\n              } else if (rf) { fclose(rf); rf = NULL; take0 = -1; }\n          }\n          if (rf && (p != 0 || take0 == 1)) {\n              u32 hdr[2] = { (u32)p, block_idx };\n              fwrite(hdr, 4, 2, rf);\n              for (u32 k = 0; k < CELL_AUDIO_BLOCK_SAMPLES * nch; k++) {\n                  float f = ld_be_f32(&src[k]); fwrite(&f, 4, 1, rf); }\n          } }',
+        ),
+        (
+            """static inline float ld_be_f32(const float* p)
+{
+    u32 v;
+    memcpy(&v, p, 4);
+    v = (v >> 24) | ((v >> 8) & 0xFF00u) | ((v << 8) & 0xFF0000u) | (v << 24);
+    float f;
+    memcpy(&f, &v, 4);
+    return f;
+}""",
+            """static inline float ld_be_f32(const float* p)
+{
+    u32 v;
+    memcpy(&v, p, 4);
+    v = (v >> 24) | ((v >> 8) & 0xFF00u) | ((v << 8) & 0xFF0000u) | (v << 24);
+    float f;
+    memcpy(&f, &v, 4);
+    return f;
+}
+
+/* B-022: byte-swapped store, the write-side twin of ld_be_f32. The seam
+ * repair below writes reconstructed samples back into the guest's port slot
+ * (big-endian float, exactly as the guest wrote them; the slot is consumed
+ * and cleared right after the mix anyway). */
+static inline void st_be_f32(float* p, float v)
+{
+    u32 bits;
+    memcpy(&bits, &v, 4);
+    bits = (bits >> 24) | ((bits >> 8) & 0xFF00u) | ((bits << 8) & 0xFF0000u) | (bits << 24);
+    memcpy(p, &bits, 4);
+}""",
+        ),
+        (
+            """        for (u32 s = 0; s < CELL_AUDIO_BLOCK_SAMPLES; s++) {
+            float left, right;
+            if (nch >= 2) {""",
+            """        /* B-022 «зззз» seam repair: the guest's own port blocks open with a
+         * two-sample fade from a stale near-zero state -- s0=c, s1=(c+x)/2,
+         * s2=x -- on every second block (the FMOD 512-sample chunk seam;
+         * c is a stale slot value, ~-0.009 on the device capture, not the
+         * previous block's tail). Its periodic amplitude modulation at the
+         * chunk rate (187.5 Hz) is the buzz the user hears. On the PS3 the
+         * stream is continuous across the seam, so those two samples are
+         * objectively corrupt; re-stitch them from the previous block's tail
+         * -- the true continuation. The test below is the measured signature
+         * (near-zero start, exact midpoint, real signal continuing); a false
+         * positive on a naturally smooth start interpolates values the signal
+         * already carries. The port capture keeps the raw guest bytes (it
+         * dumps above); this repair feeds the mix and the AUDIO_WAV capture. */
+        { static float tail[CELL_AUDIO_PORT_MAX][8];
+          static unsigned char have[CELL_AUDIO_PORT_MAX];
+          if (have[p]) {
+              for (u32 ch = 0; ch < nch && ch < 8; ch++) {
+                  const float s0 = ld_be_f32(&src[0 * nch + ch]);
+                  const float s1 = ld_be_f32(&src[1 * nch + ch]);
+                  const float s2 = ld_be_f32(&src[2 * nch + ch]);
+                  const float c = tail[p][ch];
+                  const float mid = (s0 + s2) * 0.5f;
+                  float d = s1 - mid;
+                  float a0 = s0 < 0.0f ? -s0 : s0;
+                  float a2 = s2 < 0.0f ? -s2 : s2;
+                  float ac = c < 0.0f ? -c : c;
+                  if (d < 0.0f) d = -d;
+                  if (a0 < 0.03f && d < 0.01f && (a2 > 0.05f || ac > 0.03f)) {
+                      st_be_f32(&src[0 * nch + ch], c + (s2 - c) * (1.0f / 3.0f));
+                      st_be_f32(&src[1 * nch + ch], c + (s2 - c) * (2.0f / 3.0f));
+                  }
+              }
+          }
+          for (u32 ch = 0; ch < nch && ch < 8; ch++)
+              tail[p][ch] = ld_be_f32(&src[(CELL_AUDIO_BLOCK_SAMPLES - 1) * nch + ch]);
+          have[p] = 1;
+        }
+
+        for (u32 s = 0; s < CELL_AUDIO_BLOCK_SAMPLES; s++) {
+            float left, right;
+            if (nch >= 2) {""",
         ),
     ),
 )
