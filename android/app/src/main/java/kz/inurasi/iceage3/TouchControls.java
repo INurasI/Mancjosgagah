@@ -213,6 +213,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 String v = line.substring(eq + 1).trim();
                 if (k.equals("IA3_TOUCH_EDIT")) editMode = v.equals("1");
                 else if (k.equals("IA3_FPS")) showFps = !v.equals("0");
+                else if (k.equals("IA3_TOUCH_SCALE")) {   /* the launcher's УПРАВЛЕНИЕ size slider */
+                    try { btnScale = Math.max(0.5f, Math.min(1.8f, Float.parseFloat(v))); }
+                    catch (NumberFormatException ignored) { }
+                }
                 else if (k.equals("IA3_TOUCH_OPACITY")) {
                     try { opacity = Math.max(1, Math.min(100, Integer.parseInt(v))); }
                     catch (NumberFormatException ignored) { }
@@ -811,6 +815,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         placeDefaults(w, h);                                       // built-in fractions first
         loadLayout();                                              // saved layout over the defaults
+        readIni();                                                 // the launcher's sliders win over the JSON
         applyLayout(w, h);
         gearR.set(w - 1.2f * u, 0.2f * u, w - 0.2f * u, 1.2f * u);   // the settings gear, top right
         text.setTextSize(0.38f * u);
@@ -852,50 +857,50 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
      * persistence. onSizeChanged and Сброс раскладки both start here. */
     private void placeDefaults(int w, int h) {
         u = h / 10f;
-        stickR = 1.3f * u;
-        float fb = 1.05f * u, fr = 1.1f * u;                       // face buttons: spacing, size
-        float fx = w - 2.3f * u, fy = h - 2.6f * u;
+        stickR = 1.75f * u;
+        float fb = 1.42f * u, fr = 1.5f * u;                       // face buttons: spacing, size (bigger, like real Android games)
+        float fx = w - 2.9f * u, fy = h - 3.2f * u;
         place(TRIANGLE, fx, fy - fb, fr, fr);
         place(CROSS, fx, fy + fb, fr, fr);
         place(SQUARE, fx - fb, fy, fr, fr);
         place(CIRCLE, fx + fb, fy, fr, fr);
-        place(R3, fx - 2.4f * u, h - 1.0f * u, 0.9f * u, 0.9f * u);
-        float sw = 1.7f * u, sh = 0.85f * u;                       // shoulders
-        place(L2, 1.3f * u, 0.75f * u, sw, sh);
-        place(L1, 1.3f * u, 1.85f * u, sw, sh);
-        place(R2, w - 1.3f * u, 0.75f * u, sw, sh);
-        place(R1, w - 1.3f * u, 1.85f * u, sw, sh);
-        float dx = 1.9f * u, dy = 4.3f * u, db = 0.8f * u, dr = 0.75f * u;   // D-pad
+        place(R3, fx - 3.3f * u, h - 1.3f * u, 1.2f * u, 1.2f * u);
+        float sw = 2.3f * u, sh = 1.1f * u;                        // shoulders
+        place(L2, 1.7f * u, 0.95f * u, sw, sh);
+        place(L1, 1.7f * u, 2.35f * u, sw, sh);
+        place(R2, w - 1.7f * u, 0.95f * u, sw, sh);
+        place(R1, w - 1.7f * u, 2.35f * u, sw, sh);
+        float dx = 2.5f * u, dy = 5.2f * u, db = 1.08f * u, dr = 1.0f * u;   // D-pad
         place(UP, dx, dy - db, dr, dr);
         place(DOWN, dx, dy + db, dr, dr);
         place(LEFT, dx - db, dy, dr, dr);
         place(RIGHT, dx + db, dy, dr, dr);
-        place(SELECT, w / 2f - 1.1f * u, 0.55f * u, 1.7f * u, 0.65f * u);
-        place(START, w / 2f + 1.1f * u, 0.55f * u, 1.7f * u, 0.65f * u);
-        ls.homeX = 3.4f * u; ls.homeY = h - 2.4f * u;
+        place(SELECT, w / 2f - 1.5f * u, 0.65f * u, 2.2f * u, 0.85f * u);
+        place(START, w / 2f + 1.5f * u, 0.65f * u, 2.2f * u, 0.85f * u);
+        ls.homeX = 4.2f * u; ls.homeY = h - 3.0f * u;
         ls.fx = ls.homeX / w; ls.fy = ls.homeY / h;
-        rs.homeX = w - 5.6f * u; rs.homeY = h - 4.6f * u;
+        rs.homeX = w - 7.2f * u; rs.homeY = h - 5.4f * u;
         rs.fx = rs.homeX / w; rs.fy = rs.homeY / h;
     }
 
     /** The default size each control had before the user's scale, in u units. */
     private float defaultW(Btn b) {
         switch (b.mask) {
-            case L2: case R2: case L1: case R1: return 1.7f * u;
-            case SELECT: case START: return 1.7f * u;
-            case UP: case DOWN: case LEFT: case RIGHT: return 0.75f * u;
-            case R3: return 0.9f * u;
-            default: return 1.1f * u;                          // the face buttons
+            case L2: case R2: case L1: case R1: return 2.3f * u;
+            case SELECT: case START: return 2.2f * u;
+            case UP: case DOWN: case LEFT: case RIGHT: return 1.0f * u;
+            case R3: return 1.2f * u;
+            default: return 1.5f * u;                          // the face buttons
         }
     }
 
     private float defaultH(Btn b) {
         switch (b.mask) {
-            case L2: case R2: case L1: case R1: return 0.85f * u;
-            case SELECT: case START: return 0.65f * u;
-            case UP: case DOWN: case LEFT: case RIGHT: return 0.75f * u;
-            case R3: return 0.9f * u;
-            default: return 1.1f * u;
+            case L2: case R2: case L1: case R1: return 1.1f * u;
+            case SELECT: case START: return 0.85f * u;
+            case UP: case DOWN: case LEFT: case RIGHT: return 1.0f * u;
+            case R3: return 1.2f * u;
+            default: return 1.5f * u;
         }
     }
 
@@ -925,28 +930,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             case MotionEvent.ACTION_POINTER_DOWN: {
                 int id = e.getPointerId(idx);
                 float x = e.getX(idx), y = e.getY(idx);
-                if (panelOpen) {          // the settings list: scroll on drag, tap on release
-                    pPointer = id;
-                    pDownY = y;
-                    pScroll0 = panelScroll;
-                    pMoved = false;
-                    pPressed = rowAt(x, y);
-                    invalidate();
-                    break;
-                }
-                if (gearR.contains(x, y)) {
-                    if (!panelOpen) {   /* held controls go up: their UP would land in the panel branch and leak the pointer */
-                        for (Btn b : btns) b.pointer = -1;
-                        letGo(ls); letGo(rs);
-                        send();         // push the cleared mask before the panel covers everything
-                        stats = pollStats();
-                        rebuildRows(); panelOpen = true;
-                    } else {
-                        panelOpen = false;
-                    }
-                    invalidate();
-                    break;
-                }
+                /* B-022c: the in-game settings gear/panel is gone (the user:
+                 * «ойын кезіндегі настройка кнопкасын алып таста, параметрлерді
+                 * өшір»). All settings live in the launcher menu now. */
                 if (editMode) {
                     int t = toolHit(x, y);
                     if (t >= 0) { toolAction(t); break; }
@@ -974,17 +960,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 break;
             }
             case MotionEvent.ACTION_MOVE:
-                if (panelOpen) {          // drag scrolls the settings list
-                    if (pPointer >= 0) {
-                        final int pi = e.findPointerIndex(pPointer);
-                        if (pi >= 0) {
-                            final float y = e.getY(pi);
-                            if (!pMoved && Math.abs(y - pDownY) > 0.15f * u) pMoved = true;
-                            if (pMoved) { panelScroll = pScroll0 + (pDownY - y); pPressed = -1; invalidate(); }
-                        }
-                    }
-                    break;
-                }
+                if (panelOpen) break;     // the settings panel is gone (B-022c)
                 if (editMode) {
                     if (e.getPointerCount() >= 1) {
                         float x = e.getX(0), y = e.getY(0);
@@ -1147,24 +1123,21 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         fill.setColor(alpha(0x99141A22));
         line.setColor(alpha(0x5AFFFFFF));
         c.drawOval(gearR, fill);
-        c.drawOval(gearR, line);
-        text.setColor(0xFFE8EDF4);
-        text.setAlpha(200 * opacity / 100);
-        String g = panelOpen ? "X" : (text.hasGlyph("\u2699") ? "\u2699" : "?");
-        c.drawText(g, gearR.centerX(), gearR.centerY() - (text.descent() + text.ascent()) / 2, text);
-        text.setColor(0xFFFFFFFF);
-        text.setAlpha(255);
+        /* B-022c: no settings gear here any more -- the launcher owns settings. */
         if (panelOpen) { drawPanel(c); return; }
         for (Btn b : btns) {
             if (hidden.contains(b.id)) continue;   // «Раскладка: простая» hides it
             boolean on = b.pointer >= 0;
             /* Two-layer control: a dark slate base under a light ring, so a
              * button reads against any scene; pressed lights the whole one. */
-            fill.setColor(alpha(on ? 0x50FFFFFF : 0x99141A22));
-            line.setColor(alpha(on ? 0xF0FFFFFF : 0x5AFFFFFF));
+            /* Real-game look (the user: «раслеканың ізі көрінбегені дұрыс»):
+             * a soft filled disc only -- the outline ring appears just when a
+             * finger is on it or in the layout editor, never as a resting mark. */
+            fill.setColor(alpha(on ? 0x50FFFFFF : 0x85141A22));
+            line.setColor(alpha(on ? 0xF0FFFFFF : 0x00FFFFFF));
             float rad = b.round ? Math.min(b.r.width(), b.r.height()) / 2f : 0.3f * Math.min(b.r.width(), b.r.height());
-            if (b.round) { c.drawOval(b.r, fill); c.drawOval(b.r, line); }
-            else { c.drawRoundRect(b.r, rad, rad, fill); c.drawRoundRect(b.r, rad, rad, line); }
+            if (b.round) { c.drawOval(b.r, fill); if (on || (editMode && btns.indexOf(b) == selected)) c.drawOval(b.r, line); }
+            else { c.drawRoundRect(b.r, rad, rad, fill); if (on || (editMode && btns.indexOf(b) == selected)) c.drawRoundRect(b.r, rad, rad, line); }
             if (on) {   // pressed glow: a second, inner ring
                 glow.set(b.r.left + line.getStrokeWidth() * 1.6f, b.r.top + line.getStrokeWidth() * 1.6f,
                          b.r.right - line.getStrokeWidth() * 1.6f, b.r.bottom - line.getStrokeWidth() * 1.6f);

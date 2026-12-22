@@ -12,6 +12,7 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import java.io.File;
@@ -180,7 +181,7 @@ public class LauncherActivity extends Activity {
         styleText(installStatus, true);
         root.addView(installStatus);
 
-        LinearLayout settingsBox = collapsible(root, "Расширенные переключатели (основные настройки: ⚙ в игре)");
+        LinearLayout settingsBox = collapsible(root, "Дополнительные переключатели");
         for (int i = 0; i < opts.length; i++) {
             opts[i] = new CheckBox(this);
             opts[i].setText(OPT_LABELS[i]);
@@ -188,16 +189,59 @@ public class LauncherActivity extends Activity {
             styleText(opts[i], false);
             settingsBox.addView(opts[i]);
         }
-        layoutBtn = new Button(this);
-        layoutBtn.setAllCaps(false);
-        styleGhost(layoutBtn);
-        layoutBtn.setOnClickListener(v -> toggleLayoutEdit());
-        settingsBox.addView(layoutBtn);
-        TextView layoutHint = new TextView(this);
-        layoutHint.setText("Когда включено и вы в игре: тяните кнопку пальцем, SIZE+/SIZE− — размер,\\nOP+/OP− — прозрачность, затем SAVE. После настройте здесь обратно.");
-        layoutHint.setTextSize(12);
-        styleText(layoutHint, true);
-        settingsBox.addView(layoutHint);
+
+        // ---- УПРАВЛЕНИЕ: the controls live here, as easy as any mobile game
+        // ---- (size / transparency / one-tap layout edit / reset). B-022c.
+        LinearLayout ctlBox = collapsible(root, "УПРАВЛЕНИЕ — кнопки на экране");
+        TextView sizeLab = new TextView(this);
+        sizeLab.setText("Размер кнопок: 100%");
+        styleText(sizeLab, false);
+        ctlBox.addView(sizeLab);
+        SeekBar sizeBar = new SeekBar(this);
+        sizeBar.setMax(130);                       // 50%..180%
+        sizeBar.setProgress(50);
+        sizeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int v, boolean u) {
+                sizeLab.setText("Размер кнопок: " + (50 + v) + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) { }
+            @Override public void onStopTrackingTouch(SeekBar sb) {
+                iniSet("IA3_TOUCH_SCALE", String.valueOf((50 + sb.getProgress()) / 100f));
+            }
+        });
+        ctlBox.addView(sizeBar);
+        TextView opLab = new TextView(this);
+        opLab.setText("Прозрачность кнопок: 100%");
+        styleText(opLab, false);
+        ctlBox.addView(opLab);
+        SeekBar opBar = new SeekBar(this);
+        opBar.setMax(80);                          // 20%..100%
+        opBar.setProgress(80);
+        opBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int v, boolean u) {
+                opLab.setText("Прозрачность кнопок: " + (20 + v) + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) { }
+            @Override public void onStopTrackingTouch(SeekBar sb) {
+                iniSet("IA3_TOUCH_OPACITY", String.valueOf(20 + sb.getProgress()));
+            }
+        });
+        ctlBox.addView(opBar);
+        LinearLayout ctlRow = new LinearLayout(this);
+        ctlRow.setOrientation(LinearLayout.HORIZONTAL);
+        layoutBtn = rowButton(ctlRow, "Настроить раскладку", v -> toggleLayoutEdit());
+        rowButton(ctlRow, "Сброс раскладки", v -> {
+            new File(ext, "touch_layout.json").delete();
+            iniSet("IA3_TOUCH_SCALE", "1.0");
+            iniSet("IA3_TOUCH_OPACITY", "100");
+            sizeBar.setProgress(50); opBar.setProgress(80);
+        });
+        ctlBox.addView(ctlRow);
+        TextView ctlHint = new TextView(this);
+        ctlHint.setText("«Настроить раскладку» включает режим в игре: тяните кнопки пальцем, SIZE+/SIZE- — размер, OP+/OP- — прозрачность, SAVE — сохранить.");
+        ctlHint.setTextSize(12);
+        styleText(ctlHint, true);
+        ctlBox.addView(ctlHint);
 
         LinearLayout savesBox = collapsible(root, "Сохранения (gamedata + hdd0/home)");
         savesInfo = new TextView(this);
@@ -230,7 +274,57 @@ public class LauncherActivity extends Activity {
         logView.setTextColor(Color.parseColor("#FFCCCCCC"));
         logBox.addView(logView);
 
+        // ---- Telegram + the port author (the user asked for both on the menu)
+        LinearLayout foot = new LinearLayout(this);
+        foot.setOrientation(LinearLayout.HORIZONTAL);
+        foot.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        flp.setMargins(0, (int) dp(12), 0, 0);
+        Button tg = new Button(this);
+        tg.setText("Telegram: @android_port");
+        tg.setTextSize(13);
+        styleGhost(tg);
+        tg.setOnClickListener(v -> startActivity(new android.content.Intent(
+                android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/android_port"))));
+        foot.addView(tg, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView author = new TextView(this);
+        author.setText("Автор порта: @base64E");
+        author.setTextSize(12);
+        styleText(author, true);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        alp.setMargins((int) dp(10), 0, 0, 0);
+        foot.addView(author, alp);
+        root.addView(foot, flp);
+
         setContentView(scroll);
+    }
+
+    /** Update one key in files/iceage3.ini, keeping every other line. */
+    private void iniSet(String key, String value) {
+        try {
+            java.util.LinkedHashMap<String, String> m = new java.util.LinkedHashMap<>();
+            if (iniFile.isFile()) {
+                try (FileInputStream in = new FileInputStream(iniFile)) {
+                    byte[] buf = new byte[65536];
+                    int n = in.read(buf);
+                    if (n > 0) {
+                        for (String line : new String(buf, 0, n, StandardCharsets.UTF_8).split("\n")) {
+                            int eq = line.indexOf('=');
+                            if (eq > 0) m.put(line.substring(0, eq).trim(), line.substring(eq + 1).trim());
+                        }
+                    }
+                }
+            }
+            m.put(key, value);
+            StringBuilder sb = new StringBuilder();
+            for (java.util.Map.Entry<String, String> kv : m.entrySet())
+                sb.append(kv.getKey()).append('=').append(kv.getValue()).append('\n');
+            try (FileOutputStream out = new FileOutputStream(iniFile)) {
+                out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+            }
+        } catch (java.io.IOException ignored) { }
     }
 
     /** A collapsed-by-default section: a small toggle button plus its card. */
