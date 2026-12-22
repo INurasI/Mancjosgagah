@@ -2849,7 +2849,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACH
 AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
     path="libs/audio/cellAudio.c",
     base_sha256="58b026308ed925e5a7894387b2fc2accaf66dd5b48579509625db708b5db6f52",
-    patched_sha256="2f167b98c2eec06ec3f7cc479aea89e46ceb8adcf4f786ed5c4fead59169bfb3",
+    patched_sha256="630aeed91feff35d42fa526fbb88cf50e0fe1873bd62f5c2e489f7e65b0e5e94",
     compile=False,   # compiled inside the runtime build; the sha check is the gate here
     replacements=(
         (
@@ -2964,41 +2964,46 @@ static inline void st_be_f32(float* p, float v)
             """        for (u32 s = 0; s < CELL_AUDIO_BLOCK_SAMPLES; s++) {
             float left, right;
             if (nch >= 2) {""",
-            """        /* B-022 «зззз» seam repair: the guest's own port blocks open with a
-         * two-sample fade from a stale near-zero state -- s0=c, s1=(c+x)/2,
-         * s2=x -- on every second block (the FMOD 512-sample chunk seam;
-         * c is a stale slot value, ~-0.009 on the device capture, not the
-         * previous block's tail). Its periodic amplitude modulation at the
-         * chunk rate (187.5 Hz) is the buzz the user hears. On the PS3 the
-         * stream is continuous across the seam, so those two samples are
-         * objectively corrupt; re-stitch them from the previous block's tail
-         * -- the true continuation. The test below is the measured signature
-         * (near-zero start, exact midpoint, real signal continuing); a false
-         * positive on a naturally smooth start interpolates values the signal
-         * already carries. The port capture keeps the raw guest bytes (it
-         * dumps above); this repair feeds the mix and the AUDIO_WAV capture. */
-        { static float tail[CELL_AUDIO_PORT_MAX][8];
+            """        /* B-022 «зззз» seam repair v2: on every 512-sample FMOD chunk seam
+         * (every second block) the guest's port block opens with a STALE
+         * first sample -- a per-channel constant frozen bit-exact across the
+         * whole session (device capture: 1401 seams with identical bits),
+         * while samples 1..255 are correct. The periodic click at the chunk
+         * rate (187.5 Hz) is the buzz the user hears. On the PS3 the stream
+         * is continuous there, so that one sample is objectively corrupt.
+         * Two detectors, then reconstruction from the local linear trend
+         * y0' = 2*y1 - y2 (honest blocks deviate from that trend by <=0.014
+         * on measured captures; corrupt seams by 0.013 median, up to 0.1+):
+         *   1) frozen: y0 bit-identical to the y0 two blocks ago (same seam
+         *      parity) and non-zero -- real audio never repeats a float
+         *      sample exactly at that period;
+         *   2) kink: |y0 - (2*y1 - y2)| > 0.02 on audible content (catches
+         *      non-frozen stale slots seen in earlier captures).
+         * The port capture keeps the raw guest bytes (it dumps above); this
+         * repair feeds the mix and the AUDIO_WAV capture. */
+        { static float seam_y0[CELL_AUDIO_PORT_MAX][2][8];
+          static unsigned char phase[CELL_AUDIO_PORT_MAX];
           static unsigned char have[CELL_AUDIO_PORT_MAX];
+          const unsigned ph = phase[p] & 1;
           if (have[p]) {
               for (u32 ch = 0; ch < nch && ch < 8; ch++) {
-                  const float s0 = ld_be_f32(&src[0 * nch + ch]);
-                  const float s1 = ld_be_f32(&src[1 * nch + ch]);
-                  const float s2 = ld_be_f32(&src[2 * nch + ch]);
-                  const float c = tail[p][ch];
-                  const float mid = (s0 + s2) * 0.5f;
-                  float d = s1 - mid;
-                  float a0 = s0 < 0.0f ? -s0 : s0;
-                  float a2 = s2 < 0.0f ? -s2 : s2;
-                  float ac = c < 0.0f ? -c : c;
+                  const float y0 = ld_be_f32(&src[0 * nch + ch]);
+                  const float y1 = ld_be_f32(&src[1 * nch + ch]);
+                  const float y2 = ld_be_f32(&src[2 * nch + ch]);
+                  const float trend = 2.0f * y1 - y2;
+                  float d = y0 - trend;
                   if (d < 0.0f) d = -d;
-                  if (a0 < 0.03f && d < 0.01f && (a2 > 0.05f || ac > 0.03f)) {
-                      st_be_f32(&src[0 * nch + ch], c + (s2 - c) * (1.0f / 3.0f));
-                      st_be_f32(&src[1 * nch + ch], c + (s2 - c) * (2.0f / 3.0f));
-                  }
+                  const int frozen = (y0 == seam_y0[p][ph][ch]) && (y0 != 0.0f);
+                  const int audible = (y1 > 0.01f || y1 < -0.01f || y2 > 0.01f || y2 < -0.01f);
+                  if (frozen || (d > 0.02f && audible))
+                      st_be_f32(&src[0 * nch + ch], trend);
+                  seam_y0[p][ph][ch] = y0;   /* raw: the frozen test compares RAW y0 */
               }
+          } else {
+              for (u32 ch = 0; ch < nch && ch < 8; ch++)
+                  seam_y0[p][ph][ch] = ld_be_f32(&src[0 * nch + ch]);
           }
-          for (u32 ch = 0; ch < nch && ch < 8; ch++)
-              tail[p][ch] = ld_be_f32(&src[(CELL_AUDIO_BLOCK_SAMPLES - 1) * nch + ch]);
+          phase[p] = (unsigned char)(ph ^ 1);
           have[p] = 1;
         }
 
