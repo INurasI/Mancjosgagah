@@ -1,0 +1,2 @@
+[sys_fs] open OK: /home/runner/work/_temp/hr/isofull/PS3_GAME/USRDIR/DATA/FILELIST.BIN
+[fs] open '/dev_bdvd/PS3_GAME/USRDIR/DATA/FILELIST.BIN' -> fd 3
