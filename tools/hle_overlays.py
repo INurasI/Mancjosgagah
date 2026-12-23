@@ -3008,7 +3008,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACH
 AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
     path="libs/audio/cellAudio.c",
     base_sha256="58b026308ed925e5a7894387b2fc2accaf66dd5b48579509625db708b5db6f52",
-    patched_sha256="4daf7116e3ae8575147dce2dea3126873219cc5585be01ea078a0a58e4fc07a2",
+    patched_sha256="2f9a01298200f52ba950098cd03ab44791c2a04202ffb69c0ec9913a674fb989",
     compile=False,   # compiled inside the runtime build; the sha check is the gate here
     replacements=(
         (
@@ -3233,6 +3233,44 @@ static inline void st_be_f32(float* p, float v)
           }
           phase[p] = (unsigned char)(ph ^ 1);
           have[p] = 1;
+        }
+
+        /* B-022d full-fix layer 3: an adaptive de-click at the block edges.
+         * The seam repair and the gap concealment above remove the two known
+         * corruptors; this catches whatever else steps across a block edge --
+         * the generic safety net. A jump larger than 3x the block's own slope
+         * (measured as its max sample-to-sample delta) is smoothed over 4
+         * samples. Real transients sit inside blocks whose slope is already
+         * large, so their ratio stays under 3 and they pass untouched. */
+        { static float edge_prev[CELL_AUDIO_PORT_MAX][8];
+          static u8  edge_have[CELL_AUDIO_PORT_MAX];
+          const u32 n2 = CELL_AUDIO_BLOCK_SAMPLES * nch;
+          if (nch <= 8 && n2 <= CELL_AUDIO_BLOCK_SAMPLES * 8) {
+              float slope = 0.0f;
+              for (u32 k = 1; k < n2; k += nch) {
+                  for (u32 c2 = 0; c2 < nch; c2++) {
+                      float d = src[k + c2] - src[k - nch + c2];
+                      if (d < 0.0f) d = -d;
+                      if (d > slope) slope = d;
+                  }
+              }
+              if (edge_have[p] && slope > 1e-6f) {
+                  for (u32 c2 = 0; c2 < nch; c2++) {
+                      float d = src[c2] - edge_prev[p][c2];
+                      if (d < 0.0f) d = -d;
+                      if (d > 3.0f * slope) {
+                          const float from = edge_prev[p][c2], to = src[c2];
+                          for (u32 k = 0; k < 4; k++) {
+                              const float t = (k + 1) / 5.0f;
+                              st_be_f32(&src[k * nch + c2], from + (to - from) * t);
+                          }
+                      }
+                  }
+              }
+              for (u32 c2 = 0; c2 < nch; c2++)
+                  edge_prev[p][c2] = src[(CELL_AUDIO_BLOCK_SAMPLES - 1) * nch + c2];
+              edge_have[p] = 1;
+          }
         }
 
         for (u32 s = 0; s < CELL_AUDIO_BLOCK_SAMPLES; s++) {

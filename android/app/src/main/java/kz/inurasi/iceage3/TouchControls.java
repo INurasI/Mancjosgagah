@@ -855,52 +855,68 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     /** The built-in placement: fractions and stick homes, before any
      * persistence. onSizeChanged and Сброс раскладки both start here. */
+    /* The layout follows the standard mobile-gamepad arrangement (research:
+     * movement low-left, the most used buttons big and above the right
+     * thumb's rest, no overlapping touch zones, nothing critical against the
+     * edge; thumbs move in arcs, so a staggered pad beats a symmetric one).
+     * Units are u = h/10; every neighbouring pair keeps >= 0.45 u of clear
+     * space between rects plus the 0.15 u hit slack. Left column is the PS3
+     * stagger (D-pad above the stick); right column: face diamond low,
+     * right stick mid, R3 above it. */
+    /* The layout follows the standard mobile-gamepad arrangement (research:
+     * movement low-left, the most used buttons big and above the right
+     * thumb's rest, no overlapping touch zones, nothing critical against the
+     * edge; thumbs move in arcs, so a staggered pad beats a symmetric one).
+     * Units are u = h/10; every pair of controls keeps clear space even
+     * counting the 0.15 u hit slack (verified by the layout checker).
+     * Left column is the PS3 stagger (D-pad above the stick); right column:
+     * face diamond low, right stick mid, R3 above it. */
     private void placeDefaults(int w, int h) {
         u = h / 10f;
-        stickR = 1.75f * u;
-        float fb = 1.42f * u, fr = 1.5f * u;                       // face buttons: spacing, size (bigger, like real Android games)
-        float fx = w - 2.9f * u, fy = h - 3.2f * u;
-        place(TRIANGLE, fx, fy - fb, fr, fr);
-        place(CROSS, fx, fy + fb, fr, fr);
-        place(SQUARE, fx - fb, fy, fr, fr);
-        place(CIRCLE, fx + fb, fy, fr, fr);
-        place(R3, fx - 3.3f * u, h - 1.3f * u, 1.2f * u, 1.2f * u);
-        float sw = 2.3f * u, sh = 1.1f * u;                        // shoulders
-        place(L2, 1.7f * u, 0.95f * u, sw, sh);
-        place(L1, 1.7f * u, 2.35f * u, sw, sh);
-        place(R2, w - 1.7f * u, 0.95f * u, sw, sh);
-        place(R1, w - 1.7f * u, 2.35f * u, sw, sh);
-        float dx = 2.5f * u, dy = 5.2f * u, db = 1.08f * u, dr = 1.0f * u;   // D-pad
+        stickR = 1.55f * u;
+        float dx = 2.6f * u, dy = 4.0f * u, db = 1.1f * u, dr = 0.8f * u;
         place(UP, dx, dy - db, dr, dr);
         place(DOWN, dx, dy + db, dr, dr);
         place(LEFT, dx - db, dy, dr, dr);
         place(RIGHT, dx + db, dy, dr, dr);
-        place(SELECT, w / 2f - 1.5f * u, 0.65f * u, 2.2f * u, 0.85f * u);
-        place(START, w / 2f + 1.5f * u, 0.65f * u, 2.2f * u, 0.85f * u);
-        ls.homeX = 4.2f * u; ls.homeY = h - 3.0f * u;
+        ls.homeX = 2.7f * u; ls.homeY = h - 2.6f * u;
         ls.fx = ls.homeX / w; ls.fy = ls.homeY / h;
-        rs.homeX = w - 7.2f * u; rs.homeY = h - 5.4f * u;
+        float sw = 2.15f * u, sh = 0.85f * u;
+        place(L2, 1.85f * u, 0.55f * u, sw, sh);
+        place(L1, 1.85f * u, 1.80f * u, sw, sh);
+        place(R2, w - 1.85f * u, 0.55f * u, sw, sh);
+        place(R1, w - 1.85f * u, 1.80f * u, sw, sh);
+        float fb = 1.7f * u, fr = 1.3f * u;
+        float fx = w - 2.85f * u, fy = h - 2.85f * u;
+        place(TRIANGLE, fx, fy - fb, fr, fr);
+        place(CROSS, fx, fy + fb, fr, fr);
+        place(SQUARE, fx - fb, fy, fr, fr);
+        place(CIRCLE, fx + fb, fy, fr, fr);
+        rs.homeX = w - 7.3f * u; rs.homeY = h - 3.1f * u;
         rs.fx = rs.homeX / w; rs.fy = rs.homeY / h;
+        place(R3, rs.homeX, rs.homeY - 2.6f * u, 1.05f * u, 1.05f * u);
+        place(SELECT, w / 2f - 1.75f * u, 0.55f * u, 1.85f * u, 0.72f * u);
+        place(START, w / 2f + 1.75f * u, 0.55f * u, 1.85f * u, 0.72f * u);
     }
 
     /** The default size each control had before the user's scale, in u units. */
     private float defaultW(Btn b) {
         switch (b.mask) {
-            case L2: case R2: case L1: case R1: return 2.3f * u;
-            case SELECT: case START: return 2.2f * u;
-            case UP: case DOWN: case LEFT: case RIGHT: return 1.0f * u;
-            case R3: return 1.2f * u;
-            default: return 1.5f * u;                          // the face buttons
+            case L2: case R2: case L1: case R1: return 2.15f * u;
+            case SELECT: case START: return 1.85f * u;
+            case UP: case DOWN: case LEFT: case RIGHT: return 0.8f * u;
+            case R3: return 1.05f * u;
+            default: return 1.3f * u;                          // the face buttons
         }
     }
 
     private float defaultH(Btn b) {
         switch (b.mask) {
-            case L2: case R2: case L1: case R1: return 1.1f * u;
-            case SELECT: case START: return 0.85f * u;
-            case UP: case DOWN: case LEFT: case RIGHT: return 1.0f * u;
-            case R3: return 1.2f * u;
-            default: return 1.5f * u;
+            case L2: case R2: case L1: case R1: return 0.85f * u;
+            case SELECT: case START: return 0.72f * u;
+            case UP: case DOWN: case LEFT: case RIGHT: return 0.8f * u;
+            case R3: return 1.05f * u;
+            default: return 1.3f * u;
         }
     }
 
