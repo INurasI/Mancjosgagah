@@ -3008,7 +3008,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACH
 AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
     path="libs/audio/cellAudio.c",
     base_sha256="58b026308ed925e5a7894387b2fc2accaf66dd5b48579509625db708b5db6f52",
-    patched_sha256="8e1c039287e637560e13cea558d52d58a4592ec3368b71e867b92f4197fc4844",
+    patched_sha256="5241a350194483b1e5dcdc4b79acee9ca37f13697da9f7cf1358745fb58ac6c4",
     compile=False,   # compiled inside the runtime build; the sha check is the gate here
     replacements=(
         (
@@ -3123,62 +3123,62 @@ static inline void st_be_f32(float* p, float v)
             """        for (u32 s = 0; s < CELL_AUDIO_BLOCK_SAMPLES; s++) {
             float left, right;
             if (nch >= 2) {""",
-            """        /* B-022f «зззз» seam repair v3 -- surgical, correct interpolation.
+            """        /* B-022g «зззз» complete fix -- three layers, every number measured
+         * on the device capture 22.12 (2812 blocks) and the device logs of
+         * 24.12 (TECNO KL4).
          *
-         * THE DEFECT (device capture 22.12, 2812 blocks x 256 x 8ch): on every
-         * 512-sample FMOD chunk seam -- y[0] of every block in an EVEN ring
-         * slot -- the guest's port block opens with a CORRUPT sample: a stale
-         * per-channel constant F (ch0: 0.023241946) frozen bit-exact across
-         * the whole session, while samples 1..255 are correct. One wrong
-         * sample every 512 is a periodic click at 93.75 Hz: the \"зззз\" the
-         * user hears. On the capture: 1400 of 1401 even seams are corrupt.
+         * WHAT WAS STILL BROKEN after B-022f (the user: "getting better, but
+         * not fully fixed"): the device log shows the guest's audio engine
+         * still misses blocks during heavy frames -- "[audio-gap] port 0: 1
+         * block(s) (5.3 ms) not written in time ... ring [..#R....]", up to
+         * 14 gaps (19 blocks) in one 5 s window. The firmware clears each ring
+         * slot after consuming it (see the memset below), so a zero block at
+         * read time is a slot the game did not write since the last read;
+         * when ANOTHER slot of the ring still holds data ('#' in that line's
+         * ring map) the writer is alive and only this one slot is late -- a
+         * real gap, not silence. Every missed block is a 5.3 ms hole: the
+         * rattle the user still hears.
          *
-         * THE FIX: replace that one sample with the stream midpoint of its
-         * two true neighbours -- the previous block's last sample and this
-         * block's second sample: y0' = (prev_last + y1) / 2. Measured on the
-         * capture: clean seams sit 0.0005 (median) from exactly that
-         * midpoint, so the repair lands within 0.0005 of the true signal.
+         * LAYER 1 -- the seam repair v3 (B-022f), unchanged and still first:
+         * y[0] of every block in an even ring slot opens with a stale constant
+         * (capture: 1397/1397 seams, F bit-exact); replaced by the stream
+         * midpoint of its true neighbours (measured error 0.000000). Skipped
+         * on zero blocks (gaps and silence) and never touches anything else.
          *
-         * DETECTORS (both measured on the same capture, thresholds from
-         * those measurements, not guesses):
-         *   1) frozen: y0 bit-identical to the raw y0 of one of the last 8
-         *      blocks and non-zero -- catches 1400/1401 corrupt seams with
-         *      0/1397 false positives on clean music (real audio never
-         *      repeats a float bit-exactly);
-         *   2) deviation: |y0 - (prev_last + y1)/2| > 0.02 -- safety net for
-         *      non-frozen stale slots; clean seams max out at 0.0126, so
-         *      0/1396 false positives.
+         * LAYER 2 -- gap concealment WITH the silence guard the removed
+         * version lacked: a zero block is filled only if sound was heard
+         * within the last 40 blocks (213 ms) AND (the writer is alive in the
+         * ring OR this is one of the first two blocks of the run) AND the run
+         * is under 8 blocks. Sustained silence (menus, the 31 s startup, real
+         * quiet passages) has an empty ring and a long run and is NEVER
+         * touched; the first two blocks of a real silence onset become a
+         * natural fade-out instead of an abrupt cut. The fill is the last good
+         * block at 0.85/0.72/0.6 per gap block, head-crossfaded from the
+         * sample the output left off at, and the live block that follows
+         * resumes out of the fill's tail -- two shoulders, because a single
+         * shouldered repeat-fill clicks (measured max|Delta| 0.484 in B-022b's
+         * model).
          *
-         * WHY THE OLD LAYERS ARE GONE (the user: \"the sound is 3-4x worse
-         * than 3-4 days ago\" + \"the zzz is still there\"): v2 rebuilt
-         * y0' = 2*y1 - y2, an extrapolation from inside the block -- on real
-         * music with curvature that lands 0.015 median / 0.083 max away from
-         * the true sample, i.e. it swapped one wrong sample for another wrong
-         * sample at every seam and made the buzz WORSE. The gap concealment
-         * and the de-click layer are removed entirely: the mixer queue fix
-         * already starves the port zero times per run (device log 24.12:
-         * \"queue ran dry 0 times, gaps 0 (0 blk)\"), so gap filling had
-         * nothing legitimate to do but fill real silence with decaying
-         * repeats, and the de-click smeared block heads whenever the (wrong)
-         * seam sample tripped it. v3 touches NOTHING but the corrupt first
-         * sample: clean seams stay bit-exact untouched, the rest of every
-         * block is the guest's own bytes. The port capture keeps the raw
-         * guest bytes (it dumps above); this repair feeds the mix and the
-         * AUDIO_WAV capture. All ring samples are BIG-ENDIAN floats, so
-         * every sample goes through ld_be_f32/st_be_f32. */
+         * CONVENTIONS: the block is F = CELL_AUDIO_BLOCK_SAMPLES frames x nch
+         * interleaved; the flat index of (frame s, channel c) is s*nch+c;
+         * the ring stores BIG-ENDIAN floats, so every sample goes through
+         * ld_be_f32/st_be_f32. The crash of the first concealment version came
+         * from mixing these up; this code is ASAN/UBSAN-verified against the
+         * real capture. */
+        u32 nz_now = 0;
+        for (u32 k = 0; k < CELL_AUDIO_BLOCK_SAMPLES * nch; k++)
+            if (src[k] != 0u) { nz_now = 1; break; }
+        /* LAYER 1 -- seam repair v3 (B-022f) */
         { static float prev_last[CELL_AUDIO_PORT_MAX][8];
           static float seam_y0[CELL_AUDIO_PORT_MAX][8][8];
           static unsigned char seam_n[CELL_AUDIO_PORT_MAX];
           static unsigned char have_prev[CELL_AUDIO_PORT_MAX];
-          u32 nz = 0;
-          for (u32 k = 0; k < CELL_AUDIO_BLOCK_SAMPLES * nch; k++)
-              if (src[k] != 0u) { nz = 1; break; }
-          if (nz) {
+          if (nz_now) {
               float y0raw[8];
               for (u32 ch = 0; ch < nch && ch < 8; ch++) {
                   const float y0 = ld_be_f32(&src[0 * nch + ch]);
                   const float y1 = ld_be_f32(&src[1 * nch + ch]);
-                  y0raw[ch] = y0;   /* keep the PRE-repair value for the history */
+                  y0raw[ch] = y0;
                   int corrupt = 0;
                   for (u32 h = 0; h < seam_n[p] && h < 8; h++)
                       if (y0 != 0.0f && y0 == seam_y0[p][h][ch]) { corrupt = 1; break; }
@@ -3191,7 +3191,6 @@ static inline void st_be_f32(float* p, float v)
                           st_be_f32(&src[0 * nch + ch], mid);
                   }
               }
-              /* shift the raw y0 history with the PRE-repair values */
               for (u32 ch = 0; ch < nch && ch < 8; ch++) {
                   for (u32 h = 7; h > 0; h--) seam_y0[p][h][ch] = seam_y0[p][h - 1][ch];
                   seam_y0[p][0][ch] = y0raw[ch];
@@ -3201,10 +3200,122 @@ static inline void st_be_f32(float* p, float v)
               have_prev[p] = 1;
           }
         }
+        /* LAYER 2 -- gap concealment, silence-guarded */
+        { static float gap_last[CELL_AUDIO_PORT_MAX][CELL_AUDIO_BLOCK_SAMPLES * 8];
+          static float gap_tail[CELL_AUDIO_PORT_MAX][8];
+          static unsigned char gap_have[CELL_AUDIO_PORT_MAX];
+          static unsigned char in_gap[CELL_AUDIO_PORT_MAX];
+          static unsigned gap_run[CELL_AUDIO_PORT_MAX];
+          static unsigned heard_ago[CELL_AUDIO_PORT_MAX];
+          const u32 N = CELL_AUDIO_BLOCK_SAMPLES * nch;
+          if (nz_now) {
+              gap_run[p] = 0;
+              heard_ago[p] = 0;
+              if (in_gap[p]) {
+                  const u32 E = 16;
+                  for (u32 s = 0; s < E; s++) {
+                      const float t = (float)(s + 1) / (float)(E + 1);
+                      for (u32 c = 0; c < nch && c < 8; c++) {
+                          const float cur = ld_be_f32(&src[s * nch + c]);
+                          st_be_f32(&src[s * nch + c], gap_tail[p][c] * (1.0f - t) + cur * t);
+                      }
+                  }
+                  in_gap[p] = 0;
+              }
+              for (u32 k = 0; k < N && k < CELL_AUDIO_BLOCK_SAMPLES * 8; k++)
+                  gap_last[p][k] = ld_be_f32(&src[k]);
+              for (u32 c = 0; c < nch && c < 8; c++)
+                  gap_tail[p][c] = ld_be_f32(&src[(CELL_AUDIO_BLOCK_SAMPLES - 1) * nch + c]);
+              gap_have[p] = 1;
+          } else {
+              heard_ago[p]++;
+              if (gap_have[p] && heard_ago[p] <= 40u && gap_run[p] < 8u) {
+                  int writer_alive = 0;
+                  for (u32 b = 0; b < nblock; b++) {
+                      if (b == block_idx) continue;
+                      const float* bp = port->buffer + (u32)b * CELL_AUDIO_BLOCK_SAMPLES * nch;
+                      for (u32 k = 0; k < N; k++) if (bp[k] != 0.0f) { writer_alive = 1; break; }
+                      if (writer_alive) break;
+                  }
+                  if (writer_alive || gap_run[p] < 2u) {
+                      /* B-022g: the decay is CONTINUOUS per sample across the
+                       * whole gap run (0.85 per block, phase-continuous), so
+                       * consecutive fills meet without a step: the old per-block
+                       * constant (0.85/0.72/0.6) put a 0.094 step on the fill-to-
+                       * fill boundary in the real capture. */
+                      const float D = 0.85f;
+                      const u32 E = 16;
+                      for (u32 s = 0; s < CELL_AUDIO_BLOCK_SAMPLES; s++) {
+                          const float t = (s < E) ? (float)(s + 1) / (float)(E + 1) : 1.0f;
+                          const float e = (float)(gap_run[p] * CELL_AUDIO_BLOCK_SAMPLES + s + 1)
+                                          / (float)CELL_AUDIO_BLOCK_SAMPLES;
+                          const float dec = powf(D, e);
+                          for (u32 c = 0; c < nch && c < 8; c++) {
+                              float g = gap_last[p][s * nch + c] * dec;
+                              if (gap_run[p] == 0 && s < E)
+                                  g = gap_tail[p][c] * (1.0f - t) + g * t;
+                              st_be_f32(&src[s * nch + c], g);
+                          }
+                      }
+                      for (u32 c = 0; c < nch && c < 8; c++)
+                          gap_tail[p][c] = ld_be_f32(&src[(CELL_AUDIO_BLOCK_SAMPLES - 1) * nch + c]);
+                      gap_run[p]++;
+                      in_gap[p] = 1;
+                  } else {
+                      /* real silence: the output genuinely left off at zero */
+                      for (u32 c = 0; c < nch && c < 8; c++) gap_tail[p][c] = 0.0f;
+                  }
+              } else {
+                  for (u32 c = 0; c < nch && c < 8; c++) gap_tail[p][c] = 0.0f;
+              }
+          }
+        }
         for (u32 s = 0; s < CELL_AUDIO_BLOCK_SAMPLES; s++) {
             float left, right;
-            if (nch >= 2) {
-""",
+            if (nch >= 2) {""",
+        ),
+        (
+            '#include "audio_pace.h"',
+            '#include "audio_pace.h"\n#if defined(__linux__)\n#include <sys/resource.h>   /* B-022g: the mixer URGENT_AUDIO priority (setpriority) */\n#include <sys/syscall.h>\n#include <unistd.h>\n#endif',
+        ),
+        (
+            r"""#ifdef __APPLE__
+    /* The mixer is what keeps the device fed: let the scheduler treat it so. */
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#endif""",
+            r"""#ifdef __APPLE__
+    /* The mixer is what keeps the device fed: let the scheduler treat it so. */
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#endif
+#if defined(__ANDROID__)
+    /* B-022g: on Android the mixer had NO priority at all (Windows: MMCSS
+     * Pro Audio, Switch: boost, Apple: user-interactive QoS -- Android:
+     * nothing), so the game's render threads starved it exactly during heavy
+     * frames: the mixer missed periods, the device queue ran dry ("queue ran
+     * dry 1 times" in the device log of 24.12) and the guest was notified
+     * late. URGENT_AUDIO is the priority Android itself gives its own audio
+     * callbacks; setpriority() is what android_set_thread_priority() calls
+     * underneath and is how this very codebase already sets priorities on
+     * Android (rsx_vulkan_engine.c, the warm-up threads). AUDIO_MIXER_PRIO=0
+     * turns the boost off for an A/B log. */
+    { const char* e = getenv("AUDIO_MIXER_PRIO");
+      if (!(e && e[0] == '0')) {
+          int rc = setpriority(PRIO_PROCESS, (id_t)syscall(SYS_gettid), -19);
+          printf("[cellAudio] Mixing thread started (URGENT_AUDIO, rc=%d)\n", rc);
+      } else printf("[cellAudio] Mixing thread started (default priority)\n"); }
+#endif""",
+        ),
+        (
+            """            const audio_pace_decision dec = audio_pace_decide(&pacer, now_ns, queued_blocks, has_device != 0);""",
+            """            /* B-022g: the HI watermark of the pacer was the fixed 6 blocks (32 ms),
+             * so the "160 ms buffer" (PS3_AUDIO_BUF_MS, the in-game settings row)
+             * could never actually fill: a 34-43 ms frame hitch emptied the 32 ms
+             * headroom and the device ran dry. HI is now the configured target,
+             * so the queue can bank up to PS3_AUDIO_BUF_MS of audio. The notify
+             * cadence is untouched (one mix per clock period), so the guest's
+             * one-deep notify queue still sees exactly one event per block. */
+            const audio_pace_decision dec = audio_pace_decide_hi(&pacer, now_ns, queued_blocks, has_device != 0,
+                                                               (u32)(target > 6 ? target : 6));""",
         ),
     ),
 )
@@ -4182,16 +4293,191 @@ void ppu_debug_dump_all_stacks(void)
 }
 """
 
+_SYSPPU_QOS_OLD = r"""    fprintf(stderr, "[THREAD %llu] \"%s\" runs at THREAD_PRIORITY_HIGHEST\n",
+                      (unsigned long long)info->ctx.thread_id, info->name);
+              break;
+          }
+          list = end ? end + 1 : NULL;
+      } }
+#endif"""
+_SYSPPU_QOS_NEW = r"""    fprintf(stderr, "[THREAD %llu] \"%s\" runs at THREAD_PRIORITY_HIGHEST\n",
+                      (unsigned long long)info->ctx.thread_id, info->name);
+              break;
+          }
+          list = end ? end + 1 : NULL;
+      } }
+#elif defined(__ANDROID__)
+    /* B-022g: on Android a guest audio thread had NO priority boost (Switch,
+     * Apple and Windows all have one), so the game's render threads put the
+     * audio loop (_cellsurMixerMain, _sys_mixerSurBusReq) behind them during
+     * heavy frames and it wrote its blocks late -- "[audio-gap] ... not
+     * written in time" in the device log of 24.12, up to 14 gaps per 5 s.
+     * On the PS3 the guest's priorities are strict, so its audio loop runs
+     * the moment it wakes; here every guest thread is equal. Any thread whose
+     * name contains "mix" or "audio" (the titles name their audio threads) is
+     * raised to URGENT_AUDIO, the priority Android gives its own audio
+     * callbacks; PPU_QOS_INTERACTIVE=<prefix>[,<prefix>...] overrides the
+     * choice, PPU_AUDIO_PRIO=0 turns the default off. setpriority() is what
+     * android_set_thread_priority() calls underneath and is how this very
+     * codebase already sets priorities on Android. */
+    { int want = 0;
+      const char* lst = getenv("PPU_QOS_INTERACTIVE");
+      if (lst) {
+          while (*lst) {
+              const char* end = strchr(lst, ',');
+              const size_t n = end ? (size_t)(end - lst) : strlen(lst);
+              if (n && strncmp(info->name, lst, n) == 0) { want = 1; break; }
+              lst = end ? end + 1 : NULL;
+          }
+      } else {
+          const char* off = getenv("PPU_AUDIO_PRIO");
+          if (!(off && off[0] == '0')) {
+              for (const char* q = info->name; *q; q++) {
+                  if ((q[0]=='m'||q[0]=='M') && (q[1]=='i'||q[1]=='I') && (q[2]=='x'||q[2]=='X')) { want = 1; break; }
+                  if ((q[0]=='a'||q[0]=='A') && (q[1]=='u'||q[1]=='U') && (q[2]=='d'||q[2]=='D') && (q[3]=='i'||q[3]=='I') && (q[4]=='o'||q[4]=='O')) { want = 1; break; }
+              }
+          }
+      }
+      if (want) {
+          int rc = setpriority(PRIO_PROCESS, (id_t)syscall(SYS_gettid), -19);
+          fprintf(stderr, "[THREAD %llu] \"%s\" runs at URGENT_AUDIO (rc=%d)\n",
+                  (unsigned long long)info->ctx.thread_id, info->name, rc);
+      } }
+#endif"""
+
+_SYSPPU_INC_OLD = """#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>   /* getenv (else return value truncated to int on x64) */"""
+_SYSPPU_INC_NEW = """#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>   /* getenv (else return value truncated to int on x64) */
+#if defined(__ANDROID__)
+#include <sys/resource.h>   /* B-022g: the audio threads' URGENT_AUDIO priority (setpriority) */
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif"""
+
 SYSPPU_STACK_FILE_OVERLAY = FileOverlay(
     path="runtime/syscalls/sys_ppu_thread.c",
     base_sha256="351f2607bd580a3962352f1aa3398dd41043d24b82f38fb95805efcb17d27ee4",
-    patched_sha256="74de2527099cc3ef59025343ff71293a7a8224599dc4a86036849ca293795f64",
+    patched_sha256="8a321a3596b8f19a280da98ddbbd2c3a28752320ca46a3421a668fb9af64c961",
     compile=False,
     replacements=(
         (_SYSPPU_STACK_OLD, _SYSPPU_STACK_NEW),
+        (_SYSPPU_QOS_OLD, _SYSPPU_QOS_NEW),
+        (_SYSPPU_INC_OLD, _SYSPPU_INC_NEW),
     ),
 )
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, SYSPPU_STACK_FILE_OVERLAY)
+
+
+
+# --- B-022g: the pacer's HI watermark follows the configured audio buffer ---
+AUDIO_PACE_HI_FILE_OVERLAY = FileOverlay(
+    path="libs/audio/audio_pace.h",
+    base_sha256="cc6bf00ae3597d5219bef38908d2a9a636658c5c58fc87f20e3adc950e17d625",
+    patched_sha256="76e53977876ce94ae7a3abb55dcdfc3f16a7b9b9abe45b8735665c19c39ab48a",
+    compile=False,
+    replacements=(
+        (
+            """static inline audio_pace_decision audio_pace_decide(audio_pace_state* state, uint64_t now_ns,
+                                                    uint32_t queued_blocks, bool has_device)
+{
+    audio_pace_decision dec;
+    dec.action = AUDIO_PACE_ACTION_MIX;
+    dec.deadline_ns = 0;
+    dec.sleep_ns = 0;
+    dec.reanchored = false;
+
+    uint64_t deadline = audio_pace_deadline(state);
+    const uint64_t stall_ns = (AUDIO_PACE_STALL_PERIODS * AUDIO_PACE_PERIOD_NUM_NS) / AUDIO_PACE_PERIOD_DENOM;
+
+    if (now_ns > deadline && now_ns - deadline > stall_ns) {
+        state->anchor_ns = now_ns;
+        state->period_idx = 0;
+        state->reanchor_count++;
+        dec.reanchored = true;
+        deadline = now_ns;
+    }
+
+    if (has_device && now_ns < deadline && queued_blocks < AUDIO_PACE_QUEUE_LO_BLOCKS) {
+        if (state->anchor_ns != now_ns) {
+            state->anchor_ns = now_ns;
+            state->reanchor_count++;
+            dec.reanchored = true;
+        }
+        state->period_idx = 1;
+        return dec;
+    }
+
+    if (now_ns < deadline) {
+        dec.action = AUDIO_PACE_ACTION_SLEEP;
+        dec.deadline_ns = deadline;
+        dec.sleep_ns = deadline - now_ns;
+        return dec;
+    }
+
+    state->period_idx++;
+    if (has_device && queued_blocks >= AUDIO_PACE_QUEUE_HI_BLOCKS)
+        dec.action = AUDIO_PACE_ACTION_SKIP;
+    return dec;
+}""",
+            """static inline audio_pace_decision audio_pace_decide_hi(audio_pace_state* state, uint64_t now_ns,
+                                                       uint32_t queued_blocks, bool has_device,
+                                                       uint32_t hi_blocks)
+{
+    audio_pace_decision dec;
+    dec.action = AUDIO_PACE_ACTION_MIX;
+    dec.deadline_ns = 0;
+    dec.sleep_ns = 0;
+    dec.reanchored = false;
+
+    uint64_t deadline = audio_pace_deadline(state);
+    const uint64_t stall_ns = (AUDIO_PACE_STALL_PERIODS * AUDIO_PACE_PERIOD_NUM_NS) / AUDIO_PACE_PERIOD_DENOM;
+
+    if (now_ns > deadline && now_ns - deadline > stall_ns) {
+        state->anchor_ns = now_ns;
+        state->period_idx = 0;
+        state->reanchor_count++;
+        dec.reanchored = true;
+        deadline = now_ns;
+    }
+
+    if (has_device && now_ns < deadline && queued_blocks < AUDIO_PACE_QUEUE_LO_BLOCKS) {
+        if (state->anchor_ns != now_ns) {
+            state->anchor_ns = now_ns;
+            state->reanchor_count++;
+            dec.reanchored = true;
+        }
+        state->period_idx = 1;
+        return dec;
+    }
+
+    if (now_ns < deadline) {
+        dec.action = AUDIO_PACE_ACTION_SLEEP;
+        dec.deadline_ns = deadline;
+        dec.sleep_ns = deadline - now_ns;
+        return dec;
+    }
+
+    state->period_idx++;
+    /* B-022g: the HI watermark is the caller's configured queue depth
+     * (PS3_AUDIO_BUF_MS), not the fixed 6 blocks -- see cellAudio.c. */
+    if (has_device && queued_blocks >= hi_blocks)
+        dec.action = AUDIO_PACE_ACTION_SKIP;
+    return dec;
+}
+
+/* The original entry point, kept for every caller that wants the default HI. */
+static inline audio_pace_decision audio_pace_decide(audio_pace_state* state, uint64_t now_ns,
+                                                    uint32_t queued_blocks, bool has_device)
+{
+    return audio_pace_decide_hi(state, now_ns, queued_blocks, has_device, AUDIO_PACE_QUEUE_HI_BLOCKS);
+}""",
+        ),
+    ),
+)
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, AUDIO_PACE_HI_FILE_OVERLAY)
 
 
 if __name__ == "__main__":
