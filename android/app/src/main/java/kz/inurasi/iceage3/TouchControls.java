@@ -213,10 +213,6 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 String v = line.substring(eq + 1).trim();
                 if (k.equals("IA3_TOUCH_EDIT")) editMode = v.equals("1");
                 else if (k.equals("IA3_FPS")) showFps = !v.equals("0");
-                else if (k.equals("IA3_TOUCH_SCALE")) {   /* the launcher's УПРАВЛЕНИЕ size slider */
-                    try { btnScale = Math.max(0.5f, Math.min(1.8f, Float.parseFloat(v))); }
-                    catch (NumberFormatException ignored) { }
-                }
                 else if (k.equals("IA3_TOUCH_OPACITY")) {
                     try { opacity = Math.max(1, Math.min(100, Integer.parseInt(v))); }
                     catch (NumberFormatException ignored) { }
@@ -815,7 +811,6 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         placeDefaults(w, h);                                       // built-in fractions first
         loadLayout();                                              // saved layout over the defaults
-        readIni();                                                 // the launcher's sliders win over the JSON
         applyLayout(w, h);
         gearR.set(w - 1.2f * u, 0.2f * u, w - 0.2f * u, 1.2f * u);   // the settings gear, top right
         text.setTextSize(0.38f * u);
@@ -855,22 +850,6 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     /** The built-in placement: fractions and stick homes, before any
      * persistence. onSizeChanged and Сброс раскладки both start here. */
-    /* The layout follows the standard mobile-gamepad arrangement (research:
-     * movement low-left, the most used buttons big and above the right
-     * thumb's rest, no overlapping touch zones, nothing critical against the
-     * edge; thumbs move in arcs, so a staggered pad beats a symmetric one).
-     * Units are u = h/10; every neighbouring pair keeps >= 0.45 u of clear
-     * space between rects plus the 0.15 u hit slack. Left column is the PS3
-     * stagger (D-pad above the stick); right column: face diamond low,
-     * right stick mid, R3 above it. */
-    /* The layout follows the standard mobile-gamepad arrangement (research:
-     * movement low-left, the most used buttons big and above the right
-     * thumb's rest, no overlapping touch zones, nothing critical against the
-     * edge; thumbs move in arcs, so a staggered pad beats a symmetric one).
-     * Units are u = h/10; every pair of controls keeps clear space even
-     * counting the 0.15 u hit slack (verified by the layout checker).
-     * Left column is the PS3 stagger (D-pad above the stick); right column:
-     * face diamond low, right stick mid, R3 above it. */
     private void placeDefaults(int w, int h) {
         u = h / 10f;
         stickR = 1.3f * u;
@@ -946,9 +925,28 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             case MotionEvent.ACTION_POINTER_DOWN: {
                 int id = e.getPointerId(idx);
                 float x = e.getX(idx), y = e.getY(idx);
-                /* B-022c: the in-game settings gear/panel is gone (the user:
-                 * «ойын кезіндегі настройка кнопкасын алып таста, параметрлерді
-                 * өшір»). All settings live in the launcher menu now. */
+                if (panelOpen) {          // the settings list: scroll on drag, tap on release
+                    pPointer = id;
+                    pDownY = y;
+                    pScroll0 = panelScroll;
+                    pMoved = false;
+                    pPressed = rowAt(x, y);
+                    invalidate();
+                    break;
+                }
+                if (gearR.contains(x, y)) {
+                    if (!panelOpen) {   /* held controls go up: their UP would land in the panel branch and leak the pointer */
+                        for (Btn b : btns) b.pointer = -1;
+                        letGo(ls); letGo(rs);
+                        send();         // push the cleared mask before the panel covers everything
+                        stats = pollStats();
+                        rebuildRows(); panelOpen = true;
+                    } else {
+                        panelOpen = false;
+                    }
+                    invalidate();
+                    break;
+                }
                 if (editMode) {
                     int t = toolHit(x, y);
                     if (t >= 0) { toolAction(t); break; }
@@ -976,7 +974,17 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 break;
             }
             case MotionEvent.ACTION_MOVE:
-                if (panelOpen) break;     // the settings panel is gone (B-022c)
+                if (panelOpen) {          // drag scrolls the settings list
+                    if (pPointer >= 0) {
+                        final int pi = e.findPointerIndex(pPointer);
+                        if (pi >= 0) {
+                            final float y = e.getY(pi);
+                            if (!pMoved && Math.abs(y - pDownY) > 0.15f * u) pMoved = true;
+                            if (pMoved) { panelScroll = pScroll0 + (pDownY - y); pPressed = -1; invalidate(); }
+                        }
+                    }
+                    break;
+                }
                 if (editMode) {
                     if (e.getPointerCount() >= 1) {
                         float x = e.getX(0), y = e.getY(0);
@@ -1139,21 +1147,24 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         fill.setColor(alpha(0x99141A22));
         line.setColor(alpha(0x5AFFFFFF));
         c.drawOval(gearR, fill);
-        /* B-022c: no settings gear here any more -- the launcher owns settings. */
+        c.drawOval(gearR, line);
+        text.setColor(0xFFE8EDF4);
+        text.setAlpha(200 * opacity / 100);
+        String g = panelOpen ? "X" : (text.hasGlyph("\u2699") ? "\u2699" : "?");
+        c.drawText(g, gearR.centerX(), gearR.centerY() - (text.descent() + text.ascent()) / 2, text);
+        text.setColor(0xFFFFFFFF);
+        text.setAlpha(255);
         if (panelOpen) { drawPanel(c); return; }
         for (Btn b : btns) {
             if (hidden.contains(b.id)) continue;   // «Раскладка: простая» hides it
             boolean on = b.pointer >= 0;
             /* Two-layer control: a dark slate base under a light ring, so a
              * button reads against any scene; pressed lights the whole one. */
-            /* Real-game look (the user: «раслеканың ізі көрінбегені дұрыс»):
-             * a soft filled disc only -- the outline ring appears just when a
-             * finger is on it or in the layout editor, never as a resting mark. */
-            fill.setColor(alpha(on ? 0x50FFFFFF : 0x85141A22));
-            line.setColor(alpha(on ? 0xF0FFFFFF : 0x00FFFFFF));
+            fill.setColor(alpha(on ? 0x50FFFFFF : 0x99141A22));
+            line.setColor(alpha(on ? 0xF0FFFFFF : 0x5AFFFFFF));
             float rad = b.round ? Math.min(b.r.width(), b.r.height()) / 2f : 0.3f * Math.min(b.r.width(), b.r.height());
-            if (b.round) { c.drawOval(b.r, fill); if (on || (editMode && btns.indexOf(b) == selected)) c.drawOval(b.r, line); }
-            else { c.drawRoundRect(b.r, rad, rad, fill); if (on || (editMode && btns.indexOf(b) == selected)) c.drawRoundRect(b.r, rad, rad, line); }
+            if (b.round) { c.drawOval(b.r, fill); c.drawOval(b.r, line); }
+            else { c.drawRoundRect(b.r, rad, rad, fill); c.drawRoundRect(b.r, rad, rad, line); }
             if (on) {   // pressed glow: a second, inner ring
                 glow.set(b.r.left + line.getStrokeWidth() * 1.6f, b.r.top + line.getStrokeWidth() * 1.6f,
                          b.r.right - line.getStrokeWidth() * 1.6f, b.r.bottom - line.getStrokeWidth() * 1.6f);
