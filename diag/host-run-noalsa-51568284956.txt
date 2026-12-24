@@ -1,0 +1,2155 @@
+etData#166786 port1 len=24 btn=00000008
+[cellPad] GetData#166787 port2 len=24 btn=00000008
+[cellPad] GetData#166788 port3 len=24 btn=00000008
+[cellPad] GetData#166789 port0 len=24 btn=00000008
+[cellPad] GetData#166790 port1 len=24 btn=00000008
+[cellPad] GetData#166791 port2 len=24 btn=00000008
+[cellPad] GetData#166792 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#166793 port0 len=24 btn=00000008
+[cellPad] GetData#166794 port1 len=24 btn=00000008
+[cellPad] GetData#166795 port2 len=24 btn=00000008
+[cellPad] GetData#166796 port3 len=24 btn=00000008
+[cellPad] GetData#166797 port0 len=24 btn=00000008
+[cellPad] GetData#166798 port1 len=24 btn=00000008
+[cellPad] GetData#166799 port2 len=24 btn=00000008
+[cellPad] GetData#166800 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#166801 port0 len=24 btn=00000008
+[cellPad] GetData#166802 port1 len=24 btn=00000008
+[cellPad] GetData#166803 port2 len=24 btn=00000008
+[cellPad] GetData#166804 port3 len=24 btn=00000008
+[cellPad] GetData#166805 port0 len=0 btn=00000008
+[cellPad] GetData#166806 port1 len=0 btn=00000008
+[cellPad] GetData#166807 port2 len=0 btn=00000008
+[cellPad] GetData#166808 port3 len=0 btn=00000008
+[cellPad] GetData#166809 port0 len=24 btn=00000008
+[cellPad] GetData#166810 port1 len=24 btn=00000008
+[cellPad] GetData#166811 port2 len=24 btn=00000008
+[cellPad] GetData#166812 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#166813 port0 len=24 btn=00000008
+[cellPad] GetData#166814 port1 len=24 btn=00000008
+[cellPad] GetData#166815 port2 len=24 btn=00000008
+[cellPad] GetData#166816 port3 len=24 btn=00000008
+[cellPad] GetData#166817 port0 len=24 btn=00000008
+[cellPad] GetData#166818 port1 len=24 btn=00000008
+[cellPad] GetData#166819 port2 len=24 btn=00000008
+[cellPad] GetData#166820 port3 len=24 btn=00000008
+[cellPad] GetData#166821 port0 len=24 btn=00000008
+[cellPad] GetData#166822 port1 len=24 btn=00000008
+[cellPad] GetData#166823 port2 len=24 btn=00000008
+[cellPad] GetData#166824 port3 len=24 btn=00000008
+[cellPad] GetData#166825 port0 len=24 btn=00000008
+[cellPad] GetData#166826 port1 len=24 btn=00000008
+[cellPad] GetData#166827 port2 len=24 btn=00000008
+[cellPad] GetData#166828 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#166829 port0 len=24 btn=00000008
+[cellPad] GetData#166830 port1 len=24 btn=00000008
+[cellPad] GetData#166831 port2 len=24 btn=00000008
+[cellPad] GetData#166832 port3 len=24 btn=00000008
+[cellPad] GetData#166833 port0 len=24 btn=00000008
+[cellPad] GetData#166834 port1 len=24 btn=00000008
+[cellPad] GetData#166835 port2 len=24 btn=00000008
+[cellPad] GetData#166836 port3 len=24 btn=00000008
+[cellPad] GetData#166837 port0 len=24 btn=00000008
+[cellPad] GetData#166838 port1 len=24 btn=00000008
+[cellPad] GetData#166839 port2 len=24 btn=00000008
+[cellPad] GetData#166840 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#166841 port0 len=24 btn=00000008
+[cellPad] GetData#166842 port1 len=24 btn=00000008
+[cellPad] GetData#166843 port2 len=24 btn=00000008
+[cellPad] GetData#166844 port3 len=24 btn=00000008
+[cellPad] GetData#166845 port0 len=24 btn=00000008
+[cellPad] GetData#166846 port1 len=24 btn=00000008
+[cellPad] GetData#166847 port2 len=24 btn=00000008
+[cellPad] GetData#166848 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#166849 port0 len=24 btn=00000008
+[cellPad] GetData#166850 port1 len=24 btn=00000008
+[cellPad] GetData#166851 port2 len=24 btn=00000008
+[cellPad] GetData#166852 port3 len=24 btn=00000008
+[cellPad] GetData#166853 port0 len=24 btn=00000008
+[cellPad] GetData#166854 port1 len=24 btn=00000008
+[cellPad] GetData#166855 port2 len=24 btn=00000008
+[cellPad] GetData#166856 port3 len=24 btn=00000008
+[cellPad] GetData#166857 port0 len=24 btn=00000008
+[cellPad] GetData#166858 port1 len=24 btn=00000008
+[cellPad] GetData#166859 port2 len=24 btn=00000008
+[cellPad] GetData#166860 port3 len=24 btn=00000008
+[audio-peak] 1244 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#166861 port0 len=24 btn=00000008
+[cellPad] GetData#166862 port1 len=24 btn=00000008
+[cellPad] GetData#166863 port2 len=24 btn=00000008
+[cellPad] GetData#166864 port3 len=24 btn=00000008
+[cellPad] GetData#166865 port0 len=24 btn=00000008
+[cellPad] GetData#166866 port1 len=24 btn=00000008
+[cellPad] GetData#166867 port2 len=24 btn=00000008
+[cellPad] GetData#166868 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#166869 port0 len=24 btn=00000008
+[cellPad] GetData#166870 port1 len=24 btn=00000008
+[cellPad] GetData#166871 port2 len=24 btn=00000008
+[cellPad] GetData#166872 port3 len=24 btn=00000008
+[cellPad] GetData#166873 port0 len=24 btn=00000008
+[cellPad] GetData#166874 port1 len=24 btn=00000008
+[cellPad] GetData#166875 port2 len=24 btn=00000008
+[cellPad] GetData#166876 port3 len=24 btn=00000008
+[cellPad] GetData#166877 port0 len=24 btn=00000008
+[cellPad] GetData#166878 port1 len=24 btn=00000008
+[cellPad] GetData#166879 port2 len=24 btn=00000008
+[cellPad] GetData#166880 port3 len=24 btn=00000008
+[RSX FPS] display=0.00 guest=41.89 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#166881 port0 len=24 btn=00000008
+[cellPad] GetData#166882 port1 len=24 btn=00000008
+[cellPad] GetData#166883 port2 len=24 btn=00000008
+[cellPad] GetData#166884 port3 len=24 btn=00000008
+[cellPad] GetData#166885 port0 len=24 btn=00000008
+[cellPad] GetData#166886 port1 len=24 btn=00000008
+[cellPad] GetData#166887 port2 len=24 btn=00000008
+[cellPad] GetData#166888 port3 len=24 btn=00000008
+[cellPad] GetData#166889 port0 len=24 btn=00000008
+[cellPad] GetData#166890 port1 len=24 btn=00000008
+[cellPad] GetData#166891 port2 len=24 btn=00000008
+[cellPad] GetData#166892 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#166893 port0 len=24 btn=00000008
+[cellPad] GetData#166894 port1 len=24 btn=00000008
+[cellPad] GetData#166895 port2 len=24 btn=00000008
+[cellPad] GetData#166896 port3 len=24 btn=00000008
+[cellPad] GetData#166897 port0 len=24 btn=00000008
+[cellPad] GetData#166898 port1 len=24 btn=00000008
+[cellPad] GetData#166899 port2 len=24 btn=00000008
+[cellPad] GetData#166900 port3 len=24 btn=00000008
+[cellPad] GetData#166901 port0 len=24 btn=00000008
+[cellPad] GetData#166902 port1 len=24 btn=00000008
+[cellPad] GetData#166903 port2 len=24 btn=00000008
+[cellPad] GetData#166904 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[cellPad] GetData#166905 port0 len=24 btn=00000008
+[cellPad] GetData#166906 port1 len=24 btn=00000008
+[cellPad] GetData#166907 port2 len=24 btn=00000008
+[cellPad] GetData#166908 port3 len=24 btn=00000008
+[cellPad] GetData#166909 port0 len=24 btn=00000008
+[cellPad] GetData#166910 port1 len=24 btn=00000008
+[cellPad] GetData#166911 port2 len=24 btn=00000008
+[cellPad] GetData#166912 port3 len=24 btn=00000008
+[cellPad] GetData#166913 port0 len=24 btn=00000008
+[cellPad] GetData#166914 port1 len=24 btn=00000008
+[cellPad] GetData#166915 port2 len=24 btn=00000008
+[cellPad] GetData#166916 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[usercmd] #83456 arg=0x00000001 handlers=0x0 qid=0
+[cellPad] GetData#166917 port0 len=24 btn=00000008
+[cellPad] GetData#166918 port1 len=24 btn=00000008
+[cellPad] GetData#166919 port2 len=24 btn=00000008
+[cellPad] GetData#166920 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[cellPad] GetData#166921 port0 len=24 btn=00000008
+[cellPad] GetData#166922 port1 len=24 btn=00000008
+[cellPad] GetData#166923 port2 len=24 btn=00000008
+[cellPad] GetData#166924 port3 len=24 btn=00000008
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#166925 port0 len=24 btn=00000008
+[cellPad] GetData#166926 port1 len=24 btn=00000008
+[cellPad] GetData#166927 port2 len=24 btn=00000008
+[cellPad] GetData#166928 port3 len=24 btn=00000008
+[cellPad] GetData#166929 port0 len=24 btn=00000008
+[cellPad] GetData#166930 port1 len=24 btn=00000008
+[cellPad] GetData#166931 port2 len=24 btn=00000008
+[cellPad] GetData#166932 port3 len=24 btn=00000008
+[cellPad] GetData#166933 port0 len=24 btn=00000008
+[cellPad] GetData#166934 port1 len=24 btn=00000008
+[cellPad] GetData#166935 port2 len=24 btn=00000008
+[cellPad] GetData#166936 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=116736
+[cellPad] GetData#166937 port0 len=24 btn=00000008
+[cellPad] GetData#166938 port1 len=24 btn=00000008
+[cellPad] GetData#166939 port2 len=24 btn=00000008
+[cellPad] GetData#166940 port3 len=24 btn=00000008
+[audio-ring] port 0 ridx=233999 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#166941 port0 len=24 btn=00000008
+[cellPad] GetData#166942 port1 len=24 btn=00000008
+[cellPad] GetData#166943 port2 len=24 btn=00000008
+[cellPad] GetData#166944 port3 len=24 btn=00000008
+[cellPad] GetData#166945 port0 len=24 btn=00000008
+[cellPad] GetData#166946 port1 len=24 btn=00000008
+[cellPad] GetData#166947 port2 len=24 btn=00000008
+[cellPad] GetData#166948 port3 len=24 btn=00000008
+[cellPad] GetData#166949 port0 len=24 btn=00000008
+[cellPad] GetData#166950 port1 len=24 btn=00000008
+[cellPad] GetData#166951 port2 len=24 btn=00000008
+[cellPad] GetData#166952 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#166953 port0 len=24 btn=00000008
+[cellPad] GetData#166954 port1 len=24 btn=00000008
+[cellPad] GetData#166955 port2 len=24 btn=00000008
+[cellPad] GetData#166956 port3 len=24 btn=00000008
+[cellPad] GetData#166957 port0 len=24 btn=00000008
+[cellPad] GetData#166958 port1 len=24 btn=00000008
+[cellPad] GetData#166959 port2 len=24 btn=00000008
+[cellPad] GetData#166960 port3 len=24 btn=00000008
+[cellPad] GetData#166961 port0 len=24 btn=00000008
+[cellPad] GetData#166962 port1 len=24 btn=00000008
+[cellPad] GetData#166963 port2 len=24 btn=00000008
+[cellPad] GetData#166964 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#166965 port0 len=24 btn=00000008
+[cellPad] GetData#166966 port1 len=24 btn=00000008
+[cellPad] GetData#166967 port2 len=24 btn=00000008
+[cellPad] GetData#166968 port3 len=24 btn=00000008
+[audio-peak] 1245 s: peak 0.0000
+[cellPad] GetData#166969 port0 len=24 btn=00000008
+[cellPad] GetData#166970 port1 len=24 btn=00000008
+[cellPad] GetData#166971 port2 len=24 btn=00000008
+[cellPad] GetData#166972 port3 len=24 btn=00000008
+[cellPad] GetData#166973 port0 len=24 btn=00000008
+[cellPad] GetData#166974 port1 len=24 btn=00000008
+[cellPad] GetData#166975 port2 len=24 btn=00000008
+[cellPad] GetData#166976 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84148480
+[cellPad] GetData#166977 port0 len=24 btn=00000008
+[cellPad] GetData#166978 port1 len=24 btn=00000008
+[cellPad] GetData#166979 port2 len=24 btn=00000008
+[cellPad] GetData#166980 port3 len=24 btn=00000008
+[cellPad] GetData#166981 port0 len=24 btn=00000008
+[cellPad] GetData#166982 port1 len=24 btn=00000008
+[cellPad] GetData#166983 port2 len=24 btn=00000008
+[cellPad] GetData#166984 port3 len=24 btn=00000008
+[cellPad] GetData#166985 port0 len=24 btn=00000008
+[cellPad] GetData#166986 port1 len=24 btn=00000008
+[cellPad] GetData#166987 port2 len=24 btn=00000008
+[cellPad] GetData#166988 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#166989 port0 len=24 btn=00000008
+[cellPad] GetData#166990 port1 len=24 btn=00000008
+[cellPad] GetData#166991 port2 len=24 btn=00000008
+[cellPad] GetData#166992 port3 len=24 btn=00000008
+[RSX FPS] display=0.00 guest=39.95 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[cellPad] GetData#166993 port0 len=24 btn=00000008
+[cellPad] GetData#166994 port1 len=24 btn=00000008
+[cellPad] GetData#166995 port2 len=24 btn=00000008
+[cellPad] GetData#166996 port3 len=24 btn=00000008
+[cellPad] GetData#166997 port0 len=24 btn=00000008
+[cellPad] GetData#166998 port1 len=24 btn=00000008
+[cellPad] GetData#166999 port2 len=24 btn=00000008
+[cellPad] GetData#167000 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[cellPad] GetData#167001 port0 len=24 btn=00000008
+[cellPad] GetData#167002 port1 len=24 btn=00000008
+[cellPad] GetData#167003 port2 len=24 btn=00000008
+[cellPad] GetData#167004 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#167005 port0 len=24 btn=00000008
+[cellPad] GetData#167006 port1 len=24 btn=00000008
+[cellPad] GetData#167007 port2 len=24 btn=00000008
+[cellPad] GetData#167008 port3 len=24 btn=00000008
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#167009 port0 len=24 btn=00000008
+[cellPad] GetData#167010 port1 len=24 btn=00000008
+[cellPad] GetData#167011 port2 len=24 btn=00000008
+[cellPad] GetData#167012 port3 len=24 btn=00000008
+[cellPad] GetData#167013 port0 len=24 btn=00000008
+[cellPad] GetData#167014 port1 len=24 btn=00000008
+[cellPad] GetData#167015 port2 len=24 btn=00000008
+[cellPad] GetData#167016 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#167017 port0 len=24 btn=00000008
+[cellPad] GetData#167018 port1 len=24 btn=00000008
+[cellPad] GetData#167019 port2 len=24 btn=00000008
+[cellPad] GetData#167020 port3 len=24 btn=00000008
+[cellPad] GetData#167021 port0 len=24 btn=00000008
+[cellPad] GetData#167022 port1 len=24 btn=00000008
+[cellPad] GetData#167023 port2 len=24 btn=00000008
+[cellPad] GetData#167024 port3 len=24 btn=00000008
+[audio-rate] 197.3 blocks/s (real time 187.5), queue ran dry 0 times, queued 2048 samples, gaps 0 (0 blk), dev 21 paused 0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[GSTACK:hle#416400000 tid=1 nid=0x8461E528] sp=0x0FEFFBC0 cia=0x00000000 lr=0x004FD738 r3=0x0FEFFCC0 r4=0x00000002 r5=0x00000000 r28=0x00000001 r29=0x0FEFFCC0 r31=0x0084F4F8 r30=0x0084F4F8 r13=0x0E007000 tid=1
+      r0 : 004D2448 0FEFFBC0 0071E664 0FEFFCC0 00000002 00000000 00000000 0000FFFF
+      r8 : 46312C08 0071E538 87ACA353 0084F4F8 46312B54 0E007000 00000000 00000000
+      r16: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+      r24: 00000000 0FEFFCC0 0084F568 0FEFFFA0 00000001 0FEFFCC0 0084F4F8 0084F4F8
+      rawstk: 00000000 0FEFFC50 00000000 0084F4F8 00000000 003D8570 00000000 0070E698 00000000 003D8A10 00000000 0071E664 00000000 00000000 00000000 0070E698 00000000 00000000 00000000 00000000 00000000 00000000 00000000 0FEFFFB0
+      ARG[0x40003450] vtbl=0x00000000 -> method code=0x00000000 toc=0x00000000 (worker body?)
+      ARG[0x40003E80] vtbl=0x00000000 -> method code=0x00000000 toc=0x00000000 (worker body?)
+[GSTACK:hle#416400000 tid=1 nid=0x8461E528] chain: func_004D23F8+0x50 func_004D2978+0x28 func_004D2AD8+0x16C func_00010360+0x190 func_00010230+0x20
+[GSTACK:hle#416400000 tid=1 nid=0x8461E528] sp=0x0FEFFBC0: func_003D8508+0x68 func_003D88B0+0x160 func_004D23F8+0x50 func_002ACD80+0x10 func_004D2978+0x28 func_003BAAA8+0x44 func_004D2AD8+0x16C func_00010200+0x18 func_00010360+0x190 func_00010230+0x20
+[BCTRL:hle#416400000 tid=1 nid=0x8461E528] tid=1 last 512 indirect targets: 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978
+[cellPad] GetData#167025 port0 len=24 btn=00000008
+[cellPad] GetData#167026 port1 len=24 btn=00000008
+[cellPad] GetData#167027 port2 len=24 btn=00000008
+[cellPad] GetData#167028 port3 len=24 btn=00000008
+[cellPad] GetData#167029 port0 len=24 btn=00000008
+[cellPad] GetData#167030 port1 len=24 btn=00000008
+[cellPad] GetData#167031 port2 len=24 btn=00000008
+[cellPad] GetData#167032 port3 len=24 btn=00000008
+[cellPad] GetData#167033 port0 len=24 btn=00000008
+[cellPad] GetData#167034 port1 len=24 btn=00000008
+[cellPad] GetData#167035 port2 len=24 btn=00000008
+[cellPad] GetData#167036 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#167037 port0 len=24 btn=00000008
+[cellPad] GetData#167038 port1 len=24 btn=00000008
+[cellPad] GetData#167039 port2 len=24 btn=00000008
+[cellPad] GetData#167040 port3 len=24 btn=00000008
+[cellPad] GetData#167041 port0 len=24 btn=00000008
+[cellPad] GetData#167042 port1 len=24 btn=00000008
+[cellPad] GetData#167043 port2 len=24 btn=00000008
+[cellPad] GetData#167044 port3 len=24 btn=00000008
+[cellPad] GetData#167045 port0 len=24 btn=00000008
+[cellPad] GetData#167046 port1 len=24 btn=00000008
+[cellPad] GetData#167047 port2 len=24 btn=00000008
+[cellPad] GetData#167048 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#167049 port0 len=24 btn=00000008
+[cellPad] GetData#167050 port1 len=24 btn=00000008
+[cellPad] GetData#167051 port2 len=24 btn=00000008
+[cellPad] GetData#167052 port3 len=24 btn=00000008
+[cellPad] GetData#167053 port0 len=24 btn=00000008
+[cellPad] GetData#167054 port1 len=24 btn=00000008
+[cellPad] GetData#167055 port2 len=24 btn=00000008
+[cellPad] GetData#167056 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#167057 port0 len=0 btn=00000008
+[cellPad] GetData#167058 port1 len=0 btn=00000008
+[cellPad] GetData#167059 port2 len=0 btn=00000008
+[cellPad] GetData#167060 port3 len=0 btn=00000008
+[cellPad] GetData#167061 port0 len=24 btn=00000008
+[cellPad] GetData#167062 port1 len=24 btn=00000008
+[cellPad] GetData#167063 port2 len=24 btn=00000008
+[cellPad] GetData#167064 port3 len=24 btn=00000008
+[cellPad] GetData#167065 port0 len=24 btn=00000008
+[cellPad] GetData#167066 port1 len=24 btn=00000008
+[cellPad] GetData#167067 port2 len=24 btn=00000008
+[cellPad] GetData#167068 port3 len=24 btn=00000008
+[cellPad] GetData#167069 port0 len=24 btn=00000008
+[cellPad] GetData#167070 port1 len=24 btn=00000008
+[cellPad] GetData#167071 port2 len=24 btn=00000008
+[cellPad] GetData#167072 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[cellPad] GetData#167073 port0 len=24 btn=00000008
+[cellPad] GetData#167074 port1 len=24 btn=00000008
+[cellPad] GetData#167075 port2 len=24 btn=00000008
+[cellPad] GetData#167076 port3 len=24 btn=00000008
+[cellPad] GetData#167077 port0 len=24 btn=00000008
+[cellPad] GetData#167078 port1 len=24 btn=00000008
+[cellPad] GetData#167079 port2 len=24 btn=00000008
+[cellPad] GetData#167080 port3 len=24 btn=00000008
+[cellPad] GetData#167081 port0 len=24 btn=00000008
+[cellPad] GetData#167082 port1 len=24 btn=00000008
+[cellPad] GetData#167083 port2 len=24 btn=00000008
+[cellPad] GetData#167084 port3 len=24 btn=00000008
+[audio-peak] 1246 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#167085 port0 len=24 btn=00000008
+[cellPad] GetData#167086 port1 len=24 btn=00000008
+[cellPad] GetData#167087 port2 len=24 btn=00000008
+[cellPad] GetData#167088 port3 len=24 btn=00000008
+[cellPad] GetData#167089 port0 len=24 btn=00000008
+[cellPad] GetData#167090 port1 len=24 btn=00000008
+[cellPad] GetData#167091 port2 len=24 btn=00000008
+[cellPad] GetData#167092 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#167093 port0 len=24 btn=00000008
+[cellPad] GetData#167094 port1 len=24 btn=00000008
+[cellPad] GetData#167095 port2 len=24 btn=00000008
+[cellPad] GetData#167096 port3 len=24 btn=00000008
+[cellPad] GetData#167097 port0 len=24 btn=00000008
+[cellPad] GetData#167098 port1 len=24 btn=00000008
+[cellPad] GetData#167099 port2 len=24 btn=00000008
+[cellPad] GetData#167100 port3 len=24 btn=00000008
+[cellPad] GetData#167101 port0 len=24 btn=00000008
+[cellPad] GetData#167102 port1 len=24 btn=00000008
+[cellPad] GetData#167103 port2 len=24 btn=00000008
+[cellPad] GetData#167104 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=116736
+[cellPad] GetData#167105 port0 len=24 btn=00000008
+[cellPad] GetData#167106 port1 len=24 btn=00000008
+[cellPad] GetData#167107 port2 len=24 btn=00000008
+[cellPad] GetData#167108 port3 len=24 btn=00000008
+[cellPad] GetData#167109 port0 len=24 btn=00000008
+[cellPad] GetData#167110 port1 len=24 btn=00000008
+[cellPad] GetData#167111 port2 len=24 btn=00000008
+[cellPad] GetData#167112 port3 len=24 btn=00000008
+[RSX FPS] display=0.00 guest=42.45 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#167113 port0 len=24 btn=00000008
+[cellPad] GetData#167114 port1 len=24 btn=00000008
+[cellPad] GetData#167115 port2 len=24 btn=00000008
+[cellPad] GetData#167116 port3 len=24 btn=00000008
+[cellPad] GetData#167117 port0 len=24 btn=00000008
+[cellPad] GetData#167118 port1 len=24 btn=00000008
+[cellPad] GetData#167119 port2 len=24 btn=00000008
+[cellPad] GetData#167120 port3 len=24 btn=00000008
+[cellPad] GetData#167121 port0 len=24 btn=00000008
+[cellPad] GetData#167122 port1 len=24 btn=00000008
+[cellPad] GetData#167123 port2 len=24 btn=00000008
+[cellPad] GetData#167124 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84148480
+[cellPad] GetData#167125 port0 len=24 btn=00000008
+[cellPad] GetData#167126 port1 len=24 btn=00000008
+[cellPad] GetData#167127 port2 len=24 btn=00000008
+[cellPad] GetData#167128 port3 len=24 btn=00000008
+[cellPad] GetData#167129 port0 len=24 btn=00000008
+[cellPad] GetData#167130 port1 len=24 btn=00000008
+[cellPad] GetData#167131 port2 len=24 btn=00000008
+[cellPad] GetData#167132 port3 len=24 btn=00000008
+[cellPad] GetData#167133 port0 len=24 btn=00000008
+[cellPad] GetData#167134 port1 len=24 btn=00000008
+[cellPad] GetData#167135 port2 len=24 btn=00000008
+[cellPad] GetData#167136 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[cellPad] GetData#167137 port0 len=24 btn=00000008
+[cellPad] GetData#167138 port1 len=24 btn=00000008
+[cellPad] GetData#167139 port2 len=24 btn=00000008
+[cellPad] GetData#167140 port3 len=24 btn=00000008
+[cellPad] GetData#167141 port0 len=24 btn=00000008
+[cellPad] GetData#167142 port1 len=24 btn=00000008
+[cellPad] GetData#167143 port2 len=24 btn=00000008
+[cellPad] GetData#167144 port3 len=24 btn=00000008
+[cellPad] GetData#167145 port0 len=24 btn=00000008
+[cellPad] GetData#167146 port1 len=24 btn=00000008
+[cellPad] GetData#167147 port2 len=24 btn=00000008
+[cellPad] GetData#167148 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[cellPad] GetData#167149 port0 len=24 btn=00000008
+[cellPad] GetData#167150 port1 len=24 btn=00000008
+[cellPad] GetData#167151 port2 len=24 btn=00000008
+[cellPad] GetData#167152 port3 len=24 btn=00000008
+[cellPad] GetData#167153 port0 len=24 btn=00000008
+[cellPad] GetData#167154 port1 len=24 btn=00000008
+[cellPad] GetData#167155 port2 len=24 btn=00000008
+[cellPad] GetData#167156 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#167157 port0 len=24 btn=00000008
+[cellPad] GetData#167158 port1 len=24 btn=00000008
+[cellPad] GetData#167159 port2 len=24 btn=00000008
+[cellPad] GetData#167160 port3 len=24 btn=00000008
+[cellPad] GetData#167161 port0 len=24 btn=00000008
+[cellPad] GetData#167162 port1 len=24 btn=00000008
+[cellPad] GetData#167163 port2 len=24 btn=00000008
+[cellPad] GetData#167164 port3 len=24 btn=00000008
+[cellPad] GetData#167165 port0 len=24 btn=00000008
+[cellPad] GetData#167166 port1 len=24 btn=00000008
+[cellPad] GetData#167167 port2 len=24 btn=00000008
+[cellPad] GetData#167168 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#167169 port0 len=24 btn=00000008
+[cellPad] GetData#167170 port1 len=24 btn=00000008
+[cellPad] GetData#167171 port2 len=24 btn=00000008
+[cellPad] GetData#167172 port3 len=24 btn=00000008
+[cellPad] GetData#167173 port0 len=24 btn=00000008
+[cellPad] GetData#167174 port1 len=24 btn=00000008
+[cellPad] GetData#167175 port2 len=24 btn=00000008
+[cellPad] GetData#167176 port3 len=24 btn=00000008
+[cellPad] GetData#167177 port0 len=24 btn=00000008
+[cellPad] GetData#167178 port1 len=24 btn=00000008
+[cellPad] GetData#167179 port2 len=24 btn=00000008
+[cellPad] GetData#167180 port3 len=24 btn=00000008
+[audio-ring] port 0 ridx=234399 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[cellPad] GetData#167181 port0 len=24 btn=00000008
+[cellPad] GetData#167182 port1 len=24 btn=00000008
+[cellPad] GetData#167183 port2 len=24 btn=00000008
+[cellPad] GetData#167184 port3 len=24 btn=00000008
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#167185 port0 len=24 btn=00000008
+[cellPad] GetData#167186 port1 len=24 btn=00000008
+[cellPad] GetData#167187 port2 len=24 btn=00000008
+[cellPad] GetData#167188 port3 len=24 btn=00000008
+[cellPad] GetData#167189 port0 len=24 btn=00000008
+[cellPad] GetData#167190 port1 len=24 btn=00000008
+[cellPad] GetData#167191 port2 len=24 btn=00000008
+[cellPad] GetData#167192 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[cellPad] GetData#167193 port0 len=24 btn=00000008
+[cellPad] GetData#167194 port1 len=24 btn=00000008
+[cellPad] GetData#167195 port2 len=24 btn=00000008
+[cellPad] GetData#167196 port3 len=24 btn=00000008
+[audio-peak] 1247 s: peak 0.0000
+[cellPad] GetData#167197 port0 len=24 btn=00000008
+[cellPad] GetData#167198 port1 len=24 btn=00000008
+[cellPad] GetData#167199 port2 len=24 btn=00000008
+[cellPad] GetData#167200 port3 len=24 btn=00000008
+[cellPad] GetData#167201 port0 len=24 btn=00000008
+[cellPad] GetData#167202 port1 len=24 btn=00000008
+[cellPad] GetData#167203 port2 len=24 btn=00000008
+[cellPad] GetData#167204 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[cellPad] GetData#167205 port0 len=24 btn=00000008
+[cellPad] GetData#167206 port1 len=24 btn=00000008
+[cellPad] GetData#167207 port2 len=24 btn=00000008
+[cellPad] GetData#167208 port3 len=24 btn=00000008
+[cellPad] GetData#167209 port0 len=24 btn=00000008
+[cellPad] GetData#167210 port1 len=24 btn=00000008
+[cellPad] GetData#167211 port2 len=24 btn=00000008
+[cellPad] GetData#167212 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#167213 port0 len=24 btn=00000008
+[cellPad] GetData#167214 port1 len=24 btn=00000008
+[cellPad] GetData#167215 port2 len=24 btn=00000008
+[cellPad] GetData#167216 port3 len=24 btn=00000008
+[cellPad] GetData#167217 port0 len=24 btn=00000008
+[cellPad] GetData#167218 port1 len=24 btn=00000008
+[cellPad] GetData#167219 port2 len=24 btn=00000008
+[cellPad] GetData#167220 port3 len=24 btn=00000008
+[cellPad] GetData#167221 port0 len=24 btn=00000008
+[cellPad] GetData#167222 port1 len=24 btn=00000008
+[cellPad] GetData#167223 port2 len=24 btn=00000008
+[cellPad] GetData#167224 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#167225 port0 len=24 btn=00000008
+[cellPad] GetData#167226 port1 len=24 btn=00000008
+[cellPad] GetData#167227 port2 len=24 btn=00000008
+[cellPad] GetData#167228 port3 len=24 btn=00000008
+[cellPad] GetData#167229 port0 len=24 btn=00000008
+[cellPad] GetData#167230 port1 len=24 btn=00000008
+[cellPad] GetData#167231 port2 len=24 btn=00000008
+[cellPad] GetData#167232 port3 len=24 btn=00000008
+[RSX FPS] display=0.00 guest=39.90 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#167233 port0 len=24 btn=00000008
+[cellPad] GetData#167234 port1 len=24 btn=00000008
+[cellPad] GetData#167235 port2 len=24 btn=00000008
+[cellPad] GetData#167236 port3 len=24 btn=00000008
+[cellPad] GetData#167237 port0 len=24 btn=00000008
+[cellPad] GetData#167238 port1 len=24 btn=00000008
+[cellPad] GetData#167239 port2 len=24 btn=00000008
+[cellPad] GetData#167240 port3 len=24 btn=00000008
+[cellPad] GetData#167241 port0 len=24 btn=00000008
+[cellPad] GetData#167242 port1 len=24 btn=00000008
+[cellPad] GetData#167243 port2 len=24 btn=00000008
+[cellPad] GetData#167244 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#167245 port0 len=24 btn=00000008
+[cellPad] GetData#167246 port1 len=24 btn=00000008
+[cellPad] GetData#167247 port2 len=24 btn=00000008
+[cellPad] GetData#167248 port3 len=24 btn=00000008
+[cellPad] GetData#167249 port0 len=24 btn=00000008
+[cellPad] GetData#167250 port1 len=24 btn=00000008
+[cellPad] GetData#167251 port2 len=24 btn=00000008
+[cellPad] GetData#167252 port3 len=24 btn=00000008
+[cellPad] GetData#167253 port0 len=24 btn=00000008
+[cellPad] GetData#167254 port1 len=24 btn=00000008
+[cellPad] GetData#167255 port2 len=24 btn=00000008
+[cellPad] GetData#167256 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[cellPad] GetData#167257 port0 len=24 btn=00000008
+[cellPad] GetData#167258 port1 len=24 btn=00000008
+[cellPad] GetData#167259 port2 len=24 btn=00000008
+[cellPad] GetData#167260 port3 len=24 btn=00000008
+[cellPad] GetData#167261 port0 len=24 btn=00000008
+[cellPad] GetData#167262 port1 len=24 btn=00000008
+[cellPad] GetData#167263 port2 len=24 btn=00000008
+[cellPad] GetData#167264 port3 len=24 btn=00000008
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#167265 port0 len=24 btn=00000008
+[cellPad] GetData#167266 port1 len=24 btn=00000008
+[cellPad] GetData#167267 port2 len=24 btn=00000008
+[cellPad] GetData#167268 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#167269 port0 len=24 btn=00000008
+[cellPad] GetData#167270 port1 len=24 btn=00000008
+[cellPad] GetData#167271 port2 len=24 btn=00000008
+[cellPad] GetData#167272 port3 len=24 btn=00000008
+[cellPad] GetData#167273 port0 len=24 btn=00000008
+[cellPad] GetData#167274 port1 len=24 btn=00000008
+[cellPad] GetData#167275 port2 len=24 btn=00000008
+[cellPad] GetData#167276 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#167277 port0 len=24 btn=00000008
+[cellPad] GetData#167278 port1 len=24 btn=00000008
+[cellPad] GetData#167279 port2 len=24 btn=00000008
+[cellPad] GetData#167280 port3 len=24 btn=00000008
+[cellPad] GetData#167281 port0 len=24 btn=00000008
+[cellPad] GetData#167282 port1 len=24 btn=00000008
+[cellPad] GetData#167283 port2 len=24 btn=00000008
+[cellPad] GetData#167284 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=1075748772 r4=0 r5=80 r6=1075748132
+[cellPad] GetData#167285 port0 len=24 btn=00000008
+[cellPad] GetData#167286 port1 len=24 btn=00000008
+[cellPad] GetData#167287 port2 len=24 btn=00000008
+[cellPad] GetData#167288 port3 len=24 btn=00000008
+[cellPad] GetData#167289 port0 len=24 btn=00000008
+[cellPad] GetData#167290 port1 len=24 btn=00000008
+[cellPad] GetData#167291 port2 len=24 btn=00000008
+[cellPad] GetData#167292 port3 len=24 btn=00000008
+[cellPad] GetData#167293 port0 len=24 btn=00000008
+[cellPad] GetData#167294 port1 len=24 btn=00000008
+[cellPad] GetData#167295 port2 len=24 btn=00000008
+[cellPad] GetData#167296 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[cellPad] GetData#167297 port0 len=24 btn=00000008
+[cellPad] GetData#167298 port1 len=24 btn=00000008
+[cellPad] GetData#167299 port2 len=24 btn=00000008
+[cellPad] GetData#167300 port3 len=24 btn=00000008
+[cellPad] GetData#167301 port0 len=24 btn=00000008
+[cellPad] GetData#167302 port1 len=24 btn=00000008
+[cellPad] GetData#167303 port2 len=24 btn=00000008
+[cellPad] GetData#167304 port3 len=24 btn=00000008
+[cellPad] GetData#167305 port0 len=24 btn=00000008
+[cellPad] GetData#167306 port1 len=24 btn=00000008
+[cellPad] GetData#167307 port2 len=24 btn=00000008
+[cellPad] GetData#167308 port3 len=24 btn=00000008
+[audio-peak] 1248 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#167309 port0 len=24 btn=00000008
+[cellPad] GetData#167310 port1 len=24 btn=00000008
+[cellPad] GetData#167311 port2 len=24 btn=00000008
+[cellPad] GetData#167312 port3 len=24 btn=00000008
+[cellPad] GetData#167313 port0 len=24 btn=00000008
+[cellPad] GetData#167314 port1 len=24 btn=00000008
+[cellPad] GetData#167315 port2 len=24 btn=00000008
+[cellPad] GetData#167316 port3 len=24 btn=00000008
+[cellPad] GetData#167317 port0 len=24 btn=00000008
+[cellPad] GetData#167318 port1 len=24 btn=00000008
+[cellPad] GetData#167319 port2 len=24 btn=00000008
+[cellPad] GetData#167320 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#167321 port0 len=24 btn=00000008
+[cellPad] GetData#167322 port1 len=24 btn=00000008
+[cellPad] GetData#167323 port2 len=24 btn=00000008
+[cellPad] GetData#167324 port3 len=24 btn=00000008
+[cellPad] GetData#167325 port0 len=24 btn=00000008
+[cellPad] GetData#167326 port1 len=24 btn=00000008
+[cellPad] GetData#167327 port2 len=24 btn=00000008
+[cellPad] GetData#167328 port3 len=24 btn=00000008
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[RSX FPS] display=0.00 guest=41.19 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=1075748772 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=116736
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-ring] port 0 ridx=234799 blk=7 ring=[........]
+[audio-peak] 1249 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[usercmd] #83712 arg=0x00000001 handlers=0x0 qid=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=1075748772 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[RSX FPS] display=0.00 guest=41.92 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[audio-peak] 1250 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=1076717960 r4=0 r5=24 r6=8160
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84148480
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[RSX FPS] display=0.00 guest=42.67 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[audio-rate] 197.4 blocks/s (real time 187.5), queue ran dry 0 times, queued 2048 samples, gaps 0 (0 blk), dev 21 paused 0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84150536
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-peak] 1251 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=1075756100 r4=0 r5=84 r6=4294967295
+[audio-ring] port 0 ridx=235199 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=38.31 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=116736
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[audio-peak] 1252 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=1076717960 r4=0 r5=24 r6=8160
+[RSX FPS] display=0.00 guest=43.29 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84148480
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[audio-peak] 1253 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=1075748772 r4=0 r5=80 r6=1075748132
+[audio-ring] port 0 ridx=235599 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=1075753328 r4=0 r5=84 r6=4294967295
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[usercmd] #83968 arg=0x00000001 handlers=0x0 qid=0
+[RSX FPS] display=0.00 guest=40.61 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-peak] 1254 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#168000 port3 len=24 btn=00000000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84148480
+[RSX FPS] display=0.00 guest=42.87 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[audio-peak] 1255 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=1076717960 r4=0 r5=24 r6=8160
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84148480
+[audio-ring] port 0 ridx=235999 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[RSX FPS] display=0.00 guest=37.47 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=1075748772 r4=0 r5=80 r6=1075748132
+[audio-peak] 1256 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[audio-rate] 197.5 blocks/s (real time 187.5), queue ran dry 0 times, queued 2048 samples, gaps 0 (0 blk), dev 21 paused 0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=116736
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=1075748772 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84150536
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=116736
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[RSX FPS] display=0.00 guest=38.71 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=1075748932 r4=0 r5=80 r6=1075748132
+[audio-peak] 1257 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-ring] port 0 ridx=236399 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=1075748932 r4=0 r5=80 r6=1075748132
+[audio-peak] 1258 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=39.22 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[usercmd] #84224 arg=0x00000001 handlers=0x0 qid=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=1075753328 r4=0 r5=84 r6=4294967295
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[audio-peak] 1259 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=39.91 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489753252 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-ring] port 0 ridx=236799 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[audio-peak] 1260 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[RSX FPS] display=0.00 guest=38.46 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=116736
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-peak] 1261 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[RSX FPS] display=0.00 guest=39.55 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[audio-rate] 197.4 blocks/s (real time 187.5), queue ran dry 0 times, queued 2048 samples, gaps 0 (0 blk), dev 21 paused 0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-ring] port 0 ridx=237199 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[audio-peak] 1262 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=116736
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84148480
+[RSX FPS] display=0.00 guest=42.95 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=1075748772 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84150536
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=116736
+[usercmd] #84480 arg=0x00000001 handlers=0x0 qid=0
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=1075748932 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-peak] 1263 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[RSX FPS] display=0.00 guest=42.40 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[gcm-pump] calls=120000 vblank=52178 flip=42266 vcount=75142
+[fmod-probe] f=0053FA10 r3=1075754264 r4=0 r5=72 r6=1075754488
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-ring] port 0 ridx=237599 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-peak] 1264 s: peak 0.0000
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=1076717936 r4=0 r5=24 r6=8160
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[RSX FPS] display=0.00 guest=39.20 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=116736
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=1075748772 r4=0 r5=80 r6=1075748132
+[audio-peak] 1265 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=1075748932 r4=0 r5=80 r6=1075748132
+[RSX FPS] display=0.00 guest=41.95 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=1075754768 r4=0 r5=72 r6=1075754992
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[audio-ring] port 0 ridx=237999 blk=7 ring=[........]
+[audio-peak] 1266 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=44.98 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[audio-rate] 197.4 blocks/s (real time 187.5), queue ran dry 0 times, queued 2048 samples, gaps 0 (0 blk), dev 21 paused 0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=1075748932 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-peak] 1267 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[usercmd] #84736 arg=0x00000001 handlers=0x0 qid=0
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=45.62 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[audio-peak] 1268 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-ring] port 0 ridx=238399 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] PAD_FILE press 0x4000
+[cellPad] GetData#169581 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169585 port0 len=24 btn=00400000
+
+[dbg] > stat
+  uptime   1207.5 s
+  flips    42396
+  last HLE 0x72A577CE (cellGcmGetFlipStatus)
+  vm_base  live
+[cellPad] GetData#169589 port0 len=24 btn=00400000
+[cellPad] GetData#169593 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169597 port0 len=24 btn=00400000
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#169601 port0 len=24 btn=00400000
+[cellPad] GetData#169605 port0 len=0 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169609 port0 len=24 btn=00400000
+[cellPad] GetData#169613 port0 len=24 btn=00400000
+[cellPad] GetData#169617 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#169621 port0 len=24 btn=00400000
+[cellPad] GetData#169625 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=39.36 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[cellPad] GetData#169629 port0 len=24 btn=00400000
+[cellPad] GetData#169633 port0 len=24 btn=00400000
+[cellPad] GetData#169637 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#169641 port0 len=24 btn=00400000
+[cellPad] GetData#169645 port0 len=24 btn=00400000
+[cellPad] GetData#169649 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[cellPad] GetData#169653 port0 len=24 btn=00400000
+[cellPad] GetData#169657 port0 len=24 btn=00400000
+[cellPad] GetData#169661 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#169665 port0 len=24 btn=00400000
+[audio-peak] 1269 s: peak 0.0000
+[cellPad] GetData#169669 port0 len=24 btn=00400000
+[cellPad] GetData#169673 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169677 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[cellPad] GetData#169681 port0 len=24 btn=00400000
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#169685 port0 len=24 btn=00400000
+[cellPad] GetData#169689 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[cellPad] GetData#169693 port0 len=24 btn=00400000
+[cellPad] GetData#169697 port0 len=24 btn=00400000
+[cellPad] GetData#169701 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#169705 port0 len=24 btn=00400000
+[cellPad] GetData#169709 port0 len=24 btn=00400000
+[cellPad] GetData#169713 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[cellPad] GetData#169717 port0 len=24 btn=00400000
+[cellPad] GetData#169721 port0 len=24 btn=00400000
+[cellPad] GetData#169725 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169729 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[cellPad] GetData#169733 port0 len=24 btn=00400000
+[cellPad] GetData#169737 port0 len=24 btn=00400000
+[cellPad] GetData#169741 port0 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=40.45 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=1075754840 r4=0 r5=84 r6=4294967295
+[fmod-probe] f=0053FA10 r3=1075748772 r4=0 r5=80 r6=1075748132
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489753920 r4=0 r5=16 r6=6710808
+[audio-peak] 1270 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=116736
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[audio-ring] port 0 ridx=238799 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+
+[dbg] > pad 0x4000 200
+  pad 0x4000 for 200 polls
+[cellPad] GetData#169829 port0 len=24 btn=00400000
+[cellPad] GetData#169830 port1 len=24 btn=00400000
+[cellPad] GetData#169831 port2 len=24 btn=00400000
+[cellPad] GetData#169832 port3 len=24 btn=00400000
+[cellPad] GetData#169833 port0 len=24 btn=00400000
+[cellPad] GetData#169834 port1 len=24 btn=00400000
+[cellPad] GetData#169835 port2 len=24 btn=00400000
+[cellPad] GetData#169836 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=1075753328 r4=0 r5=84 r6=4294967295
+[cellPad] GetData#169837 port0 len=24 btn=00400000
+[cellPad] GetData#169838 port1 len=24 btn=00400000
+[cellPad] GetData#169839 port2 len=24 btn=00400000
+[cellPad] GetData#169840 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169841 port0 len=24 btn=00400000
+[cellPad] GetData#169842 port1 len=24 btn=00400000
+[cellPad] GetData#169843 port2 len=24 btn=00400000
+[cellPad] GetData#169844 port3 len=24 btn=00400000
+[cellPad] GetData#169845 port0 len=24 btn=00400000
+[cellPad] GetData#169846 port1 len=24 btn=00400000
+[cellPad] GetData#169847 port2 len=24 btn=00400000
+[cellPad] GetData#169848 port3 len=24 btn=00400000
+[cellPad] GetData#169849 port0 len=24 btn=00400000
+[cellPad] GetData#169850 port1 len=24 btn=00400000
+[cellPad] GetData#169851 port2 len=24 btn=00400000
+[cellPad] GetData#169852 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169853 port0 len=24 btn=00400000
+[cellPad] GetData#169854 port1 len=24 btn=00400000
+[cellPad] GetData#169855 port2 len=24 btn=00400000
+[cellPad] GetData#169856 port3 len=24 btn=00400000
+[cellPad] GetData#169857 port0 len=24 btn=00400000
+[cellPad] GetData#169858 port1 len=24 btn=00400000
+[cellPad] GetData#169859 port2 len=24 btn=00400000
+[cellPad] GetData#169860 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#169861 port0 len=24 btn=00400000
+[cellPad] GetData#169862 port1 len=24 btn=00400000
+[cellPad] GetData#169863 port2 len=24 btn=00400000
+[cellPad] GetData#169864 port3 len=24 btn=00400000
+[cellPad] GetData#169865 port0 len=24 btn=00400000
+[cellPad] GetData#169866 port1 len=24 btn=00400000
+[cellPad] GetData#169867 port2 len=24 btn=00400000
+[cellPad] GetData#169868 port3 len=24 btn=00400000
+[RSX FPS] display=0.00 guest=39.82 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169869 port0 len=24 btn=00400000
+[cellPad] GetData#169870 port1 len=24 btn=00400000
+[cellPad] GetData#169871 port2 len=24 btn=00400000
+[cellPad] GetData#169872 port3 len=24 btn=00400000
+[cellPad] GetData#169873 port0 len=24 btn=00400000
+[cellPad] GetData#169874 port1 len=24 btn=00400000
+[cellPad] GetData#169875 port2 len=24 btn=00400000
+[cellPad] GetData#169876 port3 len=24 btn=00400000
+[cellPad] GetData#169877 port0 len=24 btn=00400000
+[cellPad] GetData#169878 port1 len=24 btn=00400000
+[cellPad] GetData#169879 port2 len=24 btn=00400000
+[cellPad] GetData#169880 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169881 port0 len=24 btn=00400000
+[cellPad] GetData#169882 port1 len=24 btn=00400000
+[cellPad] GetData#169883 port2 len=24 btn=00400000
+[cellPad] GetData#169884 port3 len=24 btn=00400000
+[cellPad] GetData#169885 port0 len=24 btn=00400000
+[cellPad] GetData#169886 port1 len=24 btn=00400000
+[cellPad] GetData#169887 port2 len=24 btn=00400000
+[cellPad] GetData#169888 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169889 port0 len=24 btn=00400000
+[cellPad] GetData#169890 port1 len=24 btn=00400000
+[cellPad] GetData#169891 port2 len=24 btn=00400000
+[cellPad] GetData#169892 port3 len=24 btn=00400000
+[audio-peak] 1271 s: peak 0.0000
+[cellPad] GetData#169893 port0 len=24 btn=00400000
+[cellPad] GetData#169894 port1 len=24 btn=00400000
+[cellPad] GetData#169895 port2 len=24 btn=00400000
+[cellPad] GetData#169896 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[cellPad] GetData#169897 port0 len=24 btn=00400000
+[cellPad] GetData#169898 port1 len=24 btn=00400000
+[cellPad] GetData#169899 port2 len=24 btn=00400000
+[cellPad] GetData#169900 port3 len=24 btn=00400000
+[cellPad] GetData#169901 port0 len=24 btn=00400000
+[cellPad] GetData#169902 port1 len=24 btn=00400000
+[cellPad] GetData#169903 port2 len=24 btn=00400000
+[cellPad] GetData#169904 port3 len=24 btn=00400000
+[cellPad] GetData#169905 port0 len=24 btn=00400000
+[cellPad] GetData#169906 port1 len=24 btn=00400000
+[cellPad] GetData#169907 port2 len=24 btn=00400000
+[cellPad] GetData#169908 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169909 port0 len=24 btn=00400000
+[cellPad] GetData#169910 port1 len=24 btn=00400000
+[cellPad] GetData#169911 port2 len=24 btn=00400000
+[cellPad] GetData#169912 port3 len=24 btn=00400000
+[cellPad] GetData#169913 port0 len=24 btn=00400000
+[cellPad] GetData#169914 port1 len=24 btn=00400000
+[cellPad] GetData#169915 port2 len=24 btn=00400000
+[cellPad] GetData#169916 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[cellPad] GetData#169917 port0 len=24 btn=00400000
+[cellPad] GetData#169918 port1 len=24 btn=00400000
+[cellPad] GetData#169919 port2 len=24 btn=00400000
+[cellPad] GetData#169920 port3 len=24 btn=00400000
+[cellPad] GetData#169921 port0 len=24 btn=00400000
+[cellPad] GetData#169922 port1 len=24 btn=00400000
+[cellPad] GetData#169923 port2 len=24 btn=00400000
+[cellPad] GetData#169924 port3 len=24 btn=00400000
+[cellPad] GetData#169925 port0 len=24 btn=00400000
+[cellPad] GetData#169926 port1 len=24 btn=00400000
+[cellPad] GetData#169927 port2 len=24 btn=00400000
+[cellPad] GetData#169928 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169929 port0 len=24 btn=00400000
+[cellPad] GetData#169930 port1 len=24 btn=00400000
+[cellPad] GetData#169931 port2 len=24 btn=00400000
+[cellPad] GetData#169932 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169933 port0 len=24 btn=00400000
+[cellPad] GetData#169934 port1 len=24 btn=00400000
+[cellPad] GetData#169935 port2 len=24 btn=00400000
+[cellPad] GetData#169936 port3 len=24 btn=00400000
+[cellPad] GetData#169937 port0 len=0 btn=00400000
+[cellPad] GetData#169938 port1 len=0 btn=00400000
+[cellPad] GetData#169939 port2 len=0 btn=00400000
+[cellPad] GetData#169940 port3 len=0 btn=00400000
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#169941 port0 len=24 btn=00400000
+[cellPad] GetData#169942 port1 len=24 btn=00400000
+[cellPad] GetData#169943 port2 len=24 btn=00400000
+[cellPad] GetData#169944 port3 len=24 btn=00400000
+[cellPad] GetData#169945 port0 len=24 btn=00400000
+[cellPad] GetData#169946 port1 len=24 btn=00400000
+[cellPad] GetData#169947 port2 len=24 btn=00400000
+[cellPad] GetData#169948 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[cellPad] GetData#169949 port0 len=24 btn=00400000
+[cellPad] GetData#169950 port1 len=24 btn=00400000
+[cellPad] GetData#169951 port2 len=24 btn=00400000
+[cellPad] GetData#169952 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169953 port0 len=24 btn=00400000
+[cellPad] GetData#169954 port1 len=24 btn=00400000
+[cellPad] GetData#169955 port2 len=24 btn=00400000
+[cellPad] GetData#169956 port3 len=24 btn=00400000
+[cellPad] GetData#169957 port0 len=24 btn=00400000
+[cellPad] GetData#169958 port1 len=24 btn=00400000
+[cellPad] GetData#169959 port2 len=24 btn=00400000
+[cellPad] GetData#169960 port3 len=24 btn=00400000
+[cellPad] GetData#169961 port0 len=24 btn=00400000
+[cellPad] GetData#169962 port1 len=24 btn=00400000
+[cellPad] GetData#169963 port2 len=24 btn=00400000
+[cellPad] GetData#169964 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[cellPad] GetData#169965 port0 len=24 btn=00400000
+[cellPad] GetData#169966 port1 len=24 btn=00400000
+[cellPad] GetData#169967 port2 len=24 btn=00400000
+[cellPad] GetData#169968 port3 len=24 btn=00400000
+[cellPad] GetData#169969 port0 len=24 btn=00400000
+[cellPad] GetData#169970 port1 len=24 btn=00400000
+[cellPad] GetData#169971 port2 len=24 btn=00400000
+[cellPad] GetData#169972 port3 len=24 btn=00400000
+[cellPad] GetData#169973 port0 len=24 btn=00400000
+[cellPad] GetData#169974 port1 len=24 btn=00400000
+[cellPad] GetData#169975 port2 len=24 btn=00400000
+[cellPad] GetData#169976 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-rate] 197.5 blocks/s (real time 187.5), queue ran dry 0 times, queued 2048 samples, gaps 0 (0 blk), dev 21 paused 0
+[cellPad] GetData#169977 port0 len=24 btn=00400000
+[cellPad] GetData#169978 port1 len=24 btn=00400000
+[cellPad] GetData#169979 port2 len=24 btn=00400000
+[cellPad] GetData#169980 port3 len=24 btn=00400000
+[RSX FPS] display=0.00 guest=40.82 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[cellPad] GetData#169981 port0 len=24 btn=00400000
+[cellPad] GetData#169982 port1 len=24 btn=00400000
+[cellPad] GetData#169983 port2 len=24 btn=00400000
+[cellPad] GetData#169984 port3 len=24 btn=00400000
+[cellPad] GetData#169985 port0 len=24 btn=00400000
+[cellPad] GetData#169986 port1 len=24 btn=00400000
+[cellPad] GetData#169987 port2 len=24 btn=00400000
+[cellPad] GetData#169988 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#169989 port0 len=24 btn=00400000
+[cellPad] GetData#169990 port1 len=24 btn=00400000
+[cellPad] GetData#169991 port2 len=24 btn=00400000
+[cellPad] GetData#169992 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[usercmd] #84992 arg=0x00000001 handlers=0x0 qid=0
+[cellPad] GetData#169993 port0 len=24 btn=00400000
+[cellPad] GetData#169994 port1 len=24 btn=00400000
+[cellPad] GetData#169995 port2 len=24 btn=00400000
+[cellPad] GetData#169996 port3 len=24 btn=00400000
+[cellPad] GetData#169997 port0 len=24 btn=00400000
+[cellPad] GetData#169998 port1 len=24 btn=00400000
+[cellPad] GetData#169999 port2 len=24 btn=00400000
+[cellPad] GetData#170000 port3 len=24 btn=00400000
+[audio-peak] 1272 s: peak 0.0000
+[cellPad] GetData#170001 port0 len=24 btn=00400000
+[cellPad] GetData#170002 port1 len=24 btn=00400000
+[cellPad] GetData#170003 port2 len=24 btn=00400000
+[cellPad] GetData#170004 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170005 port0 len=24 btn=00400000
+[cellPad] GetData#170006 port1 len=24 btn=00400000
+[cellPad] GetData#170007 port2 len=24 btn=00400000
+[cellPad] GetData#170008 port3 len=24 btn=00400000
+[cellPad] GetData#170009 port0 len=24 btn=00400000
+[cellPad] GetData#170010 port1 len=24 btn=00400000
+[cellPad] GetData#170011 port2 len=24 btn=00400000
+[cellPad] GetData#170012 port3 len=24 btn=00400000
+[cellPad] GetData#170013 port0 len=24 btn=00400000
+[cellPad] GetData#170014 port1 len=24 btn=00400000
+[cellPad] GetData#170015 port2 len=24 btn=00400000
+[cellPad] GetData#170016 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170017 port0 len=24 btn=00400000
+[cellPad] GetData#170018 port1 len=24 btn=00400000
+[cellPad] GetData#170019 port2 len=24 btn=00400000
+[cellPad] GetData#170020 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[cellPad] GetData#170021 port0 len=24 btn=00400000
+[cellPad] GetData#170022 port1 len=24 btn=00400000
+[cellPad] GetData#170023 port2 len=24 btn=00400000
+[cellPad] GetData#170024 port3 len=24 btn=00400000
+[cellPad] GetData#170025 port0 len=24 btn=00400000
+[cellPad] GetData#170026 port1 len=24 btn=00400000
+[cellPad] GetData#170027 port2 len=24 btn=00400000
+[cellPad] GetData#170028 port3 len=24 btn=00400000
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#170029 port0 len=24 btn=00400000
+[cellPad] GetData#170030 port1 len=24 btn=00400000
+[cellPad] GetData#170031 port2 len=24 btn=00400000
+[cellPad] GetData#170032 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170033 port0 len=24 btn=00400000
+[cellPad] GetData#170034 port1 len=24 btn=00400000
+[cellPad] GetData#170035 port2 len=24 btn=00400000
+[cellPad] GetData#170036 port3 len=24 btn=00400000
+[audio-ring] port 0 ridx=239199 blk=7 ring=[........]
+[cellPad] GetData#170037 port0 len=24 btn=00400000
+[cellPad] GetData#170038 port1 len=24 btn=00400000
+[cellPad] GetData#170039 port2 len=24 btn=00400000
+[cellPad] GetData#170040 port3 len=24 btn=00400000
+[cellPad] GetData#170041 port0 len=24 btn=00400000
+[cellPad] GetData#170042 port1 len=24 btn=00400000
+[cellPad] GetData#170043 port2 len=24 btn=00400000
+[cellPad] GetData#170044 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[cellPad] GetData#170045 port0 len=24 btn=00400000
+[cellPad] GetData#170046 port1 len=24 btn=00400000
+[cellPad] GetData#170047 port2 len=24 btn=00400000
+[cellPad] GetData#170048 port3 len=24 btn=00400000
+[cellPad] GetData#170049 port0 len=24 btn=00400000
+[cellPad] GetData#170050 port1 len=24 btn=00400000
+[cellPad] GetData#170051 port2 len=24 btn=00400000
+[cellPad] GetData#170052 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170053 port0 len=24 btn=00400000
+[cellPad] GetData#170054 port1 len=24 btn=00400000
+[cellPad] GetData#170055 port2 len=24 btn=00400000
+[cellPad] GetData#170056 port3 len=24 btn=00400000
+[cellPad] GetData#170057 port0 len=24 btn=00400000
+[cellPad] GetData#170058 port1 len=24 btn=00400000
+[cellPad] GetData#170059 port2 len=24 btn=00400000
+[cellPad] GetData#170060 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170061 port0 len=24 btn=00400000
+[cellPad] GetData#170062 port1 len=24 btn=00400000
+[cellPad] GetData#170063 port2 len=24 btn=00400000
+[cellPad] GetData#170064 port3 len=24 btn=00400000
+[cellPad] GetData#170065 port0 len=24 btn=00400000
+[cellPad] GetData#170066 port1 len=24 btn=00400000
+[cellPad] GetData#170067 port2 len=24 btn=00400000
+[cellPad] GetData#170068 port3 len=24 btn=00400000
+[cellPad] GetData#170069 port0 len=24 btn=00400000
+[cellPad] GetData#170070 port1 len=24 btn=00400000
+[cellPad] GetData#170071 port2 len=24 btn=00400000
+[cellPad] GetData#170072 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170073 port0 len=24 btn=00400000
+[cellPad] GetData#170074 port1 len=24 btn=00400000
+[cellPad] GetData#170075 port2 len=24 btn=00400000
+[cellPad] GetData#170076 port3 len=24 btn=00400000
+[cellPad] GetData#170077 port0 len=24 btn=00400000
+[cellPad] GetData#170078 port1 len=24 btn=00400000
+[cellPad] GetData#170079 port2 len=24 btn=00400000
+[cellPad] GetData#170080 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170081 port0 len=24 btn=00400000
+[cellPad] GetData#170082 port1 len=24 btn=00400000
+[cellPad] GetData#170083 port2 len=24 btn=00400000
+[cellPad] GetData#170084 port3 len=24 btn=00400000
+[cellPad] GetData#170085 port0 len=24 btn=00400000
+[cellPad] GetData#170086 port1 len=24 btn=00400000
+[cellPad] GetData#170087 port2 len=24 btn=00400000
+[cellPad] GetData#170088 port3 len=24 btn=00400000
+[cellPad] GetData#170089 port0 len=24 btn=00400000
+[cellPad] GetData#170090 port1 len=24 btn=00400000
+[cellPad] GetData#170091 port2 len=24 btn=00400000
+[cellPad] GetData#170092 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170093 port0 len=24 btn=00400000
+[cellPad] GetData#170094 port1 len=24 btn=00400000
+[cellPad] GetData#170095 port2 len=24 btn=00400000
+[cellPad] GetData#170096 port3 len=24 btn=00400000
+[RSX FPS] display=0.00 guest=39.99 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[cellPad] GetData#170097 port0 len=24 btn=00400000
+[cellPad] GetData#170098 port1 len=24 btn=00400000
+[cellPad] GetData#170099 port2 len=24 btn=00400000
+[cellPad] GetData#170100 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170101 port0 len=24 btn=00400000
+[cellPad] GetData#170102 port1 len=24 btn=00400000
+[cellPad] GetData#170103 port2 len=24 btn=00400000
+[cellPad] GetData#170104 port3 len=24 btn=00400000
+[cellPad] GetData#170105 port0 len=24 btn=00400000
+[cellPad] GetData#170106 port1 len=24 btn=00400000
+[cellPad] GetData#170107 port2 len=24 btn=00400000
+[cellPad] GetData#170108 port3 len=24 btn=00400000
+[audio-peak] 1273 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[cellPad] GetData#170109 port0 len=24 btn=00400000
+[cellPad] GetData#170110 port1 len=24 btn=00400000
+[cellPad] GetData#170111 port2 len=24 btn=00400000
+[cellPad] GetData#170112 port3 len=24 btn=00400000
+[cellPad] GetData#170113 port0 len=24 btn=00400000
+[cellPad] GetData#170114 port1 len=24 btn=00400000
+[cellPad] GetData#170115 port2 len=24 btn=00400000
+[cellPad] GetData#170116 port3 len=24 btn=00400000
+[cellPad] GetData#170117 port0 len=24 btn=00400000
+[cellPad] GetData#170118 port1 len=24 btn=00400000
+[cellPad] GetData#170119 port2 len=24 btn=00400000
+[cellPad] GetData#170120 port3 len=24 btn=00400000
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[cellPad] GetData#170121 port0 len=24 btn=00400000
+[cellPad] GetData#170122 port1 len=24 btn=00400000
+[cellPad] GetData#170123 port2 len=24 btn=00400000
+[cellPad] GetData#170124 port3 len=24 btn=00400000
+[cellPad] GetData#170125 port0 len=24 btn=00400000
+[cellPad] GetData#170126 port1 len=24 btn=00400000
+[cellPad] GetData#170127 port2 len=24 btn=00400000
+[cellPad] GetData#170128 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[cellPad] GetData#170129 port0 len=24 btn=00400000
+[cellPad] GetData#170130 port1 len=24 btn=00400000
+[cellPad] GetData#170131 port2 len=24 btn=00400000
+[cellPad] GetData#170132 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170133 port0 len=24 btn=00400000
+[cellPad] GetData#170134 port1 len=24 btn=00400000
+[cellPad] GetData#170135 port2 len=24 btn=00400000
+[cellPad] GetData#170136 port3 len=24 btn=00400000
+[cellPad] GetData#170137 port0 len=24 btn=00400000
+[cellPad] GetData#170138 port1 len=24 btn=00400000
+[cellPad] GetData#170139 port2 len=24 btn=00400000
+[cellPad] GetData#170140 port3 len=24 btn=00400000
+[cellPad] GetData#170141 port0 len=24 btn=00400000
+[cellPad] GetData#170142 port1 len=24 btn=00400000
+[cellPad] GetData#170143 port2 len=24 btn=00400000
+[cellPad] GetData#170144 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[cellPad] GetData#170145 port0 len=24 btn=00400000
+[cellPad] GetData#170146 port1 len=24 btn=00400000
+[cellPad] GetData#170147 port2 len=24 btn=00400000
+[cellPad] GetData#170148 port3 len=24 btn=00400000
+[cellPad] GetData#170149 port0 len=24 btn=00400000
+[cellPad] GetData#170150 port1 len=24 btn=00400000
+[cellPad] GetData#170151 port2 len=24 btn=00400000
+[cellPad] GetData#170152 port3 len=24 btn=00400000
+[cellPad] GetData#170153 port0 len=24 btn=00400000
+[cellPad] GetData#170154 port1 len=24 btn=00400000
+[cellPad] GetData#170155 port2 len=24 btn=00400000
+[cellPad] GetData#170156 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[cellPad] GetData#170157 port0 len=24 btn=00400000
+[cellPad] GetData#170158 port1 len=24 btn=00400000
+[cellPad] GetData#170159 port2 len=24 btn=00400000
+[cellPad] GetData#170160 port3 len=24 btn=00400000
+[cellPad] GetData#170161 port0 len=0 btn=00400000
+[cellPad] GetData#170162 port1 len=0 btn=00400000
+[cellPad] GetData#170163 port2 len=0 btn=00400000
+[cellPad] GetData#170164 port3 len=0 btn=00400000
+[cellPad] GetData#170165 port0 len=24 btn=00400000
+[cellPad] GetData#170166 port1 len=24 btn=00400000
+[cellPad] GetData#170167 port2 len=24 btn=00400000
+[cellPad] GetData#170168 port3 len=24 btn=00400000
+[cellPad] GetData#170169 port0 len=24 btn=00400000
+[cellPad] GetData#170170 port1 len=24 btn=00400000
+[cellPad] GetData#170171 port2 len=24 btn=00400000
+[cellPad] GetData#170172 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170173 port0 len=24 btn=00400000
+[cellPad] GetData#170174 port1 len=24 btn=00400000
+[cellPad] GetData#170175 port2 len=24 btn=00400000
+[cellPad] GetData#170176 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170177 port0 len=24 btn=00400000
+[cellPad] GetData#170178 port1 len=24 btn=00400000
+[cellPad] GetData#170179 port2 len=24 btn=00400000
+[cellPad] GetData#170180 port3 len=24 btn=00400000
+[cellPad] GetData#170181 port0 len=24 btn=00400000
+[cellPad] GetData#170182 port1 len=24 btn=00400000
+[cellPad] GetData#170183 port2 len=24 btn=00400000
+[cellPad] GetData#170184 port3 len=24 btn=00400000
+[cellPad] GetData#170185 port0 len=24 btn=00400000
+[cellPad] GetData#170186 port1 len=24 btn=00400000
+[cellPad] GetData#170187 port2 len=24 btn=00400000
+[cellPad] GetData#170188 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170189 port0 len=24 btn=00400000
+[cellPad] GetData#170190 port1 len=24 btn=00400000
+[cellPad] GetData#170191 port2 len=24 btn=00400000
+[cellPad] GetData#170192 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[cellPad] GetData#170193 port0 len=24 btn=00400000
+[cellPad] GetData#170194 port1 len=24 btn=00400000
+[cellPad] GetData#170195 port2 len=24 btn=00400000
+[cellPad] GetData#170196 port3 len=24 btn=00400000
+[cellPad] GetData#170197 port0 len=24 btn=00400000
+[cellPad] GetData#170198 port1 len=24 btn=00400000
+[cellPad] GetData#170199 port2 len=24 btn=00400000
+[cellPad] GetData#170200 port3 len=24 btn=00400000
+[cellPad] GetData#170201 port0 len=24 btn=00400000
+[cellPad] GetData#170202 port1 len=24 btn=00400000
+[cellPad] GetData#170203 port2 len=24 btn=00400000
+[cellPad] GetData#170204 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170205 port0 len=24 btn=00400000
+[cellPad] GetData#170206 port1 len=24 btn=00400000
+[cellPad] GetData#170207 port2 len=24 btn=00400000
+[cellPad] GetData#170208 port3 len=24 btn=00400000
+[cellPad] GetData#170209 port0 len=24 btn=00400000
+[cellPad] GetData#170210 port1 len=24 btn=00400000
+[cellPad] GetData#170211 port2 len=24 btn=00400000
+[cellPad] GetData#170212 port3 len=24 btn=00400000
+[RSX FPS] display=0.00 guest=36.89 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#170213 port0 len=24 btn=00400000
+[cellPad] GetData#170214 port1 len=24 btn=00400000
+[cellPad] GetData#170215 port2 len=24 btn=00400000
+[cellPad] GetData#170216 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-peak] 1274 s: peak 0.0000
+[cellPad] GetData#170217 port0 len=24 btn=00400000
+[cellPad] GetData#170218 port1 len=24 btn=00400000
+[cellPad] GetData#170219 port2 len=24 btn=00400000
+[cellPad] GetData#170220 port3 len=24 btn=00400000
+[cellPad] GetData#170221 port0 len=24 btn=00400000
+[cellPad] GetData#170222 port1 len=24 btn=00400000
+[cellPad] GetData#170223 port2 len=24 btn=00400000
+[cellPad] GetData#170224 port3 len=24 btn=00400000
+[cellPad] GetData#170225 port0 len=24 btn=00400000
+[cellPad] GetData#170226 port1 len=24 btn=00400000
+[cellPad] GetData#170227 port2 len=24 btn=00400000
+[cellPad] GetData#170228 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170229 port0 len=24 btn=00400000
+[cellPad] GetData#170230 port1 len=24 btn=00400000
+[cellPad] GetData#170231 port2 len=24 btn=00400000
+[cellPad] GetData#170232 port3 len=24 btn=00400000
+[cellPad] GetData#170233 port0 len=24 btn=00400000
+[cellPad] GetData#170234 port1 len=24 btn=00400000
+[cellPad] GetData#170235 port2 len=24 btn=00400000
+[cellPad] GetData#170236 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[cellPad] GetData#170237 port0 len=24 btn=00400000
+[cellPad] GetData#170238 port1 len=24 btn=00400000
+[cellPad] GetData#170239 port2 len=24 btn=00400000
+[cellPad] GetData#170240 port3 len=24 btn=00400000
+[cellPad] GetData#170241 port0 len=24 btn=00400000
+[cellPad] GetData#170242 port1 len=24 btn=00400000
+[cellPad] GetData#170243 port2 len=24 btn=00400000
+[cellPad] GetData#170244 port3 len=24 btn=00400000
+[cellPad] GetData#170245 port0 len=24 btn=00400000
+[cellPad] GetData#170246 port1 len=24 btn=00400000
+[cellPad] GetData#170247 port2 len=24 btn=00400000
+[cellPad] GetData#170248 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170249 port0 len=24 btn=00400000
+[cellPad] GetData#170250 port1 len=24 btn=00400000
+[cellPad] GetData#170251 port2 len=24 btn=00400000
+[cellPad] GetData#170252 port3 len=24 btn=00400000
+[cellPad] GetData#170253 port0 len=24 btn=00400000
+[cellPad] GetData#170254 port1 len=24 btn=00400000
+[cellPad] GetData#170255 port2 len=24 btn=00400000
+[cellPad] GetData#170256 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170257 port0 len=24 btn=00400000
+[cellPad] GetData#170258 port1 len=24 btn=00400000
+[cellPad] GetData#170259 port2 len=24 btn=00400000
+[cellPad] GetData#170260 port3 len=24 btn=00400000
+[cellPad] GetData#170261 port0 len=24 btn=00400000
+[cellPad] GetData#170262 port1 len=24 btn=00400000
+[cellPad] GetData#170263 port2 len=24 btn=00400000
+[cellPad] GetData#170264 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170265 port0 len=24 btn=00400000
+[cellPad] GetData#170266 port1 len=24 btn=00400000
+[cellPad] GetData#170267 port2 len=24 btn=00400000
+[cellPad] GetData#170268 port3 len=24 btn=00400000
+[cellPad] GetData#170269 port0 len=24 btn=00400000
+[cellPad] GetData#170270 port1 len=24 btn=00400000
+[cellPad] GetData#170271 port2 len=24 btn=00400000
+[cellPad] GetData#170272 port3 len=24 btn=00400000
+[cellPad] GetData#170273 port0 len=24 btn=00400000
+[cellPad] GetData#170274 port1 len=24 btn=00400000
+[cellPad] GetData#170275 port2 len=24 btn=00400000
+[cellPad] GetData#170276 port3 len=24 btn=00400000
+[audio-ring] port 0 ridx=239599 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170277 port0 len=24 btn=00400000
+[cellPad] GetData#170278 port1 len=24 btn=00400000
+[cellPad] GetData#170279 port2 len=24 btn=00400000
+[cellPad] GetData#170280 port3 len=24 btn=00400000
+[cellPad] GetData#170281 port0 len=24 btn=00400000
+[cellPad] GetData#170282 port1 len=24 btn=00400000
+[cellPad] GetData#170283 port2 len=24 btn=00400000
+[cellPad] GetData#170284 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[cellPad] GetData#170285 port0 len=24 btn=00400000
+[cellPad] GetData#170286 port1 len=24 btn=00400000
+[cellPad] GetData#170287 port2 len=24 btn=00400000
+[cellPad] GetData#170288 port3 len=24 btn=00400000
+[cellPad] GetData#170289 port0 len=24 btn=00400000
+[cellPad] GetData#170290 port1 len=24 btn=00400000
+[cellPad] GetData#170291 port2 len=24 btn=00400000
+[cellPad] GetData#170292 port3 len=24 btn=00400000
+[cellPad] GetData#170293 port0 len=24 btn=00400000
+[cellPad] GetData#170294 port1 len=24 btn=00400000
+[cellPad] GetData#170295 port2 len=24 btn=00400000
+[cellPad] GetData#170296 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170297 port0 len=24 btn=00400000
+[cellPad] GetData#170298 port1 len=24 btn=00400000
+[cellPad] GetData#170299 port2 len=24 btn=00400000
+[cellPad] GetData#170300 port3 len=24 btn=00400000
+[cellPad] GetData#170301 port0 len=24 btn=00400000
+[cellPad] GetData#170302 port1 len=24 btn=00400000
+[cellPad] GetData#170303 port2 len=24 btn=00400000
+[cellPad] GetData#170304 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[cellPad] GetData#170305 port0 len=24 btn=00400000
+[cellPad] GetData#170306 port1 len=24 btn=00400000
+[cellPad] GetData#170307 port2 len=24 btn=00400000
+[cellPad] GetData#170308 port3 len=24 btn=00400000
+[cellPad] GetData#170309 port0 len=24 btn=00400000
+[cellPad] GetData#170310 port1 len=24 btn=00400000
+[cellPad] GetData#170311 port2 len=24 btn=00400000
+[cellPad] GetData#170312 port3 len=24 btn=00400000
+[cellPad] GetData#170313 port0 len=24 btn=00400000
+[cellPad] GetData#170314 port1 len=24 btn=00400000
+[cellPad] GetData#170315 port2 len=24 btn=00400000
+[cellPad] GetData#170316 port3 len=24 btn=00400000
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170317 port0 len=24 btn=00400000
+[cellPad] GetData#170318 port1 len=24 btn=00400000
+[cellPad] GetData#170319 port2 len=24 btn=00400000
+[cellPad] GetData#170320 port3 len=24 btn=00400000
+[cellPad] GetData#170321 port0 len=24 btn=00400000
+[cellPad] GetData#170322 port1 len=24 btn=00400000
+[cellPad] GetData#170323 port2 len=24 btn=00400000
+[cellPad] GetData#170324 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[cellPad] GetData#170325 port0 len=24 btn=00400000
+[cellPad] GetData#170326 port1 len=24 btn=00400000
+[cellPad] GetData#170327 port2 len=24 btn=00400000
+[cellPad] GetData#170328 port3 len=24 btn=00400000
+[audio-peak] 1275 s: peak 0.0000
+[cellPad] GetData#170329 port0 len=24 btn=00400000
+[cellPad] GetData#170330 port1 len=24 btn=00400000
+[cellPad] GetData#170331 port2 len=24 btn=00400000
+[cellPad] GetData#170332 port3 len=24 btn=00400000
+[cellPad] GetData#170333 port0 len=24 btn=00400000
+[cellPad] GetData#170334 port1 len=24 btn=00400000
+[cellPad] GetData#170335 port2 len=24 btn=00400000
+[cellPad] GetData#170336 port3 len=24 btn=00400000
+[RSX FPS] display=0.00 guest=34.94 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170337 port0 len=24 btn=00400000
+[cellPad] GetData#170338 port1 len=24 btn=00400000
+[cellPad] GetData#170339 port2 len=24 btn=00400000
+[cellPad] GetData#170340 port3 len=24 btn=00400000
+[cellPad] GetData#170341 port0 len=24 btn=00400000
+[cellPad] GetData#170342 port1 len=24 btn=00400000
+[cellPad] GetData#170343 port2 len=24 btn=00400000
+[cellPad] GetData#170344 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170345 port0 len=24 btn=00400000
+[cellPad] GetData#170346 port1 len=24 btn=00400000
+[cellPad] GetData#170347 port2 len=24 btn=00400000
+[cellPad] GetData#170348 port3 len=24 btn=00400000
+[cellPad] GetData#170349 port0 len=24 btn=00400000
+[cellPad] GetData#170350 port1 len=24 btn=00400000
+[cellPad] GetData#170351 port2 len=24 btn=00400000
+[cellPad] GetData#170352 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170353 port0 len=24 btn=00400000
+[cellPad] GetData#170354 port1 len=24 btn=00400000
+[cellPad] GetData#170355 port2 len=24 btn=00400000
+[cellPad] GetData#170356 port3 len=24 btn=00400000
+[cellPad] GetData#170357 port0 len=24 btn=00400000
+[cellPad] GetData#170358 port1 len=24 btn=00400000
+[cellPad] GetData#170359 port2 len=24 btn=00400000
+[cellPad] GetData#170360 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170361 port0 len=24 btn=00400000
+[cellPad] GetData#170362 port1 len=24 btn=00400000
+[cellPad] GetData#170363 port2 len=24 btn=00400000
+[cellPad] GetData#170364 port3 len=24 btn=00400000
+[cellPad] GetData#170365 port0 len=24 btn=00400000
+[cellPad] GetData#170366 port1 len=24 btn=00400000
+[cellPad] GetData#170367 port2 len=24 btn=00400000
+[cellPad] GetData#170368 port3 len=24 btn=00400000
+[cellPad] GetData#170369 port0 len=24 btn=00400000
+[cellPad] GetData#170370 port1 len=24 btn=00400000
+[cellPad] GetData#170371 port2 len=24 btn=00400000
+[cellPad] GetData#170372 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170373 port0 len=24 btn=00400000
+[cellPad] GetData#170374 port1 len=24 btn=00400000
+[cellPad] GetData#170375 port2 len=24 btn=00400000
+[cellPad] GetData#170376 port3 len=24 btn=00400000
+[cellPad] GetData#170377 port0 len=24 btn=00400000
+[cellPad] GetData#170378 port1 len=24 btn=00400000
+[cellPad] GetData#170379 port2 len=24 btn=00400000
+[cellPad] GetData#170380 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170381 port0 len=24 btn=00400000
+[cellPad] GetData#170382 port1 len=24 btn=00400000
+[cellPad] GetData#170383 port2 len=24 btn=00400000
+[cellPad] GetData#170384 port3 len=24 btn=00400000
+[cellPad] GetData#170385 port0 len=24 btn=00400000
+[cellPad] GetData#170386 port1 len=24 btn=00400000
+[cellPad] GetData#170387 port2 len=24 btn=00400000
+[cellPad] GetData#170388 port3 len=24 btn=00400000
+[cellPad] GetData#170389 port0 len=24 btn=00400000
+[cellPad] GetData#170390 port1 len=24 btn=00400000
+[cellPad] GetData#170391 port2 len=24 btn=00400000
+[cellPad] GetData#170392 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170393 port0 len=24 btn=00400000
+[cellPad] GetData#170394 port1 len=24 btn=00400000
+[cellPad] GetData#170395 port2 len=24 btn=00400000
+[cellPad] GetData#170396 port3 len=24 btn=00400000
+[cellPad] GetData#170397 port0 len=24 btn=00400000
+[cellPad] GetData#170398 port1 len=24 btn=00400000
+[cellPad] GetData#170399 port2 len=24 btn=00400000
+[cellPad] GetData#170400 port3 len=24 btn=00400000
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[cellPad] GetData#170401 port0 len=24 btn=00400000
+[cellPad] GetData#170402 port1 len=24 btn=00400000
+[cellPad] GetData#170403 port2 len=24 btn=00400000
+[cellPad] GetData#170404 port3 len=24 btn=00400000
+[cellPad] GetData#170405 port0 len=24 btn=00400000
+[cellPad] GetData#170406 port1 len=24 btn=00400000
+[cellPad] GetData#170407 port2 len=24 btn=00400000
+[cellPad] GetData#170408 port3 len=24 btn=00400000
+[cellPad] GetData#170409 port0 len=24 btn=00400000
+[cellPad] GetData#170410 port1 len=24 btn=00400000
+[cellPad] GetData#170411 port2 len=24 btn=00400000
+[cellPad] GetData#170412 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[cellPad] GetData#170413 port0 len=24 btn=00400000
+[cellPad] GetData#170414 port1 len=24 btn=00400000
+[cellPad] GetData#170415 port2 len=24 btn=00400000
+[cellPad] GetData#170416 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170417 port0 len=24 btn=00400000
+[cellPad] GetData#170418 port1 len=24 btn=00400000
+[cellPad] GetData#170419 port2 len=24 btn=00400000
+[cellPad] GetData#170420 port3 len=24 btn=00400000
+[cellPad] GetData#170421 port0 len=24 btn=00400000
+[cellPad] GetData#170422 port1 len=24 btn=00400000
+[cellPad] GetData#170423 port2 len=24 btn=00400000
+[cellPad] GetData#170424 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[GSTACK:hle#416800000 tid=1 nid=0x8461E528] sp=0x0FEFFBC0 cia=0x00000000 lr=0x004FD738 r3=0x0FEFFCC0 r4=0x00000002 r5=0x00000000 r28=0x00000001 r29=0x0FEFFCC0 r31=0x0084F4F8 r30=0x0084F4F8 r13=0x0E007000 tid=1
+      r0 : 004D2448 0FEFFBC0 0071E664 0FEFFCC0 00000002 00000000 00000000 0000FFFF
+      r8 : 46399F10 0071E538 89661488 0084F4F8 46399E5C 0E007000 00000000 00000000
+      r16: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+      r24: 00000000 0FEFFCC0 0084F568 0FEFFFA0 00000001 0FEFFCC0 0084F4F8 0084F4F8
+      rawstk: 00000000 0FEFFC50 00000000 0084F4F8 00000000 003D8570 00000000 0070E698 00000000 003D8A10 00000000 0071E664 00000000 00000000 00000000 0070E698 00000000 00000000 00000000 00000000 00000000 00000000 00000000 0FEFFFB0
+      ARG[0x40003450] vtbl=0x00000000 -> method code=0x00000000 toc=0x00000000 (worker body?)
+      ARG[0x40003E80] vtbl=0x00000000 -> method code=0x00000000 toc=0x00000000 (worker body?)
+[GSTACK:hle#416800000 tid=1 nid=0x8461E528] chain: func_004D23F8+0x50 func_004D2978+0x28 func_004D2AD8+0x16C func_00010360+0x190 func_00010230+0x20
+[GSTACK:hle#416800000 tid=1 nid=0x8461E528] sp=0x0FEFFBC0: func_003D8508+0x68 func_003D88B0+0x160 func_004D23F8+0x50 func_002ACD80+0x10 func_004D2978+0x28 func_003BAAA8+0x44 func_004D2AD8+0x16C func_00010200+0x18 func_00010360+0x190 func_00010230+0x20
+[BCTRL:hle#416800000 tid=1 nid=0x8461E528] tid=1 last 512 indirect targets: 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978 004D2978
+[cellPad] GetData#170425 port0 len=24 btn=00400000
+[cellPad] GetData#170426 port1 len=24 btn=00400000
+[cellPad] GetData#170427 port2 len=24 btn=00400000
+[cellPad] GetData#170428 port3 len=24 btn=00400000
+[cellPad] GetData#170429 port0 len=24 btn=00400000
+[cellPad] GetData#170430 port1 len=24 btn=00400000
+[cellPad] GetData#170431 port2 len=24 btn=00400000
+[cellPad] GetData#170432 port3 len=24 btn=00400000
+[audio-peak] 1276 s: peak 0.0000
+[cellPad] GetData#170433 port0 len=24 btn=00400000
+[cellPad] GetData#170434 port1 len=24 btn=00400000
+[cellPad] GetData#170435 port2 len=24 btn=00400000
+[cellPad] GetData#170436 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170437 port0 len=24 btn=00400000
+[cellPad] GetData#170438 port1 len=24 btn=00400000
+[cellPad] GetData#170439 port2 len=24 btn=00400000
+[cellPad] GetData#170440 port3 len=24 btn=00400000
+[cellPad] GetData#170441 port0 len=24 btn=00400000
+[cellPad] GetData#170442 port1 len=24 btn=00400000
+[cellPad] GetData#170443 port2 len=24 btn=00400000
+[cellPad] GetData#170444 port3 len=24 btn=00400000
+[cellPad] GetData#170445 port0 len=0 btn=00400000
+[cellPad] GetData#170446 port1 len=0 btn=00400000
+[cellPad] GetData#170447 port2 len=0 btn=00400000
+[cellPad] GetData#170448 port3 len=0 btn=00400000
+[RSX FPS] display=0.00 guest=39.95 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170449 port0 len=24 btn=00400000
+[cellPad] GetData#170450 port1 len=24 btn=00400000
+[cellPad] GetData#170451 port2 len=24 btn=00400000
+[cellPad] GetData#170452 port3 len=24 btn=00400000
+[cellPad] GetData#170453 port0 len=24 btn=00400000
+[cellPad] GetData#170454 port1 len=24 btn=00400000
+[cellPad] GetData#170455 port2 len=24 btn=00400000
+[cellPad] GetData#170456 port3 len=24 btn=00400000
+[cellPad] GetData#170457 port0 len=24 btn=00400000
+[cellPad] GetData#170458 port1 len=24 btn=00400000
+[cellPad] GetData#170459 port2 len=24 btn=00400000
+[cellPad] GetData#170460 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170461 port0 len=24 btn=00400000
+[cellPad] GetData#170462 port1 len=24 btn=00400000
+[cellPad] GetData#170463 port2 len=24 btn=00400000
+[cellPad] GetData#170464 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170465 port0 len=24 btn=00400000
+[cellPad] GetData#170466 port1 len=24 btn=00400000
+[cellPad] GetData#170467 port2 len=24 btn=00400000
+[cellPad] GetData#170468 port3 len=24 btn=00400000
+[cellPad] GetData#170469 port0 len=24 btn=00400000
+[cellPad] GetData#170470 port1 len=24 btn=00400000
+[cellPad] GetData#170471 port2 len=24 btn=00400000
+[cellPad] GetData#170472 port3 len=24 btn=00400000
+[cellPad] GetData#170473 port0 len=24 btn=00400000
+[cellPad] GetData#170474 port1 len=24 btn=00400000
+[cellPad] GetData#170475 port2 len=24 btn=00400000
+[cellPad] GetData#170476 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170477 port0 len=24 btn=00400000
+[cellPad] GetData#170478 port1 len=24 btn=00400000
+[cellPad] GetData#170479 port2 len=24 btn=00400000
+[cellPad] GetData#170480 port3 len=24 btn=00400000
+[cellPad] GetData#170481 port0 len=24 btn=00400000
+[cellPad] GetData#170482 port1 len=24 btn=00400000
+[cellPad] GetData#170483 port2 len=24 btn=00400000
+[cellPad] GetData#170484 port3 len=24 btn=00400000
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#170485 port0 len=24 btn=00400000
+[cellPad] GetData#170486 port1 len=24 btn=00400000
+[cellPad] GetData#170487 port2 len=24 btn=00400000
+[cellPad] GetData#170488 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170489 port0 len=24 btn=00400000
+[cellPad] GetData#170490 port1 len=24 btn=00400000
+[cellPad] GetData#170491 port2 len=24 btn=00400000
+[cellPad] GetData#170492 port3 len=24 btn=00400000
+[cellPad] GetData#170493 port0 len=24 btn=00400000
+[cellPad] GetData#170494 port1 len=24 btn=00400000
+[cellPad] GetData#170495 port2 len=24 btn=00400000
+[cellPad] GetData#170496 port3 len=24 btn=00400000
+[cellPad] GetData#170497 port0 len=24 btn=00400000
+[cellPad] GetData#170498 port1 len=24 btn=00400000
+[cellPad] GetData#170499 port2 len=24 btn=00400000
+[cellPad] GetData#170500 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[cellPad] GetData#170501 port0 len=24 btn=00400000
+[cellPad] GetData#170502 port1 len=24 btn=00400000
+[cellPad] GetData#170503 port2 len=24 btn=00400000
+[cellPad] GetData#170504 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-ring] port 0 ridx=239999 blk=7 ring=[........]
+[usercmd] #85248 arg=0x00000001 handlers=0x0 qid=0
+[cellPad] GetData#170505 port0 len=24 btn=00400000
+[cellPad] GetData#170506 port1 len=24 btn=00400000
+[cellPad] GetData#170507 port2 len=24 btn=00400000
+[cellPad] GetData#170508 port3 len=24 btn=00400000
+[cellPad] GetData#170509 port0 len=24 btn=00400000
+[cellPad] GetData#170510 port1 len=24 btn=00400000
+[cellPad] GetData#170511 port2 len=24 btn=00400000
+[cellPad] GetData#170512 port3 len=24 btn=00400000
+[cellPad] GetData#170513 port0 len=24 btn=00400000
+[cellPad] GetData#170514 port1 len=24 btn=00400000
+[cellPad] GetData#170515 port2 len=24 btn=00400000
+[cellPad] GetData#170516 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[cellPad] GetData#170517 port0 len=24 btn=00400000
+[cellPad] GetData#170518 port1 len=24 btn=00400000
+[cellPad] GetData#170519 port2 len=24 btn=00400000
+[cellPad] GetData#170520 port3 len=24 btn=00400000
+[cellPad] GetData#170521 port0 len=24 btn=00400000
+[cellPad] GetData#170522 port1 len=24 btn=00400000
+[cellPad] GetData#170523 port2 len=24 btn=00400000
+[cellPad] GetData#170524 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[cellPad] GetData#170525 port0 len=24 btn=00400000
+[cellPad] GetData#170526 port1 len=24 btn=00400000
+[cellPad] GetData#170527 port2 len=24 btn=00400000
+[cellPad] GetData#170528 port3 len=24 btn=00400000
+[cellPad] GetData#170529 port0 len=24 btn=00400000
+[cellPad] GetData#170530 port1 len=24 btn=00400000
+[cellPad] GetData#170531 port2 len=24 btn=00400000
+[cellPad] GetData#170532 port3 len=24 btn=00400000
+[cellPad] GetData#170533 port0 len=24 btn=00400000
+[cellPad] GetData#170534 port1 len=24 btn=00400000
+[cellPad] GetData#170535 port2 len=24 btn=00400000
+[cellPad] GetData#170536 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[cellPad] GetData#170537 port0 len=24 btn=00400000
+[cellPad] GetData#170538 port1 len=24 btn=00400000
+[cellPad] GetData#170539 port2 len=24 btn=00400000
+[cellPad] GetData#170540 port3 len=24 btn=00400000
+[cellPad] GetData#170541 port0 len=24 btn=00400000
+[cellPad] GetData#170542 port1 len=24 btn=00400000
+[cellPad] GetData#170543 port2 len=24 btn=00400000
+[cellPad] GetData#170544 port3 len=24 btn=00400000
+[cellPad] GetData#170545 port0 len=24 btn=00400000
+[cellPad] GetData#170546 port1 len=24 btn=00400000
+[cellPad] GetData#170547 port2 len=24 btn=00400000
+[cellPad] GetData#170548 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-peak] 1277 s: peak 0.0000
+[cellPad] GetData#170549 port0 len=24 btn=00400000
+[cellPad] GetData#170550 port1 len=24 btn=00400000
+[cellPad] GetData#170551 port2 len=24 btn=00400000
+[cellPad] GetData#170552 port3 len=24 btn=00400000
+[audio-rate] 197.4 blocks/s (real time 187.5), queue ran dry 0 times, queued 2048 samples, gaps 0 (0 blk), dev 21 paused 0
+[cellPad] GetData#170553 port0 len=24 btn=00400000
+[cellPad] GetData#170554 port1 len=24 btn=00400000
+[cellPad] GetData#170555 port2 len=24 btn=00400000
+[cellPad] GetData#170556 port3 len=24 btn=00400000
+[cellPad] GetData#170557 port0 len=24 btn=00400000
+[cellPad] GetData#170558 port1 len=24 btn=00400000
+[cellPad] GetData#170559 port2 len=24 btn=00400000
+[cellPad] GetData#170560 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170561 port0 len=24 btn=00400000
+[cellPad] GetData#170562 port1 len=24 btn=00400000
+[cellPad] GetData#170563 port2 len=24 btn=00400000
+[cellPad] GetData#170564 port3 len=24 btn=00400000
+[RSX FPS] display=0.00 guest=38.13 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170565 port0 len=24 btn=00400000
+[cellPad] GetData#170566 port1 len=24 btn=00400000
+[cellPad] GetData#170567 port2 len=24 btn=00400000
+[cellPad] GetData#170568 port3 len=24 btn=00400000
+[cellPad] GetData#170569 port0 len=24 btn=00400000
+[cellPad] GetData#170570 port1 len=24 btn=00400000
+[cellPad] GetData#170571 port2 len=24 btn=00400000
+[cellPad] GetData#170572 port3 len=24 btn=00400000
+[cellPad] GetData#170573 port0 len=24 btn=00400000
+[cellPad] GetData#170574 port1 len=24 btn=00400000
+[cellPad] GetData#170575 port2 len=24 btn=00400000
+[cellPad] GetData#170576 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[cellPad] GetData#170577 port0 len=24 btn=00400000
+[cellPad] GetData#170578 port1 len=24 btn=00400000
+[cellPad] GetData#170579 port2 len=24 btn=00400000
+[cellPad] GetData#170580 port3 len=24 btn=00400000
+[cellPad] GetData#170581 port0 len=24 btn=00400000
+[cellPad] GetData#170582 port1 len=24 btn=00400000
+[cellPad] GetData#170583 port2 len=24 btn=00400000
+[cellPad] GetData#170584 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170585 port0 len=24 btn=00400000
+[cellPad] GetData#170586 port1 len=24 btn=00400000
+[cellPad] GetData#170587 port2 len=24 btn=00400000
+[cellPad] GetData#170588 port3 len=24 btn=00400000
+[cellPad] GetData#170589 port0 len=24 btn=00400000
+[cellPad] GetData#170590 port1 len=24 btn=00400000
+[cellPad] GetData#170591 port2 len=24 btn=00400000
+[cellPad] GetData#170592 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170593 port0 len=24 btn=00400000
+[cellPad] GetData#170594 port1 len=24 btn=00400000
+[cellPad] GetData#170595 port2 len=24 btn=00400000
+[cellPad] GetData#170596 port3 len=24 btn=00400000
+[cellPad] GetData#170597 port0 len=24 btn=00400000
+[cellPad] GetData#170598 port1 len=24 btn=00400000
+[cellPad] GetData#170599 port2 len=24 btn=00400000
+[cellPad] GetData#170600 port3 len=24 btn=00400000
+[cellPad] GetData#170601 port0 len=24 btn=00400000
+[cellPad] GetData#170602 port1 len=24 btn=00400000
+[cellPad] GetData#170603 port2 len=24 btn=00400000
+[cellPad] GetData#170604 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[cellPad] GetData#170605 port0 len=24 btn=00400000
+[cellPad] GetData#170606 port1 len=24 btn=00400000
+[cellPad] GetData#170607 port2 len=24 btn=00400000
+[cellPad] GetData#170608 port3 len=24 btn=00400000
+[cellPad] GetData#170609 port0 len=24 btn=00400000
+[cellPad] GetData#170610 port1 len=24 btn=00400000
+[cellPad] GetData#170611 port2 len=24 btn=00400000
+[cellPad] GetData#170612 port3 len=24 btn=00400000
+[cellPad] GetData#170613 port0 len=24 btn=00400000
+[cellPad] GetData#170614 port1 len=24 btn=00400000
+[cellPad] GetData#170615 port2 len=24 btn=00400000
+[cellPad] GetData#170616 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[cellPad] GetData#170617 port0 len=24 btn=00400000
+[cellPad] GetData#170618 port1 len=24 btn=00400000
+[cellPad] GetData#170619 port2 len=24 btn=00400000
+[cellPad] GetData#170620 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[cellPad] GetData#170621 port0 len=24 btn=00400000
+[cellPad] GetData#170622 port1 len=24 btn=00400000
+[cellPad] GetData#170623 port2 len=24 btn=00400000
+[cellPad] GetData#170624 port3 len=24 btn=00400000
+[cellPad] GetData#170625 port0 len=24 btn=00400000
+[cellPad] GetData#170626 port1 len=24 btn=00400000
+[cellPad] GetData#170627 port2 len=24 btn=00400000
+[cellPad] GetData#170628 port3 len=24 btn=00400000
+[cellPad] GetData#170629 port0 len=24 btn=00400000
+[cellPad] GetData#170630 port1 len=24 btn=00400000
+[cellPad] GetData#170631 port2 len=24 btn=00400000
+[cellPad] GetData#170632 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#170633 port0 len=24 btn=00400000
+[cellPad] GetData#170634 port1 len=24 btn=00400000
+[cellPad] GetData#170635 port2 len=24 btn=00400000
+[cellPad] GetData#170636 port3 len=24 btn=00400000
+[cellPad] GetData#170637 port0 len=24 btn=00400000
+[cellPad] GetData#170638 port1 len=24 btn=00400000
+[cellPad] GetData#170639 port2 len=24 btn=00400000
+[cellPad] GetData#170640 port3 len=24 btn=00400000
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-peak] 1278 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=267381008 r4=0 r5=560 r6=0
+[RSX FPS] display=0.00 guest=40.41 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-ring] port 0 ridx=240399 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[audio-peak] 1279 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=35.88 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[audio-peak] 1280 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=38.91 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[audio-ring] port 0 ridx=240799 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[audio-peak] 1281 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[usercmd] #85504 arg=0x00000001 handlers=0x0 qid=0
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[RSX FPS] display=0.00 guest=41.81 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[audio-peak] 1282 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[audio-rate] 197.5 blocks/s (real time 187.5), queue ran dry 0 times, queued 2048 samples, gaps 0 (0 blk), dev 21 paused 0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[RSX FPS] display=0.00 guest=39.86 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[audio-peak] 1283 s: peak 0.0000
+[audio-ring] port 0 ridx=241199 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=36.93 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[audio-peak] 1284 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=36.98 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=1075749012 r4=0 r5=80 r6=1075748132
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-peak] 1285 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-ring] port 0 ridx=241599 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=267381008 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[RSX FPS] display=0.00 guest=33.53 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267381008 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[audio-peak] 1286 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[usercmd] #85760 arg=0x00000001 handlers=0x0 qid=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=40.84 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[audio-peak] 1287 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-ring] port 0 ridx=241999 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[audio-rate] 197.5 blocks/s (real time 187.5), queue ran dry 0 times, queued 2048 samples, gaps 0 (0 blk), dev 21 paused 0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[RSX FPS] display=0.00 guest=38.40 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489753904 r4=0 r5=20 r6=6710824
+[audio-peak] 1288 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=267381008 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[RSX FPS] display=0.00 guest=40.80 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-peak] 1289 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[audio-ring] port 0 ridx=242399 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=267381008 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[RSX FPS] display=0.00 guest=40.99 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-peak] 1290 s: peak 0.0000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=8941576 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[cellPad] GetData#172000 port3 len=24 btn=00000000
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=1050924809
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[usercmd] #86016 arg=0x00000001 handlers=0x0 qid=0
+[audio-peak] 1291 s: peak 0.0000
+[RSX FPS] display=0.00 guest=40.71 avg_ms=0.00 p95_ms=0.00 max_ms=0.00 age_s=0.00 clock=host_present_call window=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=267380208 r4=0 r5=560 r6=84281610
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[audio-ring] port 0 ridx=242799 blk=7 ring=[........]
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[fmod-probe] f=0053FA10 r3=1075748852 r4=0 r5=80 r6=1075748132
+[fmod-probe] f=0053FA10 r3=3489754100 r4=0 r5=72 r6=0
+[vk-dump] frame 1280x720 nonzero=0 center=000000 sum=00000000
+[fmod-probe] f=0053FA10 r3=267380368 r4=0 r5=560 r6=0
