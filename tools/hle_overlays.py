@@ -3008,7 +3008,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACH
 AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
     path="libs/audio/cellAudio.c",
     base_sha256="58b026308ed925e5a7894387b2fc2accaf66dd5b48579509625db708b5db6f52",
-    patched_sha256="2f9a01298200f52ba950098cd03ab44791c2a04202ffb69c0ec9913a674fb989",
+    patched_sha256="04bdcb7c21bc60452eea8c76fbb7fad8a5001f326fca727737e64582b9c140db",
     compile=False,   # compiled inside the runtime build; the sha check is the gate here
     replacements=(
         (
@@ -3123,76 +3123,7 @@ static inline void st_be_f32(float* p, float v)
             """        for (u32 s = 0; s < CELL_AUDIO_BLOCK_SAMPLES; s++) {
             float left, right;
             if (nch >= 2) {""",
-            """        /* B-022b gap concealment: an all-zero block when the mix reads it is
-         * one the guest's audio engine did not write in time -- heavy game
-         * frames starve its thread (device log: 34 runs / 50 blocks per 5 s
-         * of play, zero in the menus), and the silent hole is heard as a
-         * rattle of clicks at the hole rate (the \"зззз\" of play; the menus
-         * were already saved by the seam repair below). PS3's cellAudio keeps
-         * a continuous stream there, so the hole is missing output. Hide it
-         * with the last good block -- the standard streamed-audio conceal:
-         * a decaying repeat whose head crossfades from where the live output
-         * left off, and whose tail crossfades (\"afterglow\") into the next
-         * live block, so neither the loop point nor the return to live audio
-         * steps. Measured on a 440 Hz test the sample-to-sample max stays at
-         * the signal's own slope (0.122) where a silent hole steps 0.45.
-         * Runs past 8 blocks (43 ms) are real silence (a music pause) and are
-         * left as silence. */
-        { static float last_good[CELL_AUDIO_PORT_MAX][CELL_AUDIO_BLOCK_SAMPLES * 8];
-          static float fill[CELL_AUDIO_BLOCK_SAMPLES * 8];
-          static float glow[CELL_AUDIO_PORT_MAX][8];
-          static u32  seen_nch[CELL_AUDIO_PORT_MAX];
-          static u8   prev_nz[CELL_AUDIO_PORT_MAX];
-          static u8   gap_run[CELL_AUDIO_PORT_MAX];
-          static u8   glow_on[CELL_AUDIO_PORT_MAX];
-          const u32 n = CELL_AUDIO_BLOCK_SAMPLES * nch;
-          int nz = 0;
-          if (n <= CELL_AUDIO_BLOCK_SAMPLES * 8)
-              for (u32 k = 0; k < n; k++) if (src[k] != 0.0f) { nz = 1; break; }
-          if (nz) {
-              if (n <= CELL_AUDIO_BLOCK_SAMPLES * 8) memcpy(last_good[p], src, n * sizeof(float));
-              seen_nch[p] = nch; prev_nz[p] = 1; gap_run[p] = 0;
-              if (glow_on[p]) {   /* fade the live block in from the fill's tail */
-                  const u32 E = (n >= 64) ? 32 : n / 4;
-                  for (u32 k = 0; k < E && k < n; k++) {
-                      const float t = (float)k / (float)E;
-                      const float v = ld_be_f32(&src[k * nch]);
-                      float r[8]; u32 c2;
-                      for (c2 = 0; c2 < nch && c2 < 8; c2++) r[c2] = glow[p][c2] * (1.0f - t) + ld_be_f32(&src[k * nch + c2]) * t;
-                      for (c2 = 0; c2 < nch && c2 < 8; c2++) st_be_f32(&src[k * nch + c2], r[c2]);
-                      (void)v;
-                  }
-                  glow_on[p] = 0;
-              }
-          } else if (prev_nz[p] && gap_run[p] < 8 && seen_nch[p] == nch &&
-                     n <= CELL_AUDIO_BLOCK_SAMPLES * 8) {
-              const float* lg = last_good[p];
-              const float dec = (gap_run[p] == 0) ? 0.9f : (gap_run[p] == 1) ? 0.75f : 0.55f;
-              const u32 E = (n >= 64) ? 32 : n / 4;
-              u32 k, c2;
-              for (k = 0; k < n; k++) {
-                  const float t_head = (k < E) ? (float)k / (float)E : 1.0f;
-                  const float t_tail = (k + E >= n) ? (float)(n - 1 - k) / (float)E : 1.0f;
-                  for (c2 = 0; c2 < nch && c2 < 8; c2++) {
-                      float v = lg[k * nch + c2] * dec;
-                      if (k < E) v = lg[n - 1 + c2] * (1.0f - t_head) + v * t_head;
-                      if (k + E >= n) v = lg[n - 1 + c2] * dec * (1.0f - t_tail) + v * t_tail;
-                      fill[k * nch + c2] = v;
-                  }
-              }
-              for (c2 = 0; c2 < nch && c2 < 8; c2++) glow[p][c2] = fill[(n - 1) * nch + c2];
-              glow_on[p] = 1;
-              src = fill;
-              gap_run[p]++;
-          } else {
-              if (gap_run[p] < 8) gap_run[p]++;
-              prev_nz[p] = 0;
-              glow_on[p] = 0;
-          }
-        }
-
-
-        /* B-022 «зззз» seam repair v2: on every 512-sample FMOD chunk seam
+            """        /* B-022 «зззз» seam repair v2: on every 512-sample FMOD chunk seam
          * (every second block) the guest's port block opens with a STALE
          * first sample -- a per-channel constant frozen bit-exact across the
          * whole session (device capture: 1401 seams with identical bits),
@@ -3210,9 +3141,7 @@ static inline void st_be_f32(float* p, float v)
          * The port capture keeps the raw guest bytes (it dumps above); this
          * repair feeds the mix and the AUDIO_WAV capture. */
         { static float seam_y0[CELL_AUDIO_PORT_MAX][2][8];
-          static unsigned char phase[CELL_AUDIO_PORT_MAX];
           static unsigned char have[CELL_AUDIO_PORT_MAX];
-          const unsigned ph = phase[p] & 1;
           if (have[p]) {
               for (u32 ch = 0; ch < nch && ch < 8; ch++) {
                   const float y0 = ld_be_f32(&src[0 * nch + ch]);
@@ -3221,54 +3150,126 @@ static inline void st_be_f32(float* p, float v)
                   const float trend = 2.0f * y1 - y2;
                   float d = y0 - trend;
                   if (d < 0.0f) d = -d;
-                  const int frozen = (y0 == seam_y0[p][ph][ch]) && (y0 != 0.0f);
+                  /* frozen: bit-identical to EITHER of the last two blocks'
+                   * y0 (raw) and non-zero. Comparing both, not a parity slot,
+                   * keeps the detector immune to phase drift after a gap or a
+                   * dropped block -- one such seam escaped the old parity form
+                   * on the device capture (block 1268 of 2812). Real audio
+                   * never repeats a float bit-exactly block to block. */
+                  const int frozen = (y0 != 0.0f) &&
+                      (y0 == seam_y0[p][0][ch] || y0 == seam_y0[p][1][ch]);
                   const int audible = (y1 > 0.01f || y1 < -0.01f || y2 > 0.01f || y2 < -0.01f);
                   if (frozen || (d > 0.02f && audible))
                       st_be_f32(&src[0 * nch + ch], trend);
-                  seam_y0[p][ph][ch] = y0;   /* raw: the frozen test compares RAW y0 */
+                  seam_y0[p][1][ch] = seam_y0[p][0][ch];   /* shift the history */
+                  seam_y0[p][0][ch] = y0;
               }
           } else {
-              for (u32 ch = 0; ch < nch && ch < 8; ch++)
-                  seam_y0[p][ph][ch] = ld_be_f32(&src[0 * nch + ch]);
+              for (u32 ch = 0; ch < nch && ch < 8; ch++) {
+                  const float y0 = ld_be_f32(&src[0 * nch + ch]);
+                  seam_y0[p][0][ch] = y0; seam_y0[p][1][ch] = y0;
+              }
           }
-          phase[p] = (unsigned char)(ph ^ 1);
           have[p] = 1;
         }
 
-        /* B-022d full-fix layer 3: an adaptive de-click at the block edges.
-         * The seam repair and the gap concealment above remove the two known
-         * corruptors; this catches whatever else steps across a block edge --
-         * the generic safety net. A jump larger than 3x the block's own slope
-         * (measured as its max sample-to-sample delta) is smoothed over 4
-         * samples. Real transients sit inside blocks whose slope is already
-         * large, so their ratio stays under 3 and they pass untouched. */
+        /* B-022b gap concealment (rewritten, strict indexing): an all-zero
+         * block when the mix reads it is one the guest's audio engine did not
+         * write in time -- heavy game frames starve its thread (device log: 34
+         * runs / 50 blocks per 5 s of play, zero in the menus) and the silent
+         * hole is heard as a rattle of clicks. Hide it with the last good
+         * block: a decaying repeat whose head crossfades from where the live
+         * output left off and whose tail (\"afterglow\") crossfades into the
+         * next live block. CONVENTIONS (the crash of the first version came
+         * from mixing these up): the block is F = CELL_AUDIO_BLOCK_SAMPLES
+         * frames x nch channels interleaved; the flat index of (frame s,
+         * channel c) is s*nch+c; the ring stores BIG-ENDIAN floats, so every
+         * sample is read/written through ld_be_f32/st_be_f32. Runs past 8
+         * blocks (43 ms) are real silence and stay silence. */
+        { static float last_good[CELL_AUDIO_PORT_MAX][CELL_AUDIO_BLOCK_SAMPLES * 8];
+          static float fill[CELL_AUDIO_BLOCK_SAMPLES * 8];
+          static float glow[CELL_AUDIO_PORT_MAX][8];
+          static u32  seen_nch[CELL_AUDIO_PORT_MAX];
+          static u8   prev_nz[CELL_AUDIO_PORT_MAX];
+          static u8   gap_run[CELL_AUDIO_PORT_MAX];
+          static u8   glow_on[CELL_AUDIO_PORT_MAX];
+          const u32 F = CELL_AUDIO_BLOCK_SAMPLES;
+          const u32 n = F * nch;
+          int nz = 0;
+          if (n <= F * 8)
+              for (u32 k = 0; k < n; k++) if (src[k] != 0u) { nz = 1; break; }
+          if (nz) {
+              if (n <= F * 8) memcpy(last_good[p], src, n * sizeof(float));
+              seen_nch[p] = nch; prev_nz[p] = 1; gap_run[p] = 0;
+              if (glow_on[p]) {
+                  const u32 E = (F >= 64) ? 32u : F / 4u;
+                  for (u32 s = 0; s < E; s++) {
+                      const float t = (float)s / (float)E;
+                      for (u32 c = 0; c < nch && c < 8; c++) {
+                          const float cur = ld_be_f32(&src[s * nch + c]);
+                          st_be_f32(&src[s * nch + c], glow[p][c] * (1.0f - t) + cur * t);
+                      }
+                  }
+                  glow_on[p] = 0;
+              }
+          } else if (prev_nz[p] && gap_run[p] < 8 && seen_nch[p] == nch && n <= F * 8) {
+              const float* lg = last_good[p];
+              const float dec = (gap_run[p] == 0) ? 0.9f : (gap_run[p] == 1) ? 0.75f : 0.55f;
+              const u32 E = (F >= 64) ? 32u : F / 4u;
+              for (u32 s = 0; s < F; s++) {
+                  const float t_head = (s < E) ? (float)s / (float)E : 1.0f;
+                  const float t_tail = (s + E >= F) ? (float)(F - 1 - s) / (float)E : 1.0f;
+                  for (u32 c = 0; c < nch && c < 8; c++) {
+                      float v = ld_be_f32(&lg[s * nch + c]) * dec;
+                      if (s < E) v = ld_be_f32(&lg[(F - 1) * nch + c]) * (1.0f - t_head) + v * t_head;
+                      if (s + E >= F) v = ld_be_f32(&lg[(F - 1) * nch + c]) * dec * (1.0f - t_tail) + v * t_tail;
+                      st_be_f32(&fill[s * nch + c], v);
+                  }
+              }
+              for (u32 c = 0; c < nch && c < 8; c++) glow[p][c] = ld_be_f32(&fill[(F - 1) * nch + c]);
+              glow_on[p] = 1;
+              src = fill;
+              gap_run[p]++;
+          } else {
+              if (gap_run[p] < 8) gap_run[p]++;
+              prev_nz[p] = 0;
+              glow_on[p] = 0;
+          }
+        }
+
+        /* B-022d layer 3, adaptive de-click at the block edge (strict
+         * indexing, BE through ld_be_f32/st_be_f32): a jump into the block
+         * larger than 3x the block's own max sample-to-sample slope is
+         * smoothed over 4 frames. Real transients live inside blocks whose
+         * slope is already large, so they pass untouched. */
         { static float edge_prev[CELL_AUDIO_PORT_MAX][8];
           static u8  edge_have[CELL_AUDIO_PORT_MAX];
-          const u32 n2 = CELL_AUDIO_BLOCK_SAMPLES * nch;
-          if (nch <= 8 && n2 <= CELL_AUDIO_BLOCK_SAMPLES * 8) {
+          const u32 F = CELL_AUDIO_BLOCK_SAMPLES;
+          if (nch >= 1 && nch <= 8) {
               float slope = 0.0f;
-              for (u32 k = 1; k < n2; k += nch) {
-                  for (u32 c2 = 0; c2 < nch; c2++) {
-                      float d = src[k + c2] - src[k - nch + c2];
+              for (u32 s = 1; s < F; s++) {
+                  for (u32 c = 0; c < nch; c++) {
+                      float d = ld_be_f32(&src[s * nch + c]) - ld_be_f32(&src[(s - 1) * nch + c]);
                       if (d < 0.0f) d = -d;
                       if (d > slope) slope = d;
                   }
               }
               if (edge_have[p] && slope > 1e-6f) {
-                  for (u32 c2 = 0; c2 < nch; c2++) {
-                      float d = src[c2] - edge_prev[p][c2];
+                  for (u32 c = 0; c < nch && c < 8; c++) {
+                      float d = ld_be_f32(&src[c]) - edge_prev[p][c];
                       if (d < 0.0f) d = -d;
                       if (d > 3.0f * slope) {
-                          const float from = edge_prev[p][c2], to = src[c2];
-                          for (u32 k = 0; k < 4; k++) {
-                              const float t = (k + 1) / 5.0f;
-                              st_be_f32(&src[k * nch + c2], from + (to - from) * t);
+                          const float from = edge_prev[p][c];
+                          const float to = ld_be_f32(&src[c]);
+                          for (u32 s = 0; s < 4; s++) {
+                              const float t = (s + 1) / 5.0f;
+                              st_be_f32(&src[s * nch + c], from + (to - from) * t);
                           }
                       }
                   }
               }
-              for (u32 c2 = 0; c2 < nch; c2++)
-                  edge_prev[p][c2] = src[(CELL_AUDIO_BLOCK_SAMPLES - 1) * nch + c2];
+              for (u32 c = 0; c < nch && c < 8; c++)
+                  edge_prev[p][c] = ld_be_f32(&src[(F - 1) * nch + c]);
               edge_have[p] = 1;
           }
         }

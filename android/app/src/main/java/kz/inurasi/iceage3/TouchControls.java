@@ -873,50 +873,50 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
      * face diamond low, right stick mid, R3 above it. */
     private void placeDefaults(int w, int h) {
         u = h / 10f;
-        stickR = 1.55f * u;
-        float dx = 2.6f * u, dy = 4.0f * u, db = 1.1f * u, dr = 0.8f * u;
-        place(UP, dx, dy - db, dr, dr);
-        place(DOWN, dx, dy + db, dr, dr);
-        place(LEFT, dx - db, dy, dr, dr);
-        place(RIGHT, dx + db, dy, dr, dr);
-        ls.homeX = 2.7f * u; ls.homeY = h - 2.6f * u;
-        ls.fx = ls.homeX / w; ls.fy = ls.homeY / h;
-        float sw = 2.15f * u, sh = 0.85f * u;
-        place(L2, 1.85f * u, 0.55f * u, sw, sh);
-        place(L1, 1.85f * u, 1.80f * u, sw, sh);
-        place(R2, w - 1.85f * u, 0.55f * u, sw, sh);
-        place(R1, w - 1.85f * u, 1.80f * u, sw, sh);
-        float fb = 1.7f * u, fr = 1.3f * u;
-        float fx = w - 2.85f * u, fy = h - 2.85f * u;
+        stickR = 1.3f * u;
+        float fb = 1.05f * u, fr = 1.1f * u;                       // face buttons: spacing, size
+        float fx = w - 2.3f * u, fy = h - 2.6f * u;
         place(TRIANGLE, fx, fy - fb, fr, fr);
         place(CROSS, fx, fy + fb, fr, fr);
         place(SQUARE, fx - fb, fy, fr, fr);
         place(CIRCLE, fx + fb, fy, fr, fr);
-        rs.homeX = w - 7.3f * u; rs.homeY = h - 3.1f * u;
+        place(R3, fx - 2.4f * u, h - 1.0f * u, 0.9f * u, 0.9f * u);
+        float sw = 1.7f * u, sh = 0.85f * u;                       // shoulders
+        place(L2, 1.3f * u, 0.75f * u, sw, sh);
+        place(L1, 1.3f * u, 1.85f * u, sw, sh);
+        place(R2, w - 1.3f * u, 0.75f * u, sw, sh);
+        place(R1, w - 1.3f * u, 1.85f * u, sw, sh);
+        float dx = 1.9f * u, dy = 4.3f * u, db = 0.8f * u, dr = 0.75f * u;   // D-pad
+        place(UP, dx, dy - db, dr, dr);
+        place(DOWN, dx, dy + db, dr, dr);
+        place(LEFT, dx - db, dy, dr, dr);
+        place(RIGHT, dx + db, dy, dr, dr);
+        place(SELECT, w / 2f - 1.1f * u, 0.55f * u, 1.7f * u, 0.65f * u);
+        place(START, w / 2f + 1.1f * u, 0.55f * u, 1.7f * u, 0.65f * u);
+        ls.homeX = 3.4f * u; ls.homeY = h - 2.4f * u;
+        ls.fx = ls.homeX / w; ls.fy = ls.homeY / h;
+        rs.homeX = w - 5.6f * u; rs.homeY = h - 4.6f * u;
         rs.fx = rs.homeX / w; rs.fy = rs.homeY / h;
-        place(R3, rs.homeX, rs.homeY - 2.6f * u, 1.05f * u, 1.05f * u);
-        place(SELECT, w / 2f - 1.75f * u, 0.55f * u, 1.85f * u, 0.72f * u);
-        place(START, w / 2f + 1.75f * u, 0.55f * u, 1.85f * u, 0.72f * u);
     }
 
     /** The default size each control had before the user's scale, in u units. */
     private float defaultW(Btn b) {
         switch (b.mask) {
-            case L2: case R2: case L1: case R1: return 2.15f * u;
-            case SELECT: case START: return 1.85f * u;
-            case UP: case DOWN: case LEFT: case RIGHT: return 0.8f * u;
-            case R3: return 1.05f * u;
-            default: return 1.3f * u;                          // the face buttons
+            case L2: case R2: case L1: case R1: return 1.7f * u;
+            case SELECT: case START: return 1.7f * u;
+            case UP: case DOWN: case LEFT: case RIGHT: return 0.75f * u;
+            case R3: return 0.9f * u;
+            default: return 1.1f * u;                          // the face buttons
         }
     }
 
     private float defaultH(Btn b) {
         switch (b.mask) {
             case L2: case R2: case L1: case R1: return 0.85f * u;
-            case SELECT: case START: return 0.72f * u;
-            case UP: case DOWN: case LEFT: case RIGHT: return 0.8f * u;
-            case R3: return 1.05f * u;
-            default: return 1.3f * u;
+            case SELECT: case START: return 0.65f * u;
+            case UP: case DOWN: case LEFT: case RIGHT: return 0.75f * u;
+            case R3: return 0.9f * u;
+            default: return 1.1f * u;
         }
     }
 
