@@ -463,7 +463,27 @@ jobs:
             export IA3_KEYSTORE_PASS="${IA3_KEYSTORE_PASS:-$(python -c 'import secrets; print(secrets.token_urlsafe(24))')}"
             export IA3_KEY_ALIAS="${IA3_KEY_ALIAS:-iceage3}"
           fi
-          JOBS=4 android/build_apk.sh "${RELEASE_ARGS[@]}" 2>&1 | tee "$RUN_DIR/apk-console.log"
+          # Maven Central отдаёт 429 Too Many Requests под нагрузкой — 25.12
+          # это убило сборку APK (BUILD FAILED in 2m 14s, 9 identical failures
+          # downloading poms) ПОСЛЕ того, как libmain.so (737 МБ) уже собрался.
+          # Gradle-шаг идемпотентен (кэш зависимостей уже тёплый), поэтому
+          # повторяем его до 4 раз с паузой, а не теряем час сборки из-за
+          # транзиентного лимита.
+          ok=0
+          for attempt in 1 2 3 4; do
+            echo "::notice title=APK build attempt $attempt::сборка APK"
+            if JOBS=4 android/build_apk.sh "${RELEASE_ARGS[@]}" 2>&1 | tee "$RUN_DIR/apk-console.log"; then
+              ok=1; break
+            fi
+            if grep -q "Received status code 429\|status code 429 from server\|Could not GET" "$RUN_DIR/apk-console.log" 2>/dev/null; then
+              echo "::warning title=APK build attempt $attempt::Maven Central 429 — повтор через $((attempt * 60)) с"
+              sleep $((attempt * 60))
+            else
+              echo "::error title=APK build::не 429 — повторять бессмысленно, см. apk-console.log"
+              break
+            fi
+          done
+          [ "$ok" = 1 ] || { echo "::error::сборка APK не удалась после повторов"; exit 1; }
 
       - name: Загрузка APK как артефакта
         uses: actions/upload-artifact@v7
