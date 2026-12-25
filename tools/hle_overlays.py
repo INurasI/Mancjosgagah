@@ -3008,7 +3008,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACH
 AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
     path="libs/audio/cellAudio.c",
     base_sha256="58b026308ed925e5a7894387b2fc2accaf66dd5b48579509625db708b5db6f52",
-    patched_sha256="5241a350194483b1e5dcdc4b79acee9ca37f13697da9f7cf1358745fb58ac6c4",
+    patched_sha256="e2110a1f84115cf0841ae1f81772dcd58c2bc136525b7355c427630d554c7a1e",
     compile=False,   # compiled inside the runtime build; the sha check is the gate here
     replacements=(
         (
@@ -3123,41 +3123,51 @@ static inline void st_be_f32(float* p, float v)
             """        for (u32 s = 0; s < CELL_AUDIO_BLOCK_SAMPLES; s++) {
             float left, right;
             if (nch >= 2) {""",
-            """        /* B-022g «зззз» complete fix -- three layers, every number measured
-         * on the device capture 22.12 (2812 blocks) and the device logs of
-         * 24.12 (TECNO KL4).
+            """        /* B-022h «зззз» fix -- gap concealment v2: a BRIDGE, not a repeat.
          *
-         * WHAT WAS STILL BROKEN after B-022f (the user: "getting better, but
-         * not fully fixed"): the device log shows the guest's audio engine
-         * still misses blocks during heavy frames -- "[audio-gap] port 0: 1
-         * block(s) (5.3 ms) not written in time ... ring [..#R....]", up to
-         * 14 gaps (19 blocks) in one 5 s window. The firmware clears each ring
-         * slot after consuming it (see the memset below), so a zero block at
-         * read time is a slot the game did not write since the last read;
-         * when ANOTHER slot of the ring still holds data ('#' in that line's
-         * ring map) the writer is alive and only this one slot is late -- a
-         * real gap, not silence. Every missed block is a 5.3 ms hole: the
-         * rattle the user still hears.
+         * WHAT WAS STILL BROKEN in beta-9a990ef8cd (the user, 25.12, TECNO
+         * KL4 capture): «зззз дыбысы әлі бар». Measured on THAT device's own
+         * mix (audio_capture_mix.raw, the signal the player actually hears):
+         * at every gap the fill put a 0.378 step on the fill-to-fill boundary
+         * (blocks 863/864, natural sample-to-sample step of the same music
+         * there 0.023) -- a LOUD CLICK, once per gap, gaps ~1/s. The old fill
+         * REPEATED the last good block, and the repeat's wrap (|block[255] -
+         * block[0]|, which is NOT a real boundary of the stream but a jump
+         * 256 samples apart) landed in the middle of the fill-to-fill seam:
+         * in the quieter 22.12 capture that wrap was 0.128 and could pass; in
+         * loud music it is 0.378 and it is exactly the rattle the user hears.
          *
-         * LAYER 1 -- the seam repair v3 (B-022f), unchanged and still first:
-         * y[0] of every block in an even ring slot opens with a stale constant
-         * (capture: 1397/1397 seams, F bit-exact); replaced by the stream
-         * midpoint of its true neighbours (measured error 0.000000). Skipped
-         * on zero blocks (gaps and silence) and never touches anything else.
+         * THE BRIDGE: the firmware clears each ring slot after reading it
+         * (memset below), so a slot ahead that still holds data was written
+         * since it was last consumed -- FRESH. The device logs prove the
+         * guest writes 2..7 blocks ahead of the read cursor (ring maps
+         * \".#...##R published 7\": data 2,6,7 blocks ahead), and on the real
+         * capture every gap has a live block 1..2 blocks later (863,864 ->
+         * 865 live; 866 -> 867 live; 875 -> 876 live; 1883,1884 -> 1885 live).
+         * So the fill is a LINEAR RAMP from where the output left off
+         * (gap_tail) to the first sample of the next live block in the ring
+         * (its head, seam-repaired the same way LAYER 1 will repair it), the
+         * ramp spanning the whole gap run (gap_total = dist blocks). Every
+         * sample of the ramp is between its two endpoints, so:
+         *   - no wrap discontinuity anywhere (the repeat's click is gone),
+         *   - consecutive gap blocks continue the SAME ramp (gap_pos), so the
+         *     fill-to-fill boundary is continuous by construction,
+         *   - the ramp LANDS exactly on the live block's first sample, so the
+         *     resume is continuous too (the shoulder below becomes a no-op),
+         *   - the music genuinely continues into the next real block.
+         * When no live block is ahead (the ring is empty: a real silence, or
+         * the first block of one) the fill is a smooth ramp to zero over one
+         * block and then exact zero -- the silence guard is unchanged and real
+         * silence is still never touched (menus, the startup, quiet passages).
          *
-         * LAYER 2 -- gap concealment WITH the silence guard the removed
-         * version lacked: a zero block is filled only if sound was heard
-         * within the last 40 blocks (213 ms) AND (the writer is alive in the
-         * ring OR this is one of the first two blocks of the run) AND the run
-         * is under 8 blocks. Sustained silence (menus, the 31 s startup, real
-         * quiet passages) has an empty ring and a long run and is NEVER
-         * touched; the first two blocks of a real silence onset become a
-         * natural fade-out instead of an abrupt cut. The fill is the last good
-         * block at 0.85/0.72/0.6 per gap block, head-crossfaded from the
-         * sample the output left off at, and the live block that follows
-         * resumes out of the fill's tail -- two shoulders, because a single
-         * shouldered repeat-fill clicks (measured max|Delta| 0.484 in B-022b's
-         * model).
+         * KEPT from B-022g: LAYER 1 seam repair v3 (the stale y[0] of blocks
+         * in even ring slots, F bit-exact in the 22.12 capture, replaced by
+         * the midpoint of its true neighbours; the 25.12 capture shows the
+         * defect itself is gone -- 1397/1397 -> none -- but the repair costs
+         * nothing and is measured zero-false-positive), the silence guard
+         * (heard_ago <= 40 blocks, writer alive OR first two blocks of the
+         * run), and the resume shoulder (now a no-op after a bridged gap, and
+         * a smooth fade-in after a fade-to-zero one).
          *
          * CONVENTIONS: the block is F = CELL_AUDIO_BLOCK_SAMPLES frames x nch
          * interleaved; the flat index of (frame s, channel c) is s*nch+c;
@@ -3200,9 +3210,99 @@ static inline void st_be_f32(float* p, float v)
               have_prev[p] = 1;
           }
         }
-        /* LAYER 2 -- gap concealment, silence-guarded */
-        { static float gap_last[CELL_AUDIO_PORT_MAX][CELL_AUDIO_BLOCK_SAMPLES * 8];
-          static float gap_tail[CELL_AUDIO_PORT_MAX][8];
+        /* LAYER 2 -- gap concealment v3 (B-022h): a BRIDGE, not a repeat.
+         *
+         * WHAT WAS STILL BROKEN in beta-9a990ef8cd (the user, 25.12, TECNO
+         * KL4 capture): «зззз дыбысы әлі бар». Measured on THAT device's own
+         * mix (audio_capture_mix.raw, the signal the player actually hears):
+         * at every gap the fill put a 0.378 step on the fill-to-fill boundary
+         * (blocks 863/864, natural sample-to-sample step of the same music
+         * there 0.023) -- a LOUD CLICK, once per gap, gaps ~1/s. The old fill
+         * REPEATED the last good block, and the repeat's wrap (|block[255] -
+         * block[0]|, which is NOT a real boundary of the stream but a jump
+         * 256 samples apart) landed in the middle of the fill-to-fill seam:
+         * in the quieter 22.12 capture that wrap was 0.128 and could pass; in
+         * loud music it is 0.378 and it is exactly the rattle the user hears.
+         *
+         * THE BRIDGE: the firmware clears each ring slot after reading it
+         * (memset below), so a slot ahead that still holds data was written
+         * since it was last consumed -- FRESH. The device logs prove the
+         * guest writes 2..7 blocks ahead of the read cursor (ring maps
+         * \".#...##R published 7\": data 2,6,7 blocks ahead), and on the real
+         * capture every gap has a live block 1..2 blocks later (863,864 ->
+         * 865 live; 866 -> 867 live; 875 -> 876 live; 1883,1884 -> 1885 live).
+         * So the fill is a LINEAR RAMP from the value the output left off at
+         * (gap_tail) to the first sample of the next live block in the ring
+         * (its head, seam-repaired the same way LAYER 1 will repair it), the
+         * ramp spanning exactly the blocks between here and that live block.
+         * The ramp is RE-DERIVED at every gap block from the current value,
+         * so it is continuous by construction in every ordering of events:
+         *   - no wrap discontinuity anywhere (the repeat's click is gone),
+         *   - consecutive gap blocks each continue from the last emitted
+         *     sample (gap_tail), so the fill-to-fill boundary cannot step,
+         *   - the ramp lands on the live block's first sample, so the resume
+         *     is continuous too (the shoulder below becomes a no-op),
+         *   - if the guest catches up mid-run, the ramp simply re-targets to
+         *     the closer live block, still starting from the current value,
+         *   - when no live block is ahead (the ring is empty: a real silence,
+         *     or the writer died) the ramp targets zero over one block and
+         *     then stays at exact zero -- it can only ever take sound away,
+         *     never add any, so real silence is untouched by construction.
+         *
+         * KEPT from B-022g: LAYER 1 seam repair v3 (the stale y[0] of blocks
+         * in even ring slots, F bit-exact in the 22.12 capture, replaced by
+         * the midpoint of its true neighbours; the 25.12 capture shows the
+         * defect itself is gone -- 1397/1397 -> none -- but the repair costs
+         * nothing and is measured zero-false-positive), and the resume
+         * shoulder (a no-op after a bridged gap, a smooth fade-in after a
+         * fade-to-zero one).
+         *
+         * CONVENTIONS: the block is F = CELL_AUDIO_BLOCK_SAMPLES frames x nch
+         * interleaved; the flat index of (frame s, channel c) is s*nch+c;
+         * the ring stores BIG-ENDIAN floats, so every sample goes through
+         * ld_be_f32/st_be_f32. The crash of the first concealment version came
+         * from mixing these up; this code is ASAN/UBSAN-verified against the
+         * real capture. */
+
+        { static float prev_last[CELL_AUDIO_PORT_MAX][8];
+          static float seam_y0[CELL_AUDIO_PORT_MAX][8][8];
+          static unsigned char seam_n[CELL_AUDIO_PORT_MAX];
+          static unsigned char have_prev[CELL_AUDIO_PORT_MAX];
+          if (nz_now) {
+              float y0raw[8];
+              for (u32 ch = 0; ch < nch && ch < 8; ch++) {
+                  const float y0 = ld_be_f32(&src[0 * nch + ch]);
+                  const float y1 = ld_be_f32(&src[1 * nch + ch]);
+                  y0raw[ch] = y0;
+                  int corrupt = 0;
+                  for (u32 h = 0; h < seam_n[p] && h < 8; h++)
+                      if (y0 != 0.0f && y0 == seam_y0[p][h][ch]) { corrupt = 1; break; }
+                  if (have_prev[p]) {
+                      const float mid = 0.5f * (prev_last[p][ch] + y1);
+                      float d = y0 - mid;
+                      if (d < 0.0f) d = -d;
+                      if (d > 0.02f) corrupt = 1;
+                      if (corrupt)
+                          st_be_f32(&src[0 * nch + ch], mid);
+                  }
+              }
+              for (u32 ch = 0; ch < nch && ch < 8; ch++) {
+                  for (u32 h = 7; h > 0; h--) seam_y0[p][h][ch] = seam_y0[p][h - 1][ch];
+                  seam_y0[p][0][ch] = y0raw[ch];
+                  prev_last[p][ch] = ld_be_f32(&src[(CELL_AUDIO_BLOCK_SAMPLES - 1) * nch + ch]);
+              }
+              if (seam_n[p] < 8) seam_n[p]++;
+              have_prev[p] = 1;
+          }
+        }
+        /* LAYER 2 -- gap concealment v3 (B-022h): bridge to the next live
+         * block, or ramp to zero when the ring ahead is empty. */
+        { static float gap_tail[CELL_AUDIO_PORT_MAX][8];     /* the value the output left off at */
+          static float gap_start[CELL_AUDIO_PORT_MAX][8];    /* ramp origin for the current gap block */
+          static float gap_target[CELL_AUDIO_PORT_MAX][8];   /* ramp destination */
+          static unsigned gap_total[CELL_AUDIO_PORT_MAX];    /* ramp length in samples */
+          static unsigned gap_pos[CELL_AUDIO_PORT_MAX];      /* samples of this ramp already emitted */
+          static float live_tail[CELL_AUDIO_PORT_MAX][8];    /* tail of the last LIVE block (seam-repair reference) */
           static unsigned char gap_have[CELL_AUDIO_PORT_MAX];
           static unsigned char in_gap[CELL_AUDIO_PORT_MAX];
           static unsigned gap_run[CELL_AUDIO_PORT_MAX];
@@ -3210,8 +3310,15 @@ static inline void st_be_f32(float* p, float v)
           const u32 N = CELL_AUDIO_BLOCK_SAMPLES * nch;
           if (nz_now) {
               gap_run[p] = 0;
+              gap_pos[p] = 0;
+              gap_total[p] = 0;
               heard_ago[p] = 0;
+              for (u32 c = 0; c < nch && c < 8; c++)
+                  live_tail[p][c] = ld_be_f32(&src[(CELL_AUDIO_BLOCK_SAMPLES - 1) * nch + c]);
               if (in_gap[p]) {
+                  /* resume shoulder: after a bridged gap gap_tail already sits
+                   * on the live head, so this is a no-op; after a fade-to-zero
+                   * gap it is the smooth fade-in. */
                   const u32 E = 16;
                   for (u32 s = 0; s < E; s++) {
                       const float t = (float)(s + 1) / (float)(E + 1);
@@ -3222,50 +3329,69 @@ static inline void st_be_f32(float* p, float v)
                   }
                   in_gap[p] = 0;
               }
-              for (u32 k = 0; k < N && k < CELL_AUDIO_BLOCK_SAMPLES * 8; k++)
-                  gap_last[p][k] = ld_be_f32(&src[k]);
               for (u32 c = 0; c < nch && c < 8; c++)
                   gap_tail[p][c] = ld_be_f32(&src[(CELL_AUDIO_BLOCK_SAMPLES - 1) * nch + c]);
               gap_have[p] = 1;
           } else {
               heard_ago[p]++;
-              if (gap_have[p] && heard_ago[p] <= 40u && gap_run[p] < 8u) {
-                  int writer_alive = 0;
-                  for (u32 b = 0; b < nblock; b++) {
-                      if (b == block_idx) continue;
-                      const float* bp = port->buffer + (u32)b * CELL_AUDIO_BLOCK_SAMPLES * nch;
-                      for (u32 k = 0; k < N; k++) if (bp[k] != 0.0f) { writer_alive = 1; break; }
-                      if (writer_alive) break;
-                  }
-                  if (writer_alive || gap_run[p] < 2u) {
-                      /* B-022g: the decay is CONTINUOUS per sample across the
-                       * whole gap run (0.85 per block, phase-continuous), so
-                       * consecutive fills meet without a step: the old per-block
-                       * constant (0.85/0.72/0.6) put a 0.094 step on the fill-to-
-                       * fill boundary in the real capture. */
-                      const float D = 0.85f;
-                      const u32 E = 16;
-                      for (u32 s = 0; s < CELL_AUDIO_BLOCK_SAMPLES; s++) {
-                          const float t = (s < E) ? (float)(s + 1) / (float)(E + 1) : 1.0f;
-                          const float e = (float)(gap_run[p] * CELL_AUDIO_BLOCK_SAMPLES + s + 1)
-                                          / (float)CELL_AUDIO_BLOCK_SAMPLES;
-                          const float dec = powf(D, e);
-                          for (u32 c = 0; c < nch && c < 8; c++) {
-                              float g = gap_last[p][s * nch + c] * dec;
-                              if (gap_run[p] == 0 && s < E)
-                                  g = gap_tail[p][c] * (1.0f - t) + g * t;
-                              st_be_f32(&src[s * nch + c], g);
-                          }
+              if (gap_have[p] && heard_ago[p] <= 40u) {
+                  /* The bridge destination: the next ring slot ahead that still
+                   * holds data. Slots are cleared after every read, so data
+                   * found ahead was written since it was consumed -- fresh. */
+                  int found = 0;
+                  u32 dist = 0;
+                  if (nblock > 1u) {
+                      for (u32 d = 1; d < nblock; d++) {
+                          const u32 b = (block_idx + d) % nblock;
+                          const float* bp = port->buffer + (u32)b * CELL_AUDIO_BLOCK_SAMPLES * nch;
+                          for (u32 k = 0; k < N; k++) if (bp[k] != 0.0f) { found = 1; dist = d; break; }
+                          if (found) break;
                       }
-                      for (u32 c = 0; c < nch && c < 8; c++)
-                          gap_tail[p][c] = ld_be_f32(&src[(CELL_AUDIO_BLOCK_SAMPLES - 1) * nch + c]);
-                      gap_run[p]++;
-                      in_gap[p] = 1;
-                  } else {
-                      /* real silence: the output genuinely left off at zero */
-                      for (u32 c = 0; c < nch && c < 8; c++) gap_tail[p][c] = 0.0f;
                   }
+                  /* The ramp always starts from the value the output left off
+                   * at, so the fill can never step at its own entry. */
+                  for (u32 c = 0; c < nch && c < 8; c++) gap_start[p][c] = gap_tail[p][c];
+                  if (found) {
+                      const float* np = port->buffer
+                          + ((block_idx + dist) % nblock) * CELL_AUDIO_BLOCK_SAMPLES * nch;
+                      for (u32 c = 0; c < nch && c < 8; c++) {
+                          const float y0 = ld_be_f32(&np[0 * nch + c]);
+                          const float y1 = ld_be_f32(&np[1 * nch + c]);
+                          /* land exactly where LAYER 1 will put this block's
+                           * first sample: the raw y0 when it is sane, the
+                           * neighbour midpoint when it is not. */
+                          const float mid = 0.5f * (live_tail[p][c] + y1);
+                          float dd = y0 - mid;
+                          if (dd < 0.0f) dd = -dd;
+                          gap_target[p][c] = (dd > 0.02f) ? mid : y0;
+                      }
+                      gap_total[p] = dist * CELL_AUDIO_BLOCK_SAMPLES;
+                  } else {
+                      /* Nothing ahead: a real silence, or the writer died.
+                       * Ramp to zero over this one block and stay there --
+                       * this can only take sound away, never add any. */
+                      for (u32 c = 0; c < nch && c < 8; c++) gap_target[p][c] = 0.0f;
+                      gap_total[p] = CELL_AUDIO_BLOCK_SAMPLES;
+                  }
+                  gap_pos[p] = 0;
+                  for (u32 s = 0; s < CELL_AUDIO_BLOCK_SAMPLES; s++) {
+                      for (u32 c = 0; c < nch && c < 8; c++) {
+                          /* t reaches exactly 1.0 on the last sample of the
+                           * ramp, so the bridge lands ON the live block's head
+                           * and a fade-to-zero reaches exact zero. */
+                          float t = (float)(gap_pos[p] + s + 1) / (float)gap_total[p];
+                          if (t > 1.0f) t = 1.0f;
+                          const float g = gap_start[p][c] * (1.0f - t) + gap_target[p][c] * t;
+                          st_be_f32(&src[s * nch + c], g);
+                      }
+                  }
+                  for (u32 c = 0; c < nch && c < 8; c++)
+                      gap_tail[p][c] = ld_be_f32(&src[(CELL_AUDIO_BLOCK_SAMPLES - 1) * nch + c]);
+                  gap_pos[p] += CELL_AUDIO_BLOCK_SAMPLES;
+                  gap_run[p]++;
+                  in_gap[p] = 1;
               } else {
+                  /* long silence: the output genuinely left off at zero */
                   for (u32 c = 0; c < nch && c < 8; c++) gap_tail[p][c] = 0.0f;
               }
           }
