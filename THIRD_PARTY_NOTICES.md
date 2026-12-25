@@ -64,3 +64,7 @@ Workflow временно checkout'ит закреплённые ревизии 
 - Репозиторий: <https://github.com/miroslavdanutalexandru-alt/Resistance2Port>
 - Рассматривался только в аудите (`docs/AUDIT.md`); его RPCS3-renderer-патч GPL-2.0
   в этот проект не переносится и не используется как графическая основа.
+
+## third_party/pdg3-audio (GPL-3.0)
+- Аудио-модуль ps3recomp из PDG3Android (xGowther2102/PDG3Android, коммит 199330a), GPL-3.0.
+  Файлы: `third_party/pdg3-audio/`, лицензия `LICENSE-GPL-3.0`, происхождение `PROVENANCE.md`.

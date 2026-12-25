@@ -1,0 +1,50 @@
+# NOTICE — Attribution and Licensing for PDG3Android
+
+Copyright (c) 2026 xGowther2102
+Project: PDG3Android (https://github.com/xGowther2102/PDG3Android)
+
+The original Android port additions, launcher and UI (`Dod3Activity`,
+`LauncherActivity`, `VirtualPadView`, `DriverManager`, etc.), Android runtime layer,
+Vulkan/Adreno/Mali/PowerVR mobile portability improvements, ARM64 NEON
+optimizations, PGO tuning, and port documentation in this repository are licensed
+under the **GNU General Public License v3.0** (`GPL-3.0`), as provided in the
+root `LICENSE` file.
+
+In accordance with the GNU GPL v3.0, any derivative work, redistribution, or
+re-use of covered code from PDG3Android must preserve copyright and attribution
+notices, document changes, and be licensed under GPL-3.0 (or later).
+
+---
+
+## Upstream Components (MIT License)
+
+This port builds upon the static recompilation engine and base runtime from:
+
+1. **dod3-recomp** (`dod3-recomp-android/LICENSE`)
+   Copyright (c) 2026 soyjxck and the dod3-recomp contributors — MIT License
+
+2. **ps3recomp** (`dod3-recomp-android/ps3recomp/LICENSE`)
+   Copyright (c) 2026 Ned Heller / sp00nznet — MIT License
+
+The original MIT copyright and permission notices are preserved in their
+respective directories alongside the code.
+
+---
+
+## Third-Party Libraries
+
+* **SDL2** — zlib License (`dod3-recomp-android/third_party_android/SDL2/LICENSE.txt`)
+* **Dear ImGui** — MIT License (`dod3-recomp-android/third_party/imgui/LICENSE.txt`)
+* **glslang** — BSD / Apache-2.0 Licenses (`dod3-recomp-android/third_party_android/glslang/LICENSE.txt`)
+* **libadrenotools** — BSD-2-Clause License (`dod3-recomp-android/third_party_android/libadrenotools/LICENSE`)
+* **SDL_GameControllerDB** — zlib License (`dod3-recomp-android/third_party/gamecontrollerdb/LICENSE.txt`)
+
+---
+
+## Non-Affiliation & Game Assets Disclaimer
+
+PDG3Android is an independent preservation/porting project. It is not affiliated
+with or endorsed by Square Enix, Access Games, or Sony Interactive Entertainment.
+This repository and its compiled APKs do **not** include *Drakengard 3* or any
+copyrighted game files (`.iso`, `EBOOT`, `.pkg`, keys, audio, textures, or video).
+Users must provide their own legal backup copy.
