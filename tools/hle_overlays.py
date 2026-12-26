@@ -3008,7 +3008,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, VK_ENGINE_PSOCACH
 AUDIO_QUEUE_FILE_OVERLAY = FileOverlay(
     path="libs/audio/cellAudio.c",
     base_sha256="58b026308ed925e5a7894387b2fc2accaf66dd5b48579509625db708b5db6f52",
-    patched_sha256="e2110a1f84115cf0841ae1f81772dcd58c2bc136525b7355c427630d554c7a1e",
+    patched_sha256="bc0fd04791f88b2c237cd669fc81bf2e531b49ef18180c185e3d0b0eb3c8abf8",
     compile=False,   # compiled inside the runtime build; the sha check is the gate here
     replacements=(
         (
@@ -3443,8 +3443,128 @@ static inline void st_be_f32(float* p, float v)
             const audio_pace_decision dec = audio_pace_decide_hi(&pacer, now_ns, queued_blocks, has_device != 0,
                                                                (u32)(target > 6 ? target : 6));""",
         ),
+        (
+            '#include "ps3emu/thread_name.h"\n',
+            '#include "ps3emu/thread_name.h"\n#include "audio_boundary.h"   /* B-022i */\n',
+        ),
+        (
+            'static float s_mix_buffer[CELL_AUDIO_BLOCK_SAMPLES * 2];\n',
+            'static float s_mix_buffer[CELL_AUDIO_BLOCK_SAMPLES * 2];\n'
+            '/* B-022i: per-block join repair state (mix thread only) */\n'
+            'static AudioBoundaryState s_boundary;\n',
+        ),
+        (
+            '        if (s_mix_buffer[i] < -1.0f) s_mix_buffer[i] = -1.0f;\n    }\n}\n',
+            '        if (s_mix_buffer[i] < -1.0f) s_mix_buffer[i] = -1.0f;\n    }\n'
+            '    /* B-022i: the game writes 256-sample blocks whose first sample can jump far from the\n'
+            '     * previous block\'s last one (the 187.5 Hz buzz). Repair only broken joins, causally. */\n'
+            '    audio_boundary_process(&s_boundary, s_mix_buffer, CELL_AUDIO_BLOCK_SAMPLES);\n}\n',
+        ),
     ),
 )
+AUDIO_BOUNDARY_HEADER_FILE_OVERLAY = FileOverlay(
+    path="libs/audio/audio_boundary.h",
+    patched_sha256="8016a6baca783615ac3297921c87b975c3732f40d8290b262bb78302a72a4109",
+    compile=False,   # compiled inside the runtime build; tools/audio_eval/test_audio_boundary.c is the gate
+    content=r"""/*
+ * audio_boundary.h -- B-022i: repair of 256-sample block boundaries in the mixed output.
+ *
+ * Problem ("zzzz" in the user's reports): the mix emits one 256-frame block per
+ * period. When the first sample of a block jumps far from the last sample of the
+ * previous block, the join is heard as a 187.5 Hz buzz. A join is "broken" when
+ * its step is more than 2x the natural step of the two adjacent blocks.
+ *
+ * Repair: a causal raised-cosine crossfade over the first K samples of the block,
+ * from the previous block's last output sample into the block's own samples.
+ * Applied only to broken joins, and only when the join gets measurably better
+ * (energy across the join window falls, the largest join step does not grow
+ * beyond max(original join, 2 * natural)). Clean audio is left bit-identical.
+ *
+ * Causal: uses only samples already emitted plus the current block; no lookahead.
+ * Stereo interleaved float buffer, frames = 256 per call, state per channel.
+ */
+#ifndef PS3RECOMP_AUDIO_BOUNDARY_H
+#define PS3RECOMP_AUDIO_BOUNDARY_H
+
+#include <math.h>
+#include <string.h>
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
+#define AUDIO_BOUNDARY_K 16
+
+typedef struct {
+    float prev_last[2];   /* last emitted sample of the previous block, per channel */
+    float prev_nat[2];    /* natural step measured inside the previous block (s >= 2) */
+    int   initialized;
+    unsigned long long repaired_joins;   /* diagnostics */
+} AudioBoundaryState;
+
+static inline void audio_boundary_reset(AudioBoundaryState* st)
+{
+    if (st) memset(st, 0, sizeof *st);
+}
+
+/* Repairs one block in place. `buf` holds `frames` stereo frames (interleaved L,R). */
+static inline void audio_boundary_process(AudioBoundaryState* st, float* buf, unsigned frames)
+{
+    if (!st || !buf || frames < (unsigned)AUDIO_BOUNDARY_K + 2u) return;
+
+    for (int ch = 0; ch < 2; ch++) {
+        float* x = buf + ch;                       /* x[s*2] is sample s of this channel */
+
+        /* natural step of this block: max |x[s]-x[s-1]| for s >= 2 (step 0->1 excluded:
+         * sample 0 may be a corrupt sample, which would inflate the natural step) */
+        float nat_this = 0.0f;
+        for (unsigned s = 2; s < frames; s++) {
+            const float d = fabsf(x[s * 2u] - x[(s - 1u) * 2u]);
+            if (d > nat_this) nat_this = d;
+        }
+
+        if (st->initialized) {
+            const float prev = st->prev_last[ch];
+            const float bstep = fabsf(x[0] - prev);
+            const float nat = nat_this > st->prev_nat[ch] ? nat_this : st->prev_nat[ch];
+
+            if (nat > 0.0f && bstep > 2.0f * nat) {
+                float cand[AUDIO_BOUNDARY_K];
+                float e_orig = 0.0f, e_new = 0.0f;
+                float join_orig = bstep, join_new = 0.0f;
+                float p_orig = prev, p_new = prev;
+
+                for (int s = 0; s < AUDIO_BOUNDARY_K; s++) {
+                    const float w = 0.5f * (1.0f - cosf((float)M_PI * (float)(s + 1) / (float)(AUDIO_BOUNDARY_K + 1)));
+                    cand[s] = prev * (1.0f - w) + x[(unsigned)s * 2u] * w;
+
+                    const float d_o = x[(unsigned)s * 2u] - p_orig;
+                    const float d_n = cand[s] - p_new;
+                    e_orig += d_o * d_o;
+                    e_new  += d_n * d_n;
+                    if (fabsf(d_n) > join_new) join_new = fabsf(d_n);
+                    p_orig = x[(unsigned)s * 2u];
+                    p_new = cand[s];
+                }
+
+                const float limit = join_orig > 2.0f * nat ? join_orig : 2.0f * nat;
+                if (e_new < e_orig && join_new <= limit) {
+                    for (int s = 0; s < AUDIO_BOUNDARY_K; s++) x[(unsigned)s * 2u] = cand[s];
+                    st->repaired_joins++;
+                }
+            }
+        }
+
+        st->prev_nat[ch] = nat_this;
+        st->prev_last[ch] = x[(frames - 1u) * 2u];
+    }
+    st->initialized = 1;
+}
+
+#endif /* PS3RECOMP_AUDIO_BOUNDARY_H */
+""",
+)
+RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, AUDIO_BOUNDARY_HEADER_FILE_OVERLAY)
 RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS, AUDIO_QUEUE_FILE_OVERLAY)
 
 SPU_TASKSYS_DIAG_FILE_OVERLAY = FileOverlay(

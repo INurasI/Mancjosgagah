@@ -24,6 +24,7 @@ mkdir -p "$WORK/libs/audio" "$WORK/runtime/memory" "$WORK/runtime/ppu" "$WORK/ru
 ln -s "$RT_ABS/libs/audio/cellAudio.c" "$WORK/libs/audio/cellAudio.c"
 ln -s "$RT_ABS/libs/audio/cellAudio.h" "$WORK/libs/audio/cellAudio.h"
 ln -s "$RT_ABS/libs/audio/audio_pace.h" "$WORK/libs/audio/audio_pace.h"
+ln -s "$RT_ABS/libs/audio/audio_boundary.h" "$WORK/libs/audio/audio_boundary.h"   # B-022i
 ln -s "$RT_ABS/runtime/platform/host_console.h" "$WORK/runtime/platform/host_console.h"
 cp tools/audio_selftest_stubs/runtime/memory/vm.h "$WORK/runtime/memory/vm.h"
 cp tools/audio_selftest_stubs/runtime/ppu/ppu_memory.h "$WORK/runtime/ppu/ppu_memory.h"
