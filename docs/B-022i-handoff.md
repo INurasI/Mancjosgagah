@@ -69,3 +69,66 @@
 - `| head` скрывает код возврата gcc: проверять код отдельно.
 - Заметка о «захвате в песочнице» снята: `Uu.zip` скачан коннектором `download_file` в `google_drive/`
   и распакован в `build/scratch/uu/` (каталог `build/` игнорируется Git).
+
+## Как продолжить (для другого ИИ, без доступа к этому разговору)
+
+### Состояние
+
+- Ветка `arena/4393ab81-mancjosgagah`, код B-022i в коммитах `da822ce` (код, CI зелёный, релиз
+  `beta-da822ceb18`) и `12cd059` (измерения PDG3). `docs/audio-other-ports.md` — обзор чужих портов.
+- Интеграция: `tools/hle_overlays.py`, оверлей `AUDIO_QUEUE_FILE_OVERLAY` на `libs/audio/cellAudio.c`
+  (база `58b026…` → патч `bc0fd047…`), новый файл `libs/audio/audio_boundary.h`
+  (`AUDIO_BOUNDARY_HEADER_FILE_OVERLAY`, хэш `8016a6ba…`). Исходник заголовка: `android/overlays/audio_boundary.h`.
+- Тесты: `tools/audio_eval/test_audio_boundary.c` (ALL PASS), `run_boundary.c`, `join_metric.py`.
+
+### Захват пользователя (не лежит в репозитории)
+
+- Google Drive, id `1YFr9FiToQ3EFOcBUxqixhd30DeTzEoUV`, `Uu.zip`, 17 945 503 байт. Скачивается
+  коннектором `google_drive` → `download_file` (в workspace появляется `google_drive/Uu.zip`).
+  После распаковки **удалите `google_drive/` из корня репозитория** — он не в `.gitignore`.
+- Распаковать в `build/scratch/uu/` (каталог `build/` игнорируется Git). Внутри:
+  - `audio_capture_mix.raw` — стерео float32 48 кГц, 719 872 кадров, 15.00 с (микс, все порты).
+  - `audio_capture_port0.raw` — 8 каналов float32 interleaved, 720 575 кадров (порт 0).
+  - `iceage3.ini`, `device.txt` (TECNO KL4, Android 14), `logs/`.
+- Формат проверен: s16 даёт шаги > 1 (не подходит), f32 — гладкий сигнал, L/R корреляция 0.993 в миксе.
+
+### Воспроизведение (из корня репозитория)
+
+    gcc -std=gnu11 -O1 -Wall -Wextra -Iandroid/overlays tools/audio_eval/test_audio_boundary.c -o build/scratch/test_boundary -lm
+    build/scratch/test_boundary                                   # ALL PASS, код 0
+    gcc -std=gnu11 -O1 -Wall -Wextra -Iandroid/overlays tools/audio_eval/run_boundary.c -o build/scratch/run_boundary -lm
+    build/scratch/run_boundary build/scratch/uu/audio_capture_mix.raw build/scratch/bnd_final.raw
+    python3 tools/audio_eval/join_metric.py build/scratch/uu/audio_capture_mix.raw build/scratch/bnd_final.raw
+    # ожидаемо: broken 122 -> 0, worst_ratio 6.48 -> 2.00
+
+CI-путь (проверка оверлея без сети к CI): скопировать `soyjxck/ps3recomp` на `7c346c0a…`, затем
+`python3 tools/hle_overlays.py <копия> --target android-runtime` — ожидается код 0 и
+`cellAudio.c` с хэшем `bc0fd047…`. Самотест: собрать SDL3 `release-3.2.0` с
+`-DSDL_UNIX_CONSOLE_BUILD=ON -DSDL_X11=OFF -DSDL_WAYLAND=OFF -DSDL_VIDEO=OFF -DSDL_OPENGL=OFF -DSDL_VULKAN=OFF`,
+установить в `$HOME/sdl3`, затем `RUNTIME_DIR=<копия> tools/ci_audio_selftest.sh $HOME/sdl3` (ожидается PASS).
+
+### Что делать дальше (по приоритету)
+
+1. **Источник сломанных стыков.** Порт 0 почти чистый (0.07–0.23 % стыков на канал), а микс — 4.3 %.
+   Микс не выводится из порта 0 (корреляция 0.09), значит, вклад других портов. Нужны захваты других
+   портов: код уже пишет их через `AUDIO_PORT_RAW` (кроме порта 0). Без них первоисточник не найти.
+2. **Линия 187.5 Гц** не меняется после починки (23183 ppm). Не доказано, что она и есть «зззз».
+   Проверить: спектр других портов и микса по блокам, фазовое наложение по источникам.
+3. **Аудит подсчёта очереди** в `cellAudio.c` по классу RPCS3 PR #11345 (неверный подсчёт поставленных
+   сэмплов давал ложный треск). Не проводился.
+4. **Прослушивание** `beta-da822ceb18` на устройстве — единственная проверка «зззз», которую агент не
+   может сделать сам. Метрики её не заменяют.
+
+### Ловушки этой сессии
+
+- Среда пересоздаётся: `/tmp` пропадает, локальная ветка может откатиться на `0a3d3e8`, неотслеживаемые
+  файлы (`README.md`, `.github/`, `BUGS.md`, `android/`, …) совпадают не со всем `origin`. Перед
+  `git checkout -B` сохранить всё неотслеживаемое в архив, потом сверить. Не путать с коммитами ветки.
+- `git push` после переустановки ветки: сначала `git fetch`, потом коммит поверх `origin`, без переписывания.
+- `gh run watch` истекает по таймауту bash (30 мин по умолчанию); сборка APK занимает 25–60 мин.
+  Ждать через `timeout 1750 gh run watch <id> --exit-status`, не отменять без причины.
+- `cwd` на каталог, которого ещё нет, даёт `shell_error` без вывода: сначала создать каталог отдельным вызовом.
+- `| head`/`| tail` скрывает код возврата gcc и pytest: проверять код отдельно.
+- Метрика «медиана шага» из старых заметок не отделяет дефект (контроль внутри блока 12.6 %). Использовать
+  `join_metric.py` (порог = 2 × max шаг соседних блоков, тот же, что у починки).
+- `PS3_AUDIO_BUF_MS` принимает 20–500 мс (`hle_overlays.py`, `BUGS.md` B-015). Значение 5 игнорируется.
