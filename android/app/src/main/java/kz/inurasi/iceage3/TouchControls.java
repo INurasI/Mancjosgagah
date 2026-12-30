@@ -89,8 +89,12 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private int fps = -1;                  // last value from nativeFps()
     private boolean fpsNativeUp = false;   // libmain.so has been seen alive
     private int opacity = 100;             // IA3_TOUCH_OPACITY, 0..100, saved in the JSON
-    private int selected = -1;             // index into btns, or -1 = a stick home was last picked
-    private boolean selectedStickL = false;
+    private static final int STICK_NONE = 0, STICK_LS = 1, STICK_RS = 2;
+    private int selected = -1;             // index into btns, or -1 if a stick/nothing selected
+    private int selectedStick = STICK_NONE;
+    private int editPointerId = -1;        // active drag pointer in editMode
+    private float stickScale = 1f;         // persisted multiplier for stickR (0.6..2.0)
+    private String layoutPreset = "modern"; // "modern" (ergonomic, no overlaps) | "classic" (039fc09)
     private final File layoutFile, iniFile;
     private final RectF[] tool = new RectF[5];   // edit toolbar: scale +/-, opacity +/-, save
     private final String[] toolLabels = { "SIZE+", "SIZE-", "OP+", "OP-", "SAVE" };
@@ -153,13 +157,14 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         btns.add(new Btn(RIGHT, "▶", true, "right"));
         btns.add(new Btn(SELECT, "SELECT", false, "select"));
         btns.add(new Btn(START, "START", false, "start"));
+        btns.add(new Btn(L3, "L3", true, "l3"));
         btns.add(new Btn(R3, "R3", true, "r3"));
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(getResources().getDisplayMetrics().density * 2.2f);
         text.setTextAlign(Paint.Align.CENTER);
         text.setTypeface(Typeface.DEFAULT_BOLD);
         text.setColor(0xFFFFFFFF);
-        toolFill.setStyle(Paint.Style.STROKE);
+        toolFill.setStyle(Paint.Style.FILL);
         toolText.setTextAlign(Paint.Align.CENTER);
         toolText.setColor(0xFFFFFFFF);
         File ext = ctx.getExternalFilesDir(null);
@@ -229,21 +234,26 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             JSONObject root = new JSONObject(new String(b, 0, Math.max(0, n), StandardCharsets.UTF_8));
             opacity = Math.max(1, Math.min(100, root.optInt("opacity", opacity)));
             btnScale = Math.max(0.5f, Math.min(2f, (float) root.optDouble("buttonScale", 1.0)));
+            stickScale = Math.max(0.6f, Math.min(2f, (float) root.optDouble("stickScale", 1.0)));
+            String preset = root.optString("layoutPreset", "modern");
+            layoutPreset = "classic".equals(preset) ? "classic" : "modern";
+            if ("classic".equals(layoutPreset) && getWidth() > 0 && getHeight() > 0)
+                placeClassicDefaults(getWidth(), getHeight());
             JSONObject ctl = root.optJSONObject("controls");
             if (ctl != null)
                 for (Btn bt : btns) {
                     JSONObject j = ctl.optJSONObject(bt.id);
                     if (j == null) continue;
-                    bt.fx = (float) j.optDouble("cx", bt.fx);
-                    bt.fy = (float) j.optDouble("cy", bt.fy);
-                    bt.scale = (float) j.optDouble("scale", bt.scale);
+                    bt.fx = clampFrac((float) j.optDouble("cx", bt.fx));
+                    bt.fy = clampFrac((float) j.optDouble("cy", bt.fy));
+                    bt.scale = Math.max(0.5f, Math.min(2.5f, (float) j.optDouble("scale", bt.scale)));
                 }
             JSONObject sticks = root.optJSONObject("sticks");
             if (sticks != null) {
                 JSONObject l = sticks.optJSONObject("ls");
-                if (l != null) { ls.fx = (float) l.optDouble("cx", ls.fx); ls.fy = (float) l.optDouble("cy", ls.fy); }
+                if (l != null) { ls.fx = clampFrac((float) l.optDouble("cx", ls.fx)); ls.fy = clampFrac((float) l.optDouble("cy", ls.fy)); }
                 JSONObject r = sticks.optJSONObject("rs");
-                if (r != null) { rs.fx = (float) r.optDouble("cx", rs.fx); rs.fy = (float) r.optDouble("cy", rs.fy); }
+                if (r != null) { rs.fx = clampFrac((float) r.optDouble("cx", rs.fx)); rs.fy = clampFrac((float) r.optDouble("cy", rs.fy)); }
             }
             org.json.JSONArray ha = root.optJSONArray("hidden");
             hidden.clear();
@@ -252,12 +262,19 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         } catch (Exception ignored) { }   // no saved layout yet: the defaults stand
     }
 
+    private static float clampFrac(float v) {
+        if (Float.isNaN(v) || Float.isInfinite(v)) return 0.5f;
+        return Math.max(0.02f, Math.min(0.98f, v));
+    }
+
     /** Persisted layout: fractions, so one file fits every resolution. */
     void saveLayout() {
         try {
             JSONObject root = new JSONObject();
             root.put("opacity", opacity);
             root.put("buttonScale", btnScale);
+            root.put("stickScale", stickScale);
+            root.put("layoutPreset", layoutPreset);
             JSONObject ctl = new JSONObject();
             for (Btn bt : btns) {
                 JSONObject j = new JSONObject();
@@ -428,9 +445,12 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             for (Btn b : btns) b.pointer = -1;   // the editor never presses the game's buttons
             letGo(ls); letGo(rs);
             send();                              // cleared mask out while still in play mode
+            selected = -1; selectedStick = STICK_NONE; editPointerId = -1;
             editMode = true;
             invalidate();
         }));
+        rows.add(new Row("База: " + ("classic".equals(layoutPreset) ? "Классика (039fc09)" : "Удобная (без наложений)"),
+                this::toggleLayoutPreset));
         rows.add(new Row("Размер кнопок: " + Math.round(btnScale * 100) + "%", () -> {
             btnScale = btnScale >= 1.29f ? 0.85f : btnScale >= 1.14f ? 1.3f
                      : btnScale >= 0.99f ? 1.15f : 1f;
@@ -443,6 +463,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         rows.add(new Row("Прозрачность: " + opacity + "%", () -> {
             opacity = opacity >= 100 ? 30 : opacity >= 70 ? 100 : opacity >= 50 ? 70 : 50;
             iniWrite("IA3_TOUCH_OPACITY", String.valueOf(opacity));
+            saveLayout();
             rebuildRows();
         }));
         rows.add(new Row(true, "СИСТЕМА"));
@@ -455,7 +476,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                     while (captureLeft > 0) {
                         try { Thread.sleep(1000); } catch (InterruptedException ignored) { return; }
                         captureLeft--;
-                        if (panelOpen) postInvalidate();
+                        if (panelOpen) rebuildRowsLater();
                     }
                     if (panelOpen) rebuildRowsLater();
                 }).start();
@@ -486,9 +507,20 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                                : "Захват звука: 15 с";
     }
 
+    /** Switch between the ergonomic modern default and the classic 039fc09 layout. */
+    private void toggleLayoutPreset() {
+        layoutPreset = "classic".equals(layoutPreset) ? "modern" : "classic";
+        for (Btn b : btns) b.scale = 1f;
+        stickScale = 1f;
+        placeDefaults(getWidth(), getHeight());
+        applyLayout(getWidth(), getHeight());
+        saveLayout();
+        rebuildRows();
+        invalidate();
+    }
+
     /** УПРАВЛЕНИЕ: «простая» keeps only what a platformer uses (D-pad, face
-     * buttons, left stick) so the screen stops being a cockpit; one tap
-     * switches back to «полная». */
+     * buttons, left stick) with larger buttons; one tap switches back. */
     private String layoutModeLabel() {
         return hidden.isEmpty() ? "Раскладка: полная"
                                 : "Раскладка: простая (крупнее кнопки)";
@@ -496,7 +528,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     private void toggleLayoutMode() {
         if (hidden.isEmpty()) {
-            for (String id : new String[] {"l1", "l2", "r1", "r2", "select", "start", "r3", "rs"})
+            for (String id : new String[] {"l1", "l2", "r1", "r2", "select", "start", "l3", "r3", "rs"})
                 hidden.add(id);
         } else {
             hidden.clear();
@@ -800,10 +832,11 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         return -1;
     }
 
-    private void place(int mask, float cx, float cy, float w, float h) {
+    private void place(int mask, float cx, float cy, float bw, float bh, float screenW, float screenH) {
         for (Btn b : btns) if (b.mask == mask) {
-            b.fx = cx / Math.max(1f, getWidth()); b.fy = cy / Math.max(1f, getHeight());
-            b.r.set(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
+            b.fx = clampFrac(cx / Math.max(1f, screenW));
+            b.fy = clampFrac(cy / Math.max(1f, screenH));
+            b.r.set(cx - bw / 2f, cy - bh / 2f, cx + bw / 2f, cy + bh / 2f);
         }
     }
 
@@ -812,7 +845,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         placeDefaults(w, h);                                       // built-in fractions first
         loadLayout();                                              // saved layout over the defaults
         applyLayout(w, h);
-        gearR.set(w - 1.2f * u, 0.2f * u, w - 0.2f * u, 1.2f * u);   // the settings gear, top right
+        // Settings gear top-right: completely clear of the modern shoulders (y >= 1.24u)
+        gearR.set(w - 1.15f * u, 0.20f * u, w - 0.20f * u, 1.15f * u);
         text.setTextSize(0.38f * u);
         line.setStrokeWidth(Math.max(2f, 0.04f * u));
         toolText.setTextSize(0.3f * u);
@@ -825,21 +859,32 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     /** Re-derive the pixel rectangles from the persisted fractions and scales. */
     private void applyLayout(int w, int h) {
+        // Simple mode genuinely enlarges the remaining platformer buttons by 1.20x
+        // without mutating the player's saved btnScale.
+        final float simpleBoost = hidden.isEmpty() ? 1f : 1.20f;
+        final float baseStick = "classic".equals(layoutPreset) ? 1.30f * u : 1.25f * u;
+        stickR = Math.max(0.6f * u, Math.min(2.5f * u, baseStick * stickScale));
         for (Btn b : btns) {
             float bw = defaultW(b), bh = defaultH(b);
-            bw *= b.scale * btnScale; bh *= b.scale * btnScale;
-            b.r.set(b.fx * w - bw / 2, b.fy * h - bh / 2, b.fx * w + bw / 2, b.fy * h + bh / 2);
+            float k = b.scale * btnScale * (hidden.contains(b.id) ? 1f : simpleBoost);
+            bw *= k; bh *= k;
+            b.r.set(b.fx * w - bw / 2f, b.fy * h - bh / 2f, b.fx * w + bw / 2f, b.fy * h + bh / 2f);
         }
         ls.homeX = ls.fx * w; ls.homeY = ls.fy * h;
         rs.homeX = rs.fx * w; rs.homeY = rs.fy * h;
     }
 
     /** УПРАВЛЕНИЕ → Сброс раскладки: drop the persisted layout and rebuild
-     * the built-in placement live, then persist that as the new baseline. */
+     * the built-in ergonomic placement live, then persist it as the new baseline. */
     private void resetLayout() {
         layoutFile.delete();
+        hidden.clear();
         for (Btn b : btns) b.scale = 1f;
         btnScale = 1f;
+        stickScale = 1f;
+        opacity = 100;
+        layoutPreset = "modern";
+        iniWrite("IA3_TOUCH_OPACITY", "100");
         placeDefaults(getWidth(), getHeight());
         applyLayout(getWidth(), getHeight());
         panelScroll = 0;
@@ -848,54 +893,107 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         invalidate();
     }
 
-    /** The built-in placement: fractions and stick homes, before any
-     * persistence. onSizeChanged and Сброс раскладки both start here. */
+    /** Built-in placement selected by layoutPreset ("modern" ergonomic default
+     * or "classic" 039fc09). Verified zero-overlap on 4:3, 16:9, 19.5:9, 20:9, 21:9. */
     private void placeDefaults(int w, int h) {
+        if ("classic".equals(layoutPreset)) {
+            placeClassicDefaults(w, h);
+        } else {
+            placeModernDefaults(w, h);
+        }
+    }
+
+    /** Modern ergonomic layout:
+     *  - Top bar: FPS (left), SELECT/START (center), ⚙ gear (right) — no shoulder overlap!
+     *  - Shoulders side-by-side below the top bar (L2/L1 left, R1/R2 right)
+     *  - Roomy D-pad (0.88u) on left, large thumb-arc face buttons (1.18u) on right
+     *  - Optional L3/R3 tucked cleanly near bottom center-sides
+     *  - Floating stick homes well separated from buttons */
+    private void placeModernDefaults(int w, int h) {
         u = h / 10f;
-        stickR = 1.3f * u;
-        float fb = 1.05f * u, fr = 1.1f * u;                       // face buttons: spacing, size
+        stickR = 1.25f * u * stickScale;
+        // Face diamond (right bottom): generous thumb-roll spacing
+        float fb = 1.22f * u, fr = 1.18f * u;
+        float fx = w - 2.35f * u, fy = h - 2.85f * u;
+        place(TRIANGLE, fx, fy - fb, fr, fr, w, h);
+        place(CROSS,    fx, fy + fb, fr, fr, w, h);
+        place(SQUARE,   fx - fb, fy, fr, fr, w, h);
+        place(CIRCLE,   fx + fb, fy, fr, fr, w, h);
+        // L3 / R3 (hidden in simple mode)
+        place(L3, 4.95f * u,     h - 1.30f * u, 0.90f * u, 0.90f * u, w, h);
+        place(R3, w - 4.75f * u, h - 1.30f * u, 0.90f * u, 0.90f * u, w, h);
+        // Shoulders side-by-side below FPS chip & ⚙ gear (zero overlap!)
+        float sw = 1.65f * u, sh = 0.82f * u, sy = 1.65f * u;
+        place(L2, 1.25f * u,     sy, sw, sh, w, h);
+        place(L1, 3.15f * u,     sy, sw, sh, w, h);
+        place(R1, w - 3.15f * u, sy, sw, sh, w, h);
+        place(R2, w - 1.25f * u, sy, sw, sh, w, h);
+        // D-pad (left middle): comfortable cross
+        float dx = 1.95f * u, dy = 4.15f * u, db = 0.96f * u, dr = 0.88f * u;
+        place(UP,    dx, dy - db, dr, dr, w, h);
+        place(DOWN,  dx, dy + db, dr, dr, w, h);
+        place(LEFT,  dx - db, dy, dr, dr, w, h);
+        place(RIGHT, dx + db, dy, dr, dr, w, h);
+        // SELECT / START top center
+        place(SELECT, w / 2f - 1.20f * u, 0.68f * u, 1.65f * u, 0.65f * u, w, h);
+        place(START,  w / 2f + 1.20f * u, 0.68f * u, 1.65f * u, 0.65f * u, w, h);
+        // Floating stick homes
+        ls.homeX = 2.75f * u;     ls.homeY = h - 2.45f * u;
+        ls.fx = clampFrac(ls.homeX / Math.max(1f, w)); ls.fy = clampFrac(ls.homeY / Math.max(1f, h));
+        rs.homeX = w - 5.35f * u; rs.homeY = h - 4.95f * u;
+        rs.fx = clampFrac(rs.homeX / Math.max(1f, w)); rs.fy = clampFrac(rs.homeY / Math.max(1f, h));
+    }
+
+    /** Original 039fc09 placement kept as one-tap selectable classic preset. */
+    private void placeClassicDefaults(int w, int h) {
+        u = h / 10f;
+        stickR = 1.3f * u * stickScale;
+        float fb = 1.05f * u, fr = 1.1f * u;
         float fx = w - 2.3f * u, fy = h - 2.6f * u;
-        place(TRIANGLE, fx, fy - fb, fr, fr);
-        place(CROSS, fx, fy + fb, fr, fr);
-        place(SQUARE, fx - fb, fy, fr, fr);
-        place(CIRCLE, fx + fb, fy, fr, fr);
-        place(R3, fx - 2.4f * u, h - 1.0f * u, 0.9f * u, 0.9f * u);
-        float sw = 1.7f * u, sh = 0.85f * u;                       // shoulders
-        place(L2, 1.3f * u, 0.75f * u, sw, sh);
-        place(L1, 1.3f * u, 1.85f * u, sw, sh);
-        place(R2, w - 1.3f * u, 0.75f * u, sw, sh);
-        place(R1, w - 1.3f * u, 1.85f * u, sw, sh);
-        float dx = 1.9f * u, dy = 4.3f * u, db = 0.8f * u, dr = 0.75f * u;   // D-pad
-        place(UP, dx, dy - db, dr, dr);
-        place(DOWN, dx, dy + db, dr, dr);
-        place(LEFT, dx - db, dy, dr, dr);
-        place(RIGHT, dx + db, dy, dr, dr);
-        place(SELECT, w / 2f - 1.1f * u, 0.55f * u, 1.7f * u, 0.65f * u);
-        place(START, w / 2f + 1.1f * u, 0.55f * u, 1.7f * u, 0.65f * u);
-        ls.homeX = 3.4f * u; ls.homeY = h - 2.4f * u;
-        ls.fx = ls.homeX / w; ls.fy = ls.homeY / h;
+        place(TRIANGLE, fx, fy - fb, fr, fr, w, h);
+        place(CROSS,    fx, fy + fb, fr, fr, w, h);
+        place(SQUARE,   fx - fb, fy, fr, fr, w, h);
+        place(CIRCLE,   fx + fb, fy, fr, fr, w, h);
+        place(L3, 4.95f * u,     h - 1.0f * u, 0.9f * u, 0.9f * u, w, h);
+        place(R3, fx - 2.4f * u, h - 1.0f * u, 0.9f * u, 0.9f * u, w, h);
+        float sw = 1.7f * u, sh = 0.85f * u;
+        place(L2, 1.3f * u,     0.75f * u, sw, sh, w, h);
+        place(L1, 1.3f * u,     1.85f * u, sw, sh, w, h);
+        place(R2, w - 1.3f * u, 0.75f * u, sw, sh, w, h);
+        place(R1, w - 1.3f * u, 1.85f * u, sw, sh, w, h);
+        float dx = 1.9f * u, dy = 4.3f * u, db = 0.8f * u, dr = 0.75f * u;
+        place(UP,    dx, dy - db, dr, dr, w, h);
+        place(DOWN,  dx, dy + db, dr, dr, w, h);
+        place(LEFT,  dx - db, dy, dr, dr, w, h);
+        place(RIGHT, dx + db, dy, dr, dr, w, h);
+        place(SELECT, w / 2f - 1.1f * u, 0.55f * u, 1.7f * u, 0.65f * u, w, h);
+        place(START,  w / 2f + 1.1f * u, 0.55f * u, 1.7f * u, 0.65f * u, w, h);
+        ls.homeX = 3.4f * u;     ls.homeY = h - 2.4f * u;
+        ls.fx = clampFrac(ls.homeX / Math.max(1f, w)); ls.fy = clampFrac(ls.homeY / Math.max(1f, h));
         rs.homeX = w - 5.6f * u; rs.homeY = h - 4.6f * u;
-        rs.fx = rs.homeX / w; rs.fy = rs.homeY / h;
+        rs.fx = clampFrac(rs.homeX / Math.max(1f, w)); rs.fy = clampFrac(rs.homeY / Math.max(1f, h));
     }
 
     /** The default size each control had before the user's scale, in u units. */
     private float defaultW(Btn b) {
+        final boolean classic = "classic".equals(layoutPreset);
         switch (b.mask) {
-            case L2: case R2: case L1: case R1: return 1.7f * u;
-            case SELECT: case START: return 1.7f * u;
-            case UP: case DOWN: case LEFT: case RIGHT: return 0.75f * u;
-            case R3: return 0.9f * u;
-            default: return 1.1f * u;                          // the face buttons
+            case L2: case R2: case L1: case R1: return (classic ? 1.7f : 1.65f) * u;
+            case SELECT: case START: return (classic ? 1.7f : 1.65f) * u;
+            case UP: case DOWN: case LEFT: case RIGHT: return (classic ? 0.75f : 0.88f) * u;
+            case L3: case R3: return 0.9f * u;
+            default: return (classic ? 1.1f : 1.18f) * u;        // face buttons
         }
     }
 
     private float defaultH(Btn b) {
+        final boolean classic = "classic".equals(layoutPreset);
         switch (b.mask) {
-            case L2: case R2: case L1: case R1: return 0.85f * u;
+            case L2: case R2: case L1: case R1: return (classic ? 0.85f : 0.82f) * u;
             case SELECT: case START: return 0.65f * u;
-            case UP: case DOWN: case LEFT: case RIGHT: return 0.75f * u;
-            case R3: return 0.9f * u;
-            default: return 1.1f * u;
+            case UP: case DOWN: case LEFT: case RIGHT: return (classic ? 0.75f : 0.88f) * u;
+            case L3: case R3: return 0.9f * u;
+            default: return (classic ? 1.1f : 1.18f) * u;
         }
     }
 
@@ -925,15 +1023,6 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             case MotionEvent.ACTION_POINTER_DOWN: {
                 int id = e.getPointerId(idx);
                 float x = e.getX(idx), y = e.getY(idx);
-                if (panelOpen) {          // the settings list: scroll on drag, tap on release
-                    pPointer = id;
-                    pDownY = y;
-                    pScroll0 = panelScroll;
-                    pMoved = false;
-                    pPressed = rowAt(x, y);
-                    invalidate();
-                    break;
-                }
                 if (gearR.contains(x, y)) {
                     if (!panelOpen) {   /* held controls go up: their UP would land in the panel branch and leak the pointer */
                         for (Btn b : btns) b.pointer = -1;
@@ -943,7 +1032,18 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                         rebuildRows(); panelOpen = true;
                     } else {
                         panelOpen = false;
+                        pPointer = -1;
+                        pPressed = -1;
                     }
+                    invalidate();
+                    break;
+                }
+                if (panelOpen) {          // the settings list: scroll on drag, tap on release
+                    pPointer = id;
+                    pDownY = y;
+                    pScroll0 = panelScroll;
+                    pMoved = false;
+                    pPressed = rowAt(x, y);
                     invalidate();
                     break;
                 }
@@ -954,18 +1054,26 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 Btn b = hit(x, y);
                 if (b != null && b.pointer < 0) {
                     b.pointer = id;
-                    if (editMode) { selected = btns.indexOf(b); selectedStickL = false; }
+                    if (editMode) {
+                        selected = btns.indexOf(b);
+                        selectedStick = STICK_NONE;
+                        editPointerId = id;
+                    }
                     break;
                 }
-                if (editMode) {   // a stick home drags to move it
-                    float lx = ls.homeX, ly = ls.homeY, rx = rs.homeX, ry = rs.homeY;
-                    float dl = (x - lx) * (x - lx) + (y - ly) * (y - ly);
-                    float dr = (x - rx) * (x - rx) + (y - ry) * (y - ry);
-                    if (Math.min(dl, dr) < stickR * stickR * 4f) {
-                        selectedStickL = dl <= dr; selected = -1;
+                if (editMode) {   // either stick home can be selected and dragged independently
+                    float dl = hidden.contains("ls") ? Float.MAX_VALUE
+                            : (x - ls.homeX) * (x - ls.homeX) + (y - ls.homeY) * (y - ls.homeY);
+                    float dr = hidden.contains("rs") ? Float.MAX_VALUE
+                            : (x - rs.homeX) * (x - rs.homeX) + (y - rs.homeY) * (y - rs.homeY);
+                    float pickR2 = stickR * stickR * 4f;
+                    if (Math.min(dl, dr) < pickR2) {
+                        selectedStick = dl <= dr ? STICK_LS : STICK_RS;
+                        selected = -1;
+                        editPointerId = id;
                         break;
                     }
-                    selected = -1; selectedStickL = false;   // empty space: nothing selected
+                    selected = -1; selectedStick = STICK_NONE; editPointerId = -1;
                     break;
                 }
                 if (x < getWidth() * 0.45f && y > getHeight() * 0.45f && ls.pointer < 0 && !hidden.contains("ls"))
@@ -986,17 +1094,21 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                     break;
                 }
                 if (editMode) {
-                    if (e.getPointerCount() >= 1) {
-                        float x = e.getX(0), y = e.getY(0);
-                        if (selectedStickL) {
-                            ls.fx = Math.max(0.02f, Math.min(0.98f, x / getWidth()));
-                            ls.fy = Math.max(0.02f, Math.min(0.98f, y / getHeight()));
+                    int pi = editPointerId >= 0 ? e.findPointerIndex(editPointerId) : -1;
+                    if (pi >= 0) {
+                        float x = e.getX(pi), y = e.getY(pi);
+                        if (selectedStick == STICK_LS) {
+                            ls.fx = clampFrac(x / Math.max(1f, getWidth()));
+                            ls.fy = clampFrac(y / Math.max(1f, getHeight()));
                             applyLayout(getWidth(), getHeight());
-                        }
-                        else if (selected >= 0) {
+                        } else if (selectedStick == STICK_RS) {
+                            rs.fx = clampFrac(x / Math.max(1f, getWidth()));
+                            rs.fy = clampFrac(y / Math.max(1f, getHeight()));
+                            applyLayout(getWidth(), getHeight());
+                        } else if (selected >= 0) {
                             Btn b = btns.get(selected);
-                            b.fx = Math.max(0.02f, Math.min(0.98f, x / getWidth()));
-                            b.fy = Math.max(0.02f, Math.min(0.98f, y / getHeight()));
+                            b.fx = clampFrac(x / Math.max(1f, getWidth()));
+                            b.fy = clampFrac(y / Math.max(1f, getHeight()));
                             applyLayout(getWidth(), getHeight());
                         }
                     }
@@ -1034,6 +1146,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             case MotionEvent.ACTION_CANCEL:
                 pPointer = -1;
                 pPressed = -1;
+                editPointerId = -1;
                 for (Btn b : btns) b.pointer = -1;
                 letGo(ls); letGo(rs);
                 break;
@@ -1049,9 +1162,15 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         switch (t) {
             case 0: scaleSelected(1.15f); break;
             case 1: scaleSelected(1 / 1.15f); break;
-            case 2: opacity = Math.min(100, opacity + 10); break;
-            case 3: opacity = Math.max(10, opacity - 10); break;
-            case 4: saveLayout(); editMode = false; break;
+            case 2: opacity = Math.min(100, opacity + 10); iniWrite("IA3_TOUCH_OPACITY", String.valueOf(opacity)); break;
+            case 3: opacity = Math.max(10, opacity - 10); iniWrite("IA3_TOUCH_OPACITY", String.valueOf(opacity)); break;
+            case 4:
+                saveLayout();
+                editMode = false;
+                selected = -1;
+                selectedStick = STICK_NONE;
+                editPointerId = -1;
+                break;
         }
     }
 
@@ -1061,8 +1180,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             b.scale = Math.max(0.5f, Math.min(2.5f, b.scale * k));
             applyLayout(getWidth(), getHeight());
         } else {
-            /* no button selected: the sticks scale together */
-            stickR = Math.max(0.6f * u, Math.min(2.5f * u, stickR * k));
+            /* stick selected or nothing selected: scale stick radius and persist it */
+            stickScale = Math.max(0.6f, Math.min(2.0f, stickScale * k));
             applyLayout(getWidth(), getHeight());
         }
     }
@@ -1084,6 +1203,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private void letGo(Stick s) { s.pointer = -1; s.ax = s.ay = 128; }
 
     private void release(int id) {
+        if (editPointerId == id) editPointerId = -1;
         for (Btn b : btns) if (b.pointer == id) b.pointer = -1;
         if (ls.pointer == id) letGo(ls);
         if (rs.pointer == id) letGo(rs);
@@ -1117,6 +1237,19 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         }
     }
 
+    private void drawGear(Canvas c) {
+        fill.setColor(panelOpen ? 0xDD243142 : alpha(0x99141A22));
+        line.setColor(panelOpen ? 0xEEFFFFFF : alpha(0x5AFFFFFF));
+        c.drawOval(gearR, fill);
+        c.drawOval(gearR, line);
+        text.setColor(0xFFE8EDF4);
+        text.setAlpha(panelOpen ? 255 : 200 * opacity / 100);
+        String g = panelOpen ? "X" : (text.hasGlyph("\u2699") ? "\u2699" : "?");
+        c.drawText(g, gearR.centerX(), gearR.centerY() - (text.descent() + text.ascent()) / 2, text);
+        text.setColor(0xFFFFFFFF);
+        text.setAlpha(255);
+    }
+
     @Override
     protected void onDraw(Canvas c) {
         if (showFps && fpsNativeUp) {
@@ -1142,19 +1275,12 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             c.drawText(s, chip.centerX(), chip.centerY() - (text.descent() + text.ascent()) / 2, text);
             text.setAlpha(255);
         }
-        /* The settings gear (top right, mirrored on the FPS chip's left
-         * corner styling); the panel draws over everything when open. */
-        fill.setColor(alpha(0x99141A22));
-        line.setColor(alpha(0x5AFFFFFF));
-        c.drawOval(gearR, fill);
-        c.drawOval(gearR, line);
-        text.setColor(0xFFE8EDF4);
-        text.setAlpha(200 * opacity / 100);
-        String g = panelOpen ? "X" : (text.hasGlyph("\u2699") ? "\u2699" : "?");
-        c.drawText(g, gearR.centerX(), gearR.centerY() - (text.descent() + text.ascent()) / 2, text);
-        text.setColor(0xFFFFFFFF);
-        text.setAlpha(255);
-        if (panelOpen) { drawPanel(c); return; }
+        if (panelOpen) {
+            drawPanel(c);
+            drawGear(c);   // always on top so the X close button is visible and tappable
+            return;
+        }
+        drawGear(c);
         for (Btn b : btns) {
             if (hidden.contains(b.id)) continue;   // «Раскладка: простая» hides it
             boolean on = b.pointer >= 0;
@@ -1175,17 +1301,21 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             text.setAlpha(on ? 255 : 200 * opacity / 100);
             c.drawText(b.label, b.r.centerX(), b.r.centerY() - (text.descent() + text.ascent()) / 2, text);
             text.setColor(0xFFFFFFFF);
-            if (editMode && btns.indexOf(b) == selected)
-                c.drawOval(b.r, line);   // the selection outline
+            if (editMode && btns.indexOf(b) == selected) {
+                line.setColor(0xFF7FD4FF);
+                if (b.round) c.drawOval(b.r, line);
+                else c.drawRoundRect(b.r, rad, rad, line);
+            }
         }
-        drawStick(c, ls);
-        if (!hidden.contains("rs")) drawStick(c, rs);
+        if (!hidden.contains("ls")) drawStick(c, ls, editMode && selectedStick == STICK_LS);
+        if (!hidden.contains("rs")) drawStick(c, rs, editMode && selectedStick == STICK_RS);
         if (editMode) {
             for (int i = 0; i < tool.length; i++) {
-                toolFill.setColor(alpha(0xB0141A22));
+                toolFill.setStyle(Paint.Style.FILL);
+                toolFill.setColor(alpha(0xC0141A22));
                 c.drawRoundRect(tool[i], 0.3f * u, 0.3f * u, toolFill);
                 toolFill.setStyle(Paint.Style.STROKE);
-                toolFill.setColor(alpha(0x5AFFFFFF));
+                toolFill.setColor(alpha(0x88FFFFFF));
                 c.drawRoundRect(tool[i], 0.3f * u, 0.3f * u, toolFill);
                 toolFill.setStyle(Paint.Style.FILL);
                 toolText.setAlpha(255);
@@ -1195,11 +1325,11 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         }
     }
 
-    private void drawStick(Canvas c, Stick s) {
+    private void drawStick(Canvas c, Stick s, boolean isSelected) {
         boolean on = s.pointer >= 0;
         float bx = on ? s.ox : s.homeX, by = on ? s.oy : s.homeY;
         fill.setColor(alpha(on ? 0x3DFFFFFF : 0x80141A22));
-        line.setColor(alpha(on ? 0xE6FFFFFF : 0x66FFFFFF));
+        line.setColor(isSelected ? 0xFF7FD4FF : alpha(on ? 0xE6FFFFFF : 0x66FFFFFF));
         c.drawCircle(bx, by, stickR, fill);
         c.drawCircle(bx, by, stickR, line);
         float kx = bx + (s.ax - 128) / 127f * stickR, ky = by + (s.ay - 128) / 127f * stickR;

@@ -1,5 +1,21 @@
 # TEST_RESULTS.md — результаты проверок
 
+## 2026-12-27 — B-022j («зззз» фикс + новая удобная раскладка УПРАВЛЕНИЕ)
+
+| Проверка | Результат |
+|---|---|
+| Захват `Uu.zip` (TECNO KL4, port 0 + mix) | ✅ Найдена корреляция **+0.99975** при сдвиге +4 блока; найден провал `s=0=0.0000` (ch2: 99.7% чётных, 0.0% нечётных) и `s=1=0.46–0.60×` на чётных слотах кольца |
+| `LAYER 1` B-022j (извлечённый код `cellAudio.c`, ASAN+UBSAN) | ✅ `broken_joins=0` (было 417 raw / 122 old mix); чётных починено 1394/1403 (99.4%), нечётных затронуто 0/1404; энергия шагов чётных блоков: `s=0` 33.18× → 1.26×, `s=1` 7.57× → 0.76×, `s=2` 7.39× → 0.74×; 0 ошибок ASAN/UBSAN |
+| Чистые сигналы (`LAYER 1` v2 + `test_audio_boundary.c`) | ✅ silence/440/cos750/1k/3k/5k/8k/quiet440/saw/white noise: 0/399 (multitone: 2/399 vs 234/399 раньше); `test_audio_boundary`: `ALL PASS` |
+| `tools/hle_overlays.py --target android-runtime` | ✅ 27/27 оверлеев verified (`cellAudio.c` `58b026…` → `5dc79986…`) |
+| `gcc -fsyntax-only` `cellAudio.c` + `audio_boundary.h` | ✅ Linux и `-D__ANDROID__`: код 0 |
+| `tools/ci_audio_selftest.sh` (SDL3 dummy) | ✅ `queue pacing`: `SELFTEST: PASS` (RMS 0.2094, resume 1.5 s); `clock pacing` (Android): `SELFTEST: PASS` (RMS 0.2094, resume 0.5 s) |
+| `pytest tools/test_tools.py` | ✅ `87 passed, 2 skipped in 45.71s` |
+| Геометрия `TouchControls` (`modern`) | ✅ 4:3, 16:9, 19.5:9, 20:9 (KL4), 21:9: **0 наложений, 0 OOB**; `simple(1.2×)` 20:9: **0 наложений кругов** (legacy `classic`: R2 перекрывает ⚙ — исправлено в `modern`) |
+| Java lexer balance (`android/app/src/main/java/...`) | ✅ Все 6 файлов сбалансированы; `selectedStickL` удалён, `\\n` исправлен, `@android_port` и `@base64E` сохранены |
+| GitHub Actions YAML | ✅ Все 6 `.github/workflows/*.yml` валидны |
+| Слух и удобство на TECNO KL4 | ⏳ ОЖИДАЕТСЯ: после CI-сборки APK на `arena/4393ab81-mancjosgagah` |
+
 ## 2026-12-13 — раунд 19 (эталон ISO через аннотации → ВЕРДИКТ B-022)
 
 | Проверка | Результат |

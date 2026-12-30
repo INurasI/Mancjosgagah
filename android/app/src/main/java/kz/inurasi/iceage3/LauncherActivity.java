@@ -194,7 +194,7 @@ public class LauncherActivity extends Activity {
         layoutBtn.setOnClickListener(v -> toggleLayoutEdit());
         settingsBox.addView(layoutBtn);
         TextView layoutHint = new TextView(this);
-        layoutHint.setText("Когда включено и вы в игре: тяните кнопку пальцем, SIZE+/SIZE− — размер,\\nOP+/OP− — прозрачность, затем SAVE. После настройте здесь обратно.");
+        layoutHint.setText("Когда включено и вы в игре: тяните кнопку пальцем, SIZE+/SIZE− — размер,\nOP+/OP− — прозрачность, затем SAVE. После настройте здесь обратно.");
         layoutHint.setTextSize(12);
         styleText(layoutHint, true);
         settingsBox.addView(layoutHint);
