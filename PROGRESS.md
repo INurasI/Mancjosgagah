@@ -1,5 +1,26 @@
 # PROGRESS.md — история прогресса
 
+## 2026-12-30 — Подготовка к Release v1.0.0 (package rename, Ice Age UI/icon, EN/RU/KK, Export/Import saves, редактор с магнетизмом, фикс 1 мс мерцания, клавиатура/мышь)
+
+- **Переименование пакета Android:** `kz.inurasi.iceage3` → **`base64E.iceage3.recomp`**, версия `1.0.0` (`versionCode 2`). Обновлены `build.gradle`, `AndroidManifest.xml`, все Java-пакеты, все 12 JNI-символов (`android_main.cpp`, `install_iso.cpp`), `DiagProvider`, release notes в `.github/workflows/{build-android,promote-apk}.yml` и `android/README.md`. 0 остаточных ссылок.
+- **Фикс кратковременного (~1 мс) мерцания экрана (`ia3-diag-vud5di.zip`, Mali-G57, `1528x672 pre-rot 90`):**
+  - В `tools/hle_overlays.py` (`VK_ENGINE_ROTATION_FILE_OVERLAY`, `libs/video/rsx_vulkan_encode.inc` → `388fca2f…`) добавлен `VkImageMemoryBarrier` (`TRANSFER_WRITE → TRANSFER_WRITE`) на `s_swap_img[img_index]` после обоих `vkCmdClearColorImage` перед `vkCmdBlitImage` (устранён Vulkan WAW-hazard на тайловом Mali-G57).
+  - В `styles.xml` и `IceAge3Activity.java` добавлен сплошной ледяной фон `#0A2239` и `IMMERSIVE_STICKY`, чтобы системный композитор не мигал при запуске/смене фокуса.
+- **Стиль Ice Age + новая иконка APK:**
+  - Сгенерирована иконка в стиле Ice Age и сохранена в `mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png` (48–192 px).
+  - `LauncherActivity.java` и `TouchControls.java` переработаны в ледяной палитре (`#0A2239`, frosted glass, янтарь жёлудя). Сохранены `Telegram: @android_port` и `@base64E`.
+- **Локализация EN / RU / KK:** добавлен `I18n.java` (`IA3_LANG` в `iceage3.ini`), переключатель `EN | RU | KZ` в шапке лаунчера и строка `Language` в меню ⚙.
+- **Сохранения и настройки для обычного пользователя:**
+  - `Saves.java`: добавлены безопасные `exportToZip()` / `importFromZip()` через SAF (с защитой от zip-slip и автобэкапом перед импортом). В лаунчере: понятные кнопки **Экспорт / Импорт / Отменить**.
+  - Упрощены расширенные переключатели: оставлены только 3 нужных (`IA3_FPS`, `PS3_NO_SAIL`, `SPU_INTERP_UNLIFTED`) + запуск редактора раскладки.
+  - В `android_main.cpp` выключены шумные release debug-флаги по умолчанию (`PS3RECOMP_VK_FPS`, `RSX_HITCH_LOG`, `RSX_VK_STATS`, `PPU_WAITPROF` = `"0"`).
+- **Редактор УПРАВЛЕНИЕ:** индивидуальное редактирование каждой кнопки/стика (размер `SIZE+`/`SIZE-`, прозрачность `OP+`/`OP-`, скрытие `HIDE`/`SHOW`), призрачное отображение скрытых элементов в редакторе, магнетизм `MAG` (сетка 20×10 + направляющие выравнивания).
+- **Геймпад, клавиатура и мышь:**
+  - Геймпады (USB/BT) работают через SDL (`pad_poll_sdl()`), оверлей скрывается автоматически.
+  - Исправлен пробел с физической клавиатурой: из-за `cellPad_set_host_input()` `cellPad.c` пропускал `pad_poll_keyboard()`. Добавлен JNI-мост `IceAge3Activity.nativeKeyPad` → атомарные `s_kbd_btns`/`s_kbd_sticks`, объединяемые с тачем и геймпадом в `touch_host_input()` (фильтрация `SOURCE_GAMEPAD`/`SOURCE_JOYSTICK`, сброс в `onPause()`).
+  - Мышь: `TouchControls.onTouchEvent()` пропускает `SOURCE_MOUSE` при закрытом меню/редакторе; в `IceAge3Activity.onGenericMotionEvent()` кнопки мыши (ЛКМ/ПКМ/СКМ) маппятся на `CROSS`/`CIRCLE`/`SQUARE`.
+- **Графика (честный статус):** `RSX_SCALE`, `RSX_VSYNC`, `PS3RECOMP_VK_ROT` применяются на лету в Vulkan; `RSX_ANISO` (строка Preset) НЕ перечитывается на лету в `rsx_vulkan_encode.inc`.
+
 ## 2026-12-27 — B-022j: точный корень «зззз» (s=0,1 notch на чётных блоках + дубликат LAYER 1) + новая удобная раскладка УПРАВЛЕНИЕ
 
 - **Анализ реального захвата `Uu.zip` (TECNO KL4, 2812 блоков port 0 + 15 с микса):**

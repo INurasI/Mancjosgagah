@@ -1,4 +1,4 @@
-package kz.inurasi.iceage3;
+package base64E.iceage3.recomp;
 
 import android.app.Activity;
 import android.content.Context;
@@ -25,19 +25,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * On-screen controls over the game (Stage 6): two floating sticks, the face buttons, the shoulders,
- * a D-pad, START / SELECT and R3. Their state reaches the game's pad port 0 through nativeTouchPad
- * (android_main.cpp -> cellPad.c's ps3_pad_touch_set, merged after a real controller), so the game
- * sees a plain PS3 pad. Hidden while a game controller is connected.
- *
- * Adapted from the MIT-licensed reference port's TouchControls.java (timboat/demons-souls-recomp)
- * with the Stage 6 additions: the layout (position + per-control scale) persists in
- * files/touch_layout.json, and an edit mode -- enabled by IA3_TOUCH_EDIT=1 in the same iceage3.ini
- * android_main.cpp reads -- lets the player drag controls, scale the selected one and set the global
- * opacity, saving back to that JSON.
- *
- * Layout fractions are of the screen's size, so one saved layout fits any resolution. The defaults
- * are the reference's proportional placement.
+ * On-screen controls over the game: two floating sticks, face buttons, shoulders,
+ * D-pad, START / SELECT, L3 / R3, Ice Age styled settings panel (EN/RU/KK), and
+ * per-button layout editor with magnetism (snap-to-grid + alignment guides).
  */
 public class TouchControls extends View implements InputManager.InputDeviceListener {
     static native void nativeTouchPad(int buttons, int sticks);
@@ -55,7 +45,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         final int mask; final String label; final boolean round; final String id;
         RectF r = new RectF();
         int pointer = -1;
-        float scale = 1f;            // user scale of the default size
+        float scale = 1f;            // per-button scale (0.5..2.5)
+        int alphaPct = 100;          // per-button opacity (20..100)
         float fx, fy;                // centre as a fraction of (w, h), persisted
         Btn(int mask, String label, boolean round, String id) {
             this.mask = mask; this.label = label; this.round = round; this.id = id;
@@ -67,6 +58,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         float ox, oy, x, y;       // where the thumb landed, where it is now
         float homeX, homeY;       // pixels, from the persisted fraction
         float fx = -1f, fy = -1f; // home as a fraction of (w, h), persisted
+        int alphaPct = 100;       // per-stick opacity (20..100)
         int ax = 128, ay = 128;   // 0..255
     }
 
@@ -75,6 +67,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG),
             text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint toolFill = new Paint(Paint.ANTI_ALIAS_FLAG), toolText = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint guidePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF chip = new RectF();          // the FPS readout pill
     private final Rect chipText = new Rect();        // measure for the pill's width
     private final RectF glow = new RectF();          // the pressed inner ring
@@ -83,21 +76,24 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private int sentButtons = 0, sentSticks = 0x80808080;
     private final InputManager im;
 
-    // ---- Stage 6 configuration ----
+    // ---- Configuration ----
     private boolean editMode = false;      // IA3_TOUCH_EDIT=1 in files/iceage3.ini
     private boolean showFps = true;        // IA3_FPS=1: an on-screen frame counter
     private int fps = -1;                  // last value from nativeFps()
     private boolean fpsNativeUp = false;   // libmain.so has been seen alive
-    private int opacity = 100;             // IA3_TOUCH_OPACITY, 0..100, saved in the JSON
+    private int opacity = 100;             // global opacity (1..100)
+    private String lang = I18n.LANG_EN;    // IA3_LANG ("en" / "ru" / "kk")
     private static final int STICK_NONE = 0, STICK_LS = 1, STICK_RS = 2;
-    private int selected = -1;             // index into btns, or -1 if a stick/nothing selected
+    private int selected = -1;             // index into btns, or -1 if stick/nothing selected
     private int selectedStick = STICK_NONE;
     private int editPointerId = -1;        // active drag pointer in editMode
     private float stickScale = 1f;         // persisted multiplier for stickR (0.6..2.0)
-    private String layoutPreset = "modern"; // "modern" (ergonomic, no overlaps) | "classic" (039fc09)
+    private String layoutPreset = "modern"; // "modern" | "classic"
+    private boolean magnetism = true;      // snap-to-grid + alignment guides in edit mode
+    private float snapLineX = -1f, snapLineY = -1f; // active laser guide coordinates (-1 = none)
     private final File layoutFile, iniFile;
-    private final RectF[] tool = new RectF[5];   // edit toolbar: scale +/-, opacity +/-, save
-    private final String[] toolLabels = { "SIZE+", "SIZE-", "OP+", "OP-", "SAVE" };
+    private final RectF[] tool = new RectF[7];   // SIZE+, SIZE-, OP+, OP-, HIDE, MAG, SAVE
+    private final String[] toolLabels = { "SIZE+", "SIZE-", "OP+", "OP-", "HIDE", "MAG", "SAVE" };
 
     // ---- In-game settings (the gear beside the FPS chip) ----
     // The same rows the other recomp ports' overlays carry (demons souls:
@@ -205,8 +201,13 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         }
     }
 
-    /** IA3_TOUCH_EDIT / IA3_TOUCH_OPACITY from the same ini android_main.cpp reads. */
+    private String tr(String en, String ru, String kk) {
+        return I18n.tr(lang, en, ru, kk);
+    }
+
+    /** IA3_TOUCH_EDIT / IA3_TOUCH_OPACITY / IA3_LANG from files/iceage3.ini. */
     private void readIni() {
+        lang = I18n.load(iniFile);
         try (FileInputStream in = new FileInputStream(iniFile)) {
             byte[] buf = new byte[16384];
             int n = in.read(buf);
@@ -219,7 +220,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 if (k.equals("IA3_TOUCH_EDIT")) editMode = v.equals("1");
                 else if (k.equals("IA3_FPS")) showFps = !v.equals("0");
                 else if (k.equals("IA3_TOUCH_OPACITY")) {
-                    try { opacity = Math.max(1, Math.min(100, Integer.parseInt(v))); }
+                    try { opacity = Math.max(10, Math.min(100, Integer.parseInt(v))); }
                     catch (NumberFormatException ignored) { }
                 }
             }
@@ -232,9 +233,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             byte[] b = new byte[16384];
             int n = in.read(b);
             JSONObject root = new JSONObject(new String(b, 0, Math.max(0, n), StandardCharsets.UTF_8));
-            opacity = Math.max(1, Math.min(100, root.optInt("opacity", opacity)));
+            opacity = Math.max(10, Math.min(100, root.optInt("opacity", opacity)));
             btnScale = Math.max(0.5f, Math.min(2f, (float) root.optDouble("buttonScale", 1.0)));
             stickScale = Math.max(0.6f, Math.min(2f, (float) root.optDouble("stickScale", 1.0)));
+            magnetism = root.optBoolean("magnetism", true);
             String preset = root.optString("layoutPreset", "modern");
             layoutPreset = "classic".equals(preset) ? "classic" : "modern";
             if ("classic".equals(layoutPreset) && getWidth() > 0 && getHeight() > 0)
@@ -247,13 +249,22 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                     bt.fx = clampFrac((float) j.optDouble("cx", bt.fx));
                     bt.fy = clampFrac((float) j.optDouble("cy", bt.fy));
                     bt.scale = Math.max(0.5f, Math.min(2.5f, (float) j.optDouble("scale", bt.scale)));
+                    bt.alphaPct = Math.max(20, Math.min(100, j.optInt("opacity", 100)));
                 }
             JSONObject sticks = root.optJSONObject("sticks");
             if (sticks != null) {
                 JSONObject l = sticks.optJSONObject("ls");
-                if (l != null) { ls.fx = clampFrac((float) l.optDouble("cx", ls.fx)); ls.fy = clampFrac((float) l.optDouble("cy", ls.fy)); }
+                if (l != null) {
+                    ls.fx = clampFrac((float) l.optDouble("cx", ls.fx));
+                    ls.fy = clampFrac((float) l.optDouble("cy", ls.fy));
+                    ls.alphaPct = Math.max(20, Math.min(100, l.optInt("opacity", 100)));
+                }
                 JSONObject r = sticks.optJSONObject("rs");
-                if (r != null) { rs.fx = clampFrac((float) r.optDouble("cx", rs.fx)); rs.fy = clampFrac((float) r.optDouble("cy", rs.fy)); }
+                if (r != null) {
+                    rs.fx = clampFrac((float) r.optDouble("cx", rs.fx));
+                    rs.fy = clampFrac((float) r.optDouble("cy", rs.fy));
+                    rs.alphaPct = Math.max(20, Math.min(100, r.optInt("opacity", 100)));
+                }
             }
             org.json.JSONArray ha = root.optJSONArray("hidden");
             hidden.clear();
@@ -267,7 +278,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         return Math.max(0.02f, Math.min(0.98f, v));
     }
 
-    /** Persisted layout: fractions, so one file fits every resolution. */
+    /** Persisted layout: fractions + per-control scale/opacity + magnetism. */
     void saveLayout() {
         try {
             JSONObject root = new JSONObject();
@@ -275,16 +286,20 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             root.put("buttonScale", btnScale);
             root.put("stickScale", stickScale);
             root.put("layoutPreset", layoutPreset);
+            root.put("magnetism", magnetism);
             JSONObject ctl = new JSONObject();
             for (Btn bt : btns) {
                 JSONObject j = new JSONObject();
-                j.put("cx", bt.fx); j.put("cy", bt.fy); j.put("scale", bt.scale);
+                j.put("cx", bt.fx); j.put("cy", bt.fy);
+                j.put("scale", bt.scale); j.put("opacity", bt.alphaPct);
                 ctl.put(bt.id, j);
             }
             root.put("controls", ctl);
             JSONObject sticks = new JSONObject();
-            JSONObject l = new JSONObject(); l.put("cx", ls.fx); l.put("cy", ls.fy);
-            JSONObject r = new JSONObject(); r.put("cx", rs.fx); r.put("cy", rs.fy);
+            JSONObject l = new JSONObject();
+            l.put("cx", ls.fx); l.put("cy", ls.fy); l.put("opacity", ls.alphaPct);
+            JSONObject r = new JSONObject();
+            r.put("cx", rs.fx); r.put("cy", rs.fy); r.put("opacity", rs.alphaPct);
             sticks.put("ls", l); sticks.put("rs", r);
             root.put("sticks", sticks);
             root.put("hidden", new org.json.JSONArray(new java.util.ArrayList<>(hidden)));
@@ -362,17 +377,11 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private String presetName() {
         float f;
         try { f = Float.parseFloat(iniValue("RSX_SCALE", "0.5")); } catch (Exception e) { f = 0.5f; }
-        if (f <= 0.6f) return "Быстрая";
-        if (f <= 0.9f) return "Стандарт";
-        return "Красивая";
+        if (f <= 0.6f) return tr("Fast", "Быстрая", "Жылдам");
+        if (f <= 0.9f) return tr("Balanced", "Стандарт", "Теңгерімді");
+        return tr("High", "Красивая", "Жоғары");
     }
 
-    /** What the graphics rows honestly do: the internal render size changes
-     * at once (the engine rebuilds its targets, g_rsx_display_reload); the
-     * on-screen window size does not change. FPS follows only while the GPU
-     * is the bottleneck -- the device measured 70 ms of GPU a frame at
-     * 1920x1080 and 6 ms at 640x360, so the presets carry the sizes in
-     * their names. */
     private void applyGraphics(String scale) {
         iniWrite("RSX_SCALE", scale);
         try { nativeApplyDisplay("RSX_SCALE", scale); } catch (UnsatisfiedLinkError notLoadedYet) { }
@@ -380,7 +389,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     }
 
     private String vsyncName() {
-        return "0".equals(iniValue("RSX_VSYNC", "1")) ? "Выкл" : "Вкл";
+        return "0".equals(iniValue("RSX_VSYNC", "1"))
+                ? tr("Off", "Выкл", "Өшірулі")
+                : tr("On", "Вкл", "Қосулы");
     }
 
     private void applyVsync(String v) {
@@ -391,13 +402,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     private String rotationName() {
         String v = iniValue("PS3RECOMP_VK_ROT", "");
-        return v.isEmpty() ? "Авто" : v + "°";
+        return v.isEmpty() ? tr("Auto", "Авто", "Авто") : v + "°";
     }
 
-    /** The panel's own remedy for a sideways frame: force the pre-rotation
-     * direction (or hand it back to the surface's transform). The engine
-     * remakes the swap chain and the present maps through the new turn at
-     * once; the value persists. */
     private void applyRotation() {
         String cur = iniValue("PS3RECOMP_VK_ROT", "");
         String next;
@@ -411,106 +418,97 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         rebuildRows();
     }
 
-    private String verboseName() {
-        return "1".equals(iniValue("PS3_VERBOSE", "0")) ? "Вкл" : "Выкл";
-    }
-
     private void rebuildRows() {
         rows.clear();
-        rows.add(new Row(true, "ГРАФИКА"));
-        rows.add(new Row("Графика: " + graphicsName(), () -> {
+        rows.add(new Row(true, tr("GRAPHICS", "ГРАФИКА", "ГРАФИКА")));
+        rows.add(new Row(tr("Resolution: ", "Разрешение: ", "Ажыратымдылық: ") + graphicsName(), () -> {
             String g = graphicsName();
             applyGraphics(g.equals("640x360") ? "0.75" : g.equals("960x540") ? "1.0"
                         : g.equals("1280x720") ? "1.5" : "0.5");
         }));
-        rows.add(new Row("Пресет: " + presetName(), () -> {
-            String p = presetName();
-            if (p.equals("Быстрая")) { applyGraphics("0.75"); iniWrite("RSX_ANISO", "2"); }
-            else if (p.equals("Стандарт")) { applyGraphics("1.0"); iniWrite("RSX_ANISO", "4"); }
+        rows.add(new Row(tr("Preset: ", "Пресет: ", "Пресет: ") + presetName(), () -> {
+            float f;
+            try { f = Float.parseFloat(iniValue("RSX_SCALE", "0.5")); } catch (Exception e) { f = 0.5f; }
+            if (f <= 0.6f) { applyGraphics("0.75"); iniWrite("RSX_ANISO", "2"); }
+            else if (f <= 0.9f) { applyGraphics("1.0"); iniWrite("RSX_ANISO", "4"); }
             else { applyGraphics("0.5"); iniWrite("RSX_ANISO", "1"); }
             rebuildRows();
         }));
         rows.add(new Row("VSync: " + vsyncName(), () -> {
-            applyVsync(vsyncName().equals("Вкл") ? "0" : "1");
+            boolean isOn = !"0".equals(iniValue("RSX_VSYNC", "1"));
+            applyVsync(isOn ? "0" : "1");
         }));
-        rows.add(new Row("Поворот: " + rotationName(), this::applyRotation));
-        rows.add(new Row(true, "ЗВУК И УПРАВЛЕНИЕ"));
-        rows.add(new Row("Звук: " + iniValue("PS3_AUDIO_BUF_MS", "160") + " мс буфер", () -> {
+        rows.add(new Row(tr("Rotation: ", "Поворот: ", "Бұру: ") + rotationName(), this::applyRotation));
+
+        rows.add(new Row(true, tr("CONTROLS & AUDIO", "УПРАВЛЕНИЕ И ЗВУК", "БАСҚАРУ ЖӘНЕ ДЫБЫС")));
+        rows.add(new Row(tr("Language: ", "Язык: ", "Тіл: ") + I18n.langDisplay(lang), () -> {
+            lang = I18n.next(lang);
+            I18n.save(iniFile, lang);
+            rebuildRows();
+            invalidate();
+        }));
+        rows.add(new Row(tr("Audio buffer: ", "Буфер звука: ", "Дыбыс буфері: ")
+                + iniValue("PS3_AUDIO_BUF_MS", "160") + " ms", () -> {
             String cur = iniValue("PS3_AUDIO_BUF_MS", "160");
             iniWrite("PS3_AUDIO_BUF_MS", cur.equals("160") ? "80" : cur.equals("80") ? "40" : "160");
             rebuildRows();
         }));
-        rows.add(new Row("Раскладка", () -> {
+        rows.add(new Row(tr("Edit Layout (drag & magnet)", "Редактор кнопок (магнит)", "Батырма редакторы (магнит)"), () -> {
             panelOpen = false;
-            for (Btn b : btns) b.pointer = -1;   // the editor never presses the game's buttons
+            for (Btn b : btns) b.pointer = -1;
             letGo(ls); letGo(rs);
-            send();                              // cleared mask out while still in play mode
+            send();
             selected = -1; selectedStick = STICK_NONE; editPointerId = -1;
+            snapLineX = -1f; snapLineY = -1f;
             editMode = true;
             invalidate();
         }));
-        rows.add(new Row("База: " + ("classic".equals(layoutPreset) ? "Классика (039fc09)" : "Удобная (без наложений)"),
+        rows.add(new Row(tr("Base: ", "База: ", "Негіз: ")
+                + ("classic".equals(layoutPreset)
+                    ? tr("Classic (039fc09)", "Классика (039fc09)", "Классика (039fc09)")
+                    : tr("Modern", "Удобная", "Ыңғайлы")),
                 this::toggleLayoutPreset));
-        rows.add(new Row("Размер кнопок: " + Math.round(btnScale * 100) + "%", () -> {
+        rows.add(new Row(tr("Button size: ", "Размер кнопок: ", "Батырма өлшемі: ") + Math.round(btnScale * 100) + "%", () -> {
             btnScale = btnScale >= 1.29f ? 0.85f : btnScale >= 1.14f ? 1.3f
                      : btnScale >= 0.99f ? 1.15f : 1f;
             applyLayout(getWidth(), getHeight());
             saveLayout();
             rebuildRows();
         }));
-        rows.add(new Row("Сброс раскладки", this::resetLayout));
         rows.add(new Row(layoutModeLabel(), this::toggleLayoutMode));
-        rows.add(new Row("Прозрачность: " + opacity + "%", () -> {
+        rows.add(new Row(tr("Opacity: ", "Прозрачность: ", "Мөлдірлік: ") + opacity + "%", () -> {
             opacity = opacity >= 100 ? 30 : opacity >= 70 ? 100 : opacity >= 50 ? 70 : 50;
             iniWrite("IA3_TOUCH_OPACITY", String.valueOf(opacity));
             saveLayout();
             rebuildRows();
         }));
-        rows.add(new Row(true, "СИСТЕМА"));
-        rows.add(new Row(captureLabel(), () -> {
-            if (captureLeft > 0) return;                 // a capture is running
-            try {
-                nativeAudioCapture(15);
-                captureLeft = 15;
-                new Thread(() -> {
-                    while (captureLeft > 0) {
-                        try { Thread.sleep(1000); } catch (InterruptedException ignored) { return; }
-                        captureLeft--;
-                        if (panelOpen) rebuildRowsLater();
-                    }
-                    if (panelOpen) rebuildRowsLater();
-                }).start();
-            } catch (UnsatisfiedLinkError notLoadedYet) { }
+        rows.add(new Row(tr("Magnetism: ", "Магнетизм: ", "Магнетизм: ")
+                + (magnetism ? tr("On", "Вкл", "Қосулы") : tr("Off", "Выкл", "Өшірулі")), () -> {
+            magnetism = !magnetism;
+            saveLayout();
             rebuildRows();
         }));
-        rows.add(new Row("Диагностика: " + (stats != null ? stats.replace("|", " · ") : "…"),
+        rows.add(new Row(tr("Reset layout", "Сброс раскладки", "Батырманы қалпына келтіру"), this::resetLayout));
+
+        rows.add(new Row(true, tr("SYSTEM", "СИСТЕМА", "ЖҮЙЕ")));
+        rows.add(new Row(tr("Status: ", "Статус: ", "Күйі: ") + (stats != null ? stats.replace("|", " · ") : "…"),
                 () -> { stats = pollStats(); rebuildRows(); }));
         rows.add(new Row(fileCheckLabel(), this::startFileCheck));
-        rows.add(new Row("Отправить отчёт разработчику", this::exportZip));
-        rows.add(new Row("Лог текстом", this::sendLog));
-        rows.add(new Row("Подробный лог: " + verboseName(), () -> {
-            iniWrite("PS3_VERBOSE", verboseName().equals("Вкл") ? "0" : "1");
-            rebuildRows();
-        }));
-        rows.add(new Row("Выход", () -> {
+        rows.add(new Row(tr("Share report (ZIP)", "Отправить отчёт (ZIP)", "Есеп жіберу (ZIP)"), this::exportZip));
+        rows.add(new Row(tr("Exit game", "Выход из игры", "Ойыннан шығу"), () -> {
             panelOpen = false;
             ((Activity) getContext()).finishAndRemoveTask();
             android.os.Process.killProcess(android.os.Process.myPid());
         }));
-        rows.add(new Row("Закрыть", () -> { panelOpen = false; invalidate(); }));
+        rows.add(new Row(tr("Close", "Закрыть", "Жабу"), () -> { panelOpen = false; invalidate(); }));
         panelScroll = 0; panelScrollMax = 0;
-    }
-
-    /** The capture row: countdown while the files are being written. */
-    private String captureLabel() {
-        return captureLeft > 0 ? "Захват звука: идёт (" + captureLeft + " с)"
-                               : "Захват звука: 15 с";
     }
 
     /** Switch between the ergonomic modern default and the classic 039fc09 layout. */
     private void toggleLayoutPreset() {
         layoutPreset = "classic".equals(layoutPreset) ? "modern" : "classic";
-        for (Btn b : btns) b.scale = 1f;
+        for (Btn b : btns) { b.scale = 1f; b.alphaPct = 100; }
+        ls.alphaPct = 100; rs.alphaPct = 100;
         stickScale = 1f;
         placeDefaults(getWidth(), getHeight());
         applyLayout(getWidth(), getHeight());
@@ -519,11 +517,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         invalidate();
     }
 
-    /** УПРАВЛЕНИЕ: «простая» keeps only what a platformer uses (D-pad, face
-     * buttons, left stick) with larger buttons; one tap switches back. */
     private String layoutModeLabel() {
-        return hidden.isEmpty() ? "Раскладка: полная"
-                                : "Раскладка: простая (крупнее кнопки)";
+        return hidden.isEmpty()
+                ? tr("Mode: Full", "Режим: полная", "Режим: толық")
+                : tr("Mode: Simple (larger)", "Режим: простая (крупнее)", "Режим: қарапайым (ірі)");
     }
 
     private void toggleLayoutMode() {
@@ -548,9 +545,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
      * iso-bank-sha256.txt uses — tools/fs_digest_compare.py then says per file
      * whether the device copy matches the ISO (B-022 data-vs-code, decisive). */
     private String fileCheckLabel() {
-        if (fcRun) return "Проверка файлов: " + fcDone + "/" + fcTotal
+        if (fcRun) return tr("Checking files: ", "Проверка файлов: ", "Файл тексеру: ") + fcDone + "/" + fcTotal
                           + (fcCur != null ? " (" + fcCur + ")" : "");
-        return fcResult != null ? fcResult : "Проверка файлов игры";
+        return fcResult != null ? fcResult : tr("Check game files", "Проверка файлов игры", "Ойын файлдарын тексеру");
     }
 
     private void startFileCheck() {
@@ -581,7 +578,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                         int n;
                         while ((n = in.read(buf)) > 0) { md.update(buf, 0, n); size += n; }
                     } catch (Exception x) {
-                        continue;   // unreadable file: skip, the size 0 will show it
+                        continue;
                     }
                     StringBuilder hex = new StringBuilder(64);
                     for (byte b : md.digest())
@@ -591,7 +588,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 }
             } catch (Exception ignored) { }
             fcCur = null; fcRun = false;
-            fcResult = "Проверка файлов: готово (" + fcDone + "/" + fcTotal + ") — отправьте отчёт";
+            fcResult = tr("Files OK: ", "Файлы OK: ", "Файлдар OK: ") + fcDone + "/" + fcTotal;
             rebuildRowsLater();
         }, "file-check").start();
         rebuildRows();
@@ -606,7 +603,6 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         }
     }
 
-    /** rebuildRows() from a non-UI thread (the capture countdown). */
     private void rebuildRowsLater() {
         post(() -> { rebuildRows(); invalidate(); });
     }
@@ -615,14 +611,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         try { return nativeStats(); } catch (UnsatisfiedLinkError e) { return null; }
     }
 
-    /** The whole diagnostics bundle as one zip: the boot half and the tail of
-     * the engine log (a recreation's swap-chain line sits in the half the
-     * tail alone misses), the run log's tail, the ini, the layout and the
-     * device constants -- one tap shares it through DiagProvider, no storage
-     * permission. */
     private void exportZip() {
         panelOpen = false;
-        File out = kz.inurasi.iceage3.DiagProvider.diagZip(getContext());
+        File out = base64E.iceage3.recomp.DiagProvider.diagZip(getContext());
         try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(
                 new java.io.FileOutputStream(out))) {
             java.util.zip.ZipEntry dev = new java.util.zip.ZipEntry("device.txt");
@@ -643,27 +634,24 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             zipOne(z, err, "logs/last_run_err_head.txt", true);
             zipOne(z, err, "logs/last_run_err_tail.txt", false);
             zipOne(z, new File(logs, "last_run_out.txt"), "logs/last_run_out_tail.txt", false);
-            // B-022 evidence: the raw captures, when one was taken. Both are
-            // bounded (15 s ≈ 5.7 MB each) and only exist after a capture.
             zipFull(z, new File(dir, "audio_capture_mix.raw"), "audio_capture_mix.raw");
             zipFull(z, new File(dir, "audio_capture_port0.raw"), "audio_capture_port0.raw");
-            // B-022: the device-side file digests («Проверка файлов»), when taken.
             zipFull(z, new File(dir, "filelist-sha256.txt"), "filelist-sha256.txt");
         } catch (Exception e) {
             android.widget.Toast.makeText(getContext(),
-                    "Не удалось собрать архив: " + e, android.widget.Toast.LENGTH_LONG).show();
+                    tr("ZIP failed: ", "Ошибка ZIP: ", "ZIP қатесі: ") + e, android.widget.Toast.LENGTH_LONG).show();
             return;
         }
         try {
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("application/zip");
-            i.putExtra(Intent.EXTRA_SUBJECT, "Ice Age 3 recomp diagnostics");
-            i.putExtra(Intent.EXTRA_STREAM, kz.inurasi.iceage3.DiagProvider.shareUri());
+            i.putExtra(Intent.EXTRA_SUBJECT, "Ice Age 3 diagnostics");
+            i.putExtra(Intent.EXTRA_STREAM, base64E.iceage3.recomp.DiagProvider.shareUri());
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            getContext().startActivity(Intent.createChooser(i, "Отправить отчёт"));
+            getContext().startActivity(Intent.createChooser(i, tr("Share report", "Отправить отчёт", "Есеп жіберу")));
         } catch (Exception e) {
             android.widget.Toast.makeText(getContext(),
-                    "Архив: " + out.getAbsolutePath(), android.widget.Toast.LENGTH_LONG).show();
+                    "ZIP: " + out.getAbsolutePath(), android.widget.Toast.LENGTH_LONG).show();
         }
         invalidate();
     }
@@ -744,20 +732,13 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     private void drawPanel(Canvas c) {
         final float w = getWidth(), h = getHeight();
-        fill.setColor(alpha(0xE6141A22));
-        line.setColor(alpha(0x90FFFFFF));
+        fill.setColor(0xE80C2840);
+        line.setColor(0xB09CE2FF);
         panelR.set(w * 0.03f, h * 0.05f, w * 0.97f, h * 0.95f);
-        final float rad = 0.35f * u;
+        final float rad = 0.38f * u;
         c.drawRoundRect(panelR, rad, rad, fill);
         c.drawRoundRect(panelR, rad, rad, line);
 
-        /* Round-10 vertical fit: at the base heights the 18-row list was
-         * ~14u tall against a 9u panel, so every menu visit opened mid-scroll
-         * and the user read it as "the menu does not fit the screen". Shrink
-         * the rows by exactly the factor that makes the WHOLE list fit, with
-         * a floor of 55% so rows stay tappable; only past that floor (very
-         * long lists) does the scrollbar return. drawPanel and rowAt share
-         * rowH() so taps can never drift from what is drawn. */
         final float pad = 0.3f * u, padX = 0.45f * u;
         final float viewTop = panelR.top + pad, viewBot = panelR.bottom - pad;
         final float viewH = viewBot - viewTop;
@@ -771,11 +752,6 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
         final float baseText = text.getTextSize();
         final Paint.Align baseAlign = text.getTextAlign();
-        /* g13 screenshot root cause: the shared paint is CENTER-aligned (the
-         * FPS chip and the gear want that), so a label anchored at the left
-         * padding was CENTERED on its anchor -- half of it drawn LEFT of the
-         * panel and clipped ("Графика: 640x360" showed as "ика: 640x360").
-         * Panel text is left-aligned from here on. */
         text.setTextAlign(Paint.Align.LEFT);
         c.save();
         c.clipRect(panelR.left, viewTop, panelR.right, viewBot);
@@ -787,18 +763,18 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 if (r.header) {
                     float hs = Math.min(0.26f * u, rh * 0.62f);
                     drawFitted(c, r.label, panelR.left + padX, y + rh / 2f + hs * 0.35f, hs,
-                               panelR.width() - 2 * padX, 0xFF7C8A9C);
+                               panelR.width() - 2 * padX, 0xFFFBBF24);
                 } else {
                     if (i == pPressed) {
-                        fill.setColor(alpha(0x2E7FD4FF));
+                        fill.setColor(0x4438BDF8);
                         c.drawRoundRect(panelR.left + 0.15f * u, y + 0.04f * u,
                                         panelR.right - 0.15f * u, y + rh - 0.04f * u, 0.18f * u, 0.18f * u, fill);
                     }
                     float ls = Math.min(0.35f * u, rh * 0.52f);
                     drawFitted(c, r.label, panelR.left + padX, y + rh / 2f + ls * 0.35f, ls,
-                               panelR.width() - 2 * padX - 0.5f * u, 0xFFE8EDF4);
-                    text.setTextSize(Math.min(0.4f * u, rh * 0.5f));  /* every actionable row points right */
-                    text.setColor(0xFF6E829B);
+                               panelR.width() - 2 * padX - 0.5f * u, 0xFFF0F9FF);
+                    text.setTextSize(Math.min(0.4f * u, rh * 0.5f));
+                    text.setColor(0xFF7DD3FC);
                     text.setTextAlign(Paint.Align.CENTER);
                     c.drawText("\u203a", panelR.right - padX - 0.3f * u, y + rh / 2f + text.getTextSize() * 0.35f, text);
                     text.setTextAlign(Paint.Align.LEFT);
@@ -811,7 +787,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         if (panelScrollMax > 0) {
             float barH = Math.max(0.6f * u, (viewBot - viewTop) * (viewBot - viewTop) / contentH);
             float barY = viewTop + (viewBot - viewTop - barH) * (panelScroll / panelScrollMax);
-            fill.setColor(alpha(0x60FFFFFF));
+            fill.setColor(0x907DD3FC);
             c.drawRoundRect(panelR.right - 0.12f * u, barY, panelR.right - 0.05f * u, barY + barH,
                             0.04f * u, 0.04f * u, fill);
         }
@@ -849,18 +825,22 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         gearR.set(w - 1.15f * u, 0.20f * u, w - 0.20f * u, 1.15f * u);
         text.setTextSize(0.38f * u);
         line.setStrokeWidth(Math.max(2f, 0.04f * u));
-        toolText.setTextSize(0.3f * u);
+        toolText.setTextSize(0.26f * u);
         toolFill.setStrokeWidth(Math.max(2f, 0.04f * u));
-        float tw = 1.5f * u, th = 0.7f * u;
-        for (int i = 0; i < tool.length; i++)
-            tool[i] = new RectF(w / 2f + (i - 2.5f) * (tw + 0.2f * u), 0.25f * u,
-                                w / 2f + (i - 1.5f) * (tw + 0.2f * u), 0.25f * u + th);
+        guidePaint.setStrokeWidth(Math.max(1.5f, 0.03f * u));
+        float gap = 0.12f * u;
+        float tw = Math.min(1.22f * u, (w - 3.0f * u - (tool.length - 1) * gap) / tool.length);
+        float th = 0.68f * u;
+        float totalW = tool.length * tw + (tool.length - 1) * gap;
+        float tx0 = (w - totalW) / 2f;
+        for (int i = 0; i < tool.length; i++) {
+            float l = tx0 + i * (tw + gap);
+            tool[i] = new RectF(l, 0.22f * u, l + tw, 0.22f * u + th);
+        }
     }
 
     /** Re-derive the pixel rectangles from the persisted fractions and scales. */
     private void applyLayout(int w, int h) {
-        // Simple mode genuinely enlarges the remaining platformer buttons by 1.20x
-        // without mutating the player's saved btnScale.
         final float simpleBoost = hidden.isEmpty() ? 1f : 1.20f;
         final float baseStick = "classic".equals(layoutPreset) ? 1.30f * u : 1.25f * u;
         stickR = Math.max(0.6f * u, Math.min(2.5f * u, baseStick * stickScale));
@@ -874,15 +854,16 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         rs.homeX = rs.fx * w; rs.homeY = rs.fy * h;
     }
 
-    /** УПРАВЛЕНИЕ → Сброс раскладки: drop the persisted layout and rebuild
-     * the built-in ergonomic placement live, then persist it as the new baseline. */
+    /** Reset layout to modern ergonomic defaults, full opacity, magnetism ON. */
     private void resetLayout() {
         layoutFile.delete();
         hidden.clear();
-        for (Btn b : btns) b.scale = 1f;
+        for (Btn b : btns) { b.scale = 1f; b.alphaPct = 100; }
+        ls.alphaPct = 100; rs.alphaPct = 100;
         btnScale = 1f;
         stickScale = 1f;
         opacity = 100;
+        magnetism = true;
         layoutPreset = "modern";
         iniWrite("IA3_TOUCH_OPACITY", "100");
         placeDefaults(getWidth(), getHeight());
@@ -1000,7 +981,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private Btn hit(float x, float y) {
         float slack = 0.15f * u;
         for (Btn b : btns) {
-            if (hidden.contains(b.id)) continue;   // «Раскладка: простая» hides it
+            if (!editMode && hidden.contains(b.id)) continue; // in editMode, hidden buttons stay tappable so user can restore them
             if (x >= b.r.left - slack && x <= b.r.right + slack && y >= b.r.top - slack && y <= b.r.bottom + slack)
                 return b;
         }
@@ -1014,8 +995,80 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         return -1;
     }
 
+    /** Magnetism: snaps a dragged control center (in pixels) to other visible controls'
+     *  axes, screen center lines, or a 20x10 grid. Sets snapLineX/snapLineY for laser guides. */
+    private float applyMagnetX(float px, float w, int skipBtn, int skipStick) {
+        snapLineX = -1f;
+        if (!magnetism || w <= 0) return px;
+        final float thresh = 0.22f * u;
+        float best = px, bestD = thresh;
+        // 1. Screen center
+        float cx = w * 0.5f;
+        if (Math.abs(px - cx) < bestD) { bestD = Math.abs(px - cx); best = cx; snapLineX = cx; }
+        // 2. Other buttons
+        for (int i = 0; i < btns.size(); i++) {
+            if (i == skipBtn) continue;
+            Btn o = btns.get(i);
+            if (hidden.contains(o.id)) continue;
+            float ox = o.fx * w;
+            float d = Math.abs(px - ox);
+            if (d < bestD) { bestD = d; best = ox; snapLineX = ox; }
+        }
+        // 3. Other sticks
+        if (skipStick != STICK_LS && !hidden.contains("ls")) {
+            float d = Math.abs(px - ls.homeX);
+            if (d < bestD) { bestD = d; best = ls.homeX; snapLineX = ls.homeX; }
+        }
+        if (skipStick != STICK_RS && !hidden.contains("rs")) {
+            float d = Math.abs(px - rs.homeX);
+            if (d < bestD) { bestD = d; best = rs.homeX; snapLineX = rs.homeX; }
+        }
+        // 4. Grid fallback (5% width steps)
+        if (snapLineX < 0f) {
+            float step = w / 20f;
+            float gx = Math.round(px / step) * step;
+            if (Math.abs(px - gx) < 0.16f * u) { best = gx; snapLineX = gx; }
+        }
+        return best;
+    }
+
+    private float applyMagnetY(float py, float h, int skipBtn, int skipStick) {
+        snapLineY = -1f;
+        if (!magnetism || h <= 0) return py;
+        final float thresh = 0.22f * u;
+        float best = py, bestD = thresh;
+        float cy = h * 0.5f;
+        if (Math.abs(py - cy) < bestD) { bestD = Math.abs(py - cy); best = cy; snapLineY = cy; }
+        for (int i = 0; i < btns.size(); i++) {
+            if (i == skipBtn) continue;
+            Btn o = btns.get(i);
+            if (hidden.contains(o.id)) continue;
+            float oy = o.fy * h;
+            float d = Math.abs(py - oy);
+            if (d < bestD) { bestD = d; best = oy; snapLineY = oy; }
+        }
+        if (skipStick != STICK_LS && !hidden.contains("ls")) {
+            float d = Math.abs(py - ls.homeY);
+            if (d < bestD) { bestD = d; best = ls.homeY; snapLineY = ls.homeY; }
+        }
+        if (skipStick != STICK_RS && !hidden.contains("rs")) {
+            float d = Math.abs(py - rs.homeY);
+            if (d < bestD) { bestD = d; best = rs.homeY; snapLineY = rs.homeY; }
+        }
+        if (snapLineY < 0f) {
+            float step = h / 10f;
+            float gy = Math.round(py / step) * step;
+            if (Math.abs(py - gy) < 0.16f * u) { best = gy; snapLineY = gy; }
+        }
+        return best;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        // Let real mouse events pass through to SDL when not interacting with our panel/editor.
+        if (!panelOpen && !editMode && e.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            return false;
+        }
         final int action = e.getActionMasked();
         final int idx = e.getActionIndex();
         switch (action) {
@@ -1024,10 +1077,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 int id = e.getPointerId(idx);
                 float x = e.getX(idx), y = e.getY(idx);
                 if (gearR.contains(x, y)) {
-                    if (!panelOpen) {   /* held controls go up: their UP would land in the panel branch and leak the pointer */
+                    if (!panelOpen) {
                         for (Btn b : btns) b.pointer = -1;
                         letGo(ls); letGo(rs);
-                        send();         // push the cleared mask before the panel covers everything
+                        send();
                         stats = pollStats();
                         rebuildRows(); panelOpen = true;
                     } else {
@@ -1038,7 +1091,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                     invalidate();
                     break;
                 }
-                if (panelOpen) {          // the settings list: scroll on drag, tap on release
+                if (panelOpen) {
                     pPointer = id;
                     pDownY = y;
                     pScroll0 = panelScroll;
@@ -1061,11 +1114,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                     }
                     break;
                 }
-                if (editMode) {   // either stick home can be selected and dragged independently
-                    float dl = hidden.contains("ls") ? Float.MAX_VALUE
-                            : (x - ls.homeX) * (x - ls.homeX) + (y - ls.homeY) * (y - ls.homeY);
-                    float dr = hidden.contains("rs") ? Float.MAX_VALUE
-                            : (x - rs.homeX) * (x - rs.homeX) + (y - rs.homeY) * (y - rs.homeY);
+                if (editMode) {
+                    float dl = (x - ls.homeX) * (x - ls.homeX) + (y - ls.homeY) * (y - ls.homeY);
+                    float dr = (x - rs.homeX) * (x - rs.homeX) + (y - rs.homeY) * (y - rs.homeY);
                     float pickR2 = stickR * stickR * 4f;
                     if (Math.min(dl, dr) < pickR2) {
                         selectedStick = dl <= dr ? STICK_LS : STICK_RS;
@@ -1074,6 +1125,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                         break;
                     }
                     selected = -1; selectedStick = STICK_NONE; editPointerId = -1;
+                    snapLineX = -1f; snapLineY = -1f;
                     break;
                 }
                 if (x < getWidth() * 0.45f && y > getHeight() * 0.45f && ls.pointer < 0 && !hidden.contains("ls"))
@@ -1082,7 +1134,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 break;
             }
             case MotionEvent.ACTION_MOVE:
-                if (panelOpen) {          // drag scrolls the settings list
+                if (panelOpen) {
                     if (pPointer >= 0) {
                         final int pi = e.findPointerIndex(pPointer);
                         if (pi >= 0) {
@@ -1096,19 +1148,27 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 if (editMode) {
                     int pi = editPointerId >= 0 ? e.findPointerIndex(editPointerId) : -1;
                     if (pi >= 0) {
+                        final float w = Math.max(1f, getWidth());
+                        final float h = Math.max(1f, getHeight());
                         float x = e.getX(pi), y = e.getY(pi);
                         if (selectedStick == STICK_LS) {
-                            ls.fx = clampFrac(x / Math.max(1f, getWidth()));
-                            ls.fy = clampFrac(y / Math.max(1f, getHeight()));
+                            x = applyMagnetX(x, w, -1, STICK_LS);
+                            y = applyMagnetY(y, h, -1, STICK_LS);
+                            ls.fx = clampFrac(x / w);
+                            ls.fy = clampFrac(y / h);
                             applyLayout(getWidth(), getHeight());
                         } else if (selectedStick == STICK_RS) {
-                            rs.fx = clampFrac(x / Math.max(1f, getWidth()));
-                            rs.fy = clampFrac(y / Math.max(1f, getHeight()));
+                            x = applyMagnetX(x, w, -1, STICK_RS);
+                            y = applyMagnetY(y, h, -1, STICK_RS);
+                            rs.fx = clampFrac(x / w);
+                            rs.fy = clampFrac(y / h);
                             applyLayout(getWidth(), getHeight());
                         } else if (selected >= 0) {
                             Btn b = btns.get(selected);
-                            b.fx = clampFrac(x / Math.max(1f, getWidth()));
-                            b.fy = clampFrac(y / Math.max(1f, getHeight()));
+                            x = applyMagnetX(x, w, selected, STICK_NONE);
+                            y = applyMagnetY(y, h, selected, STICK_NONE);
+                            b.fx = clampFrac(x / w);
+                            b.fy = clampFrac(y / h);
                             applyLayout(getWidth(), getHeight());
                         }
                     }
@@ -1124,17 +1184,17 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             case MotionEvent.ACTION_POINTER_UP:
                 if (panelOpen) {
                     if (e.getPointerId(idx) == pPointer) {
-                    if (!pMoved) {
-                        final float tx = e.getX(idx), ty = e.getY(idx);
-                        final int row = rowAt(tx, ty);
-                        if (row >= 0) {
-                            final Runnable a = rows.get(row).action;
-                            pPressed = -1;
-                            if (a != null) a.run();   // rows may rebuild themselves
-                        } else if (!panelR.contains(tx, ty)) {
-                            panelOpen = false;        // a tap outside the list closes it, like the other ports' menus
+                        if (!pMoved) {
+                            final float tx = e.getX(idx), ty = e.getY(idx);
+                            final int row = rowAt(tx, ty);
+                            if (row >= 0) {
+                                final Runnable a = rows.get(row).action;
+                                pPressed = -1;
+                                if (a != null) a.run();
+                            } else if (!panelR.contains(tx, ty)) {
+                                panelOpen = false;
+                            }
                         }
-                    }
                         pPointer = -1;
                         pPressed = -1;
                         invalidate();
@@ -1147,6 +1207,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 pPointer = -1;
                 pPressed = -1;
                 editPointerId = -1;
+                snapLineX = -1f; snapLineY = -1f;
                 for (Btn b : btns) b.pointer = -1;
                 letGo(ls); letGo(rs);
                 break;
@@ -1155,23 +1216,54 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         }
         send();
         invalidate();
-        return true;   // nothing reaches SDL's surface (its touches would be mouse clicks)
+        return true;
     }
 
     private void toolAction(int t) {
         switch (t) {
-            case 0: scaleSelected(1.15f); break;
-            case 1: scaleSelected(1 / 1.15f); break;
-            case 2: opacity = Math.min(100, opacity + 10); iniWrite("IA3_TOUCH_OPACITY", String.valueOf(opacity)); break;
-            case 3: opacity = Math.max(10, opacity - 10); iniWrite("IA3_TOUCH_OPACITY", String.valueOf(opacity)); break;
-            case 4:
+            case 0: scaleSelected(1.12f); break;
+            case 1: scaleSelected(1f / 1.12f); break;
+            case 2: adjustOpacity(+10); break;
+            case 3: adjustOpacity(-10); break;
+            case 4: toggleSelectedHidden(); break;
+            case 5:
+                magnetism = !magnetism;
+                snapLineX = -1f; snapLineY = -1f;
+                break;
+            case 6:
                 saveLayout();
                 editMode = false;
                 selected = -1;
                 selectedStick = STICK_NONE;
                 editPointerId = -1;
+                snapLineX = -1f; snapLineY = -1f;
                 break;
         }
+    }
+
+    private void adjustOpacity(int delta) {
+        if (selected >= 0) {
+            Btn b = btns.get(selected);
+            b.alphaPct = Math.max(20, Math.min(100, b.alphaPct + delta));
+        } else if (selectedStick == STICK_LS) {
+            ls.alphaPct = Math.max(20, Math.min(100, ls.alphaPct + delta));
+        } else if (selectedStick == STICK_RS) {
+            rs.alphaPct = Math.max(20, Math.min(100, rs.alphaPct + delta));
+        } else {
+            opacity = Math.max(10, Math.min(100, opacity + delta));
+            iniWrite("IA3_TOUCH_OPACITY", String.valueOf(opacity));
+        }
+    }
+
+    private void toggleSelectedHidden() {
+        String id = null;
+        if (selected >= 0) id = btns.get(selected).id;
+        else if (selectedStick == STICK_LS) id = "ls";
+        else if (selectedStick == STICK_RS) id = "rs";
+        if (id == null) return;
+        if (hidden.contains(id)) hidden.remove(id);
+        else hidden.add(id);
+        applyLayout(getWidth(), getHeight());
     }
 
     private void scaleSelected(float k) {
@@ -1180,7 +1272,6 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             b.scale = Math.max(0.5f, Math.min(2.5f, b.scale * k));
             applyLayout(getWidth(), getHeight());
         } else {
-            /* stick selected or nothing selected: scale stick radius and persist it */
             stickScale = Math.max(0.6f, Math.min(2.0f, stickScale * k));
             applyLayout(getWidth(), getHeight());
         }
@@ -1191,7 +1282,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private void drag(Stick s, float x, float y) {
         float dx = (x - s.ox) / stickR, dy = (y - s.oy) / stickR;
         float len = (float) Math.hypot(dx, dy);
-        if (len > 1f) {   // past the rim: the base follows the thumb, so turning round is quick
+        if (len > 1f) {
             s.ox = x - dx / len * stickR; s.oy = y - dy / len * stickR;
             dx /= len; dy /= len;
         }
@@ -1203,14 +1294,17 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private void letGo(Stick s) { s.pointer = -1; s.ax = s.ay = 128; }
 
     private void release(int id) {
-        if (editPointerId == id) editPointerId = -1;
+        if (editPointerId == id) {
+            editPointerId = -1;
+            snapLineX = -1f; snapLineY = -1f;
+        }
         for (Btn b : btns) if (b.pointer == id) b.pointer = -1;
         if (ls.pointer == id) letGo(ls);
         if (rs.pointer == id) letGo(rs);
     }
 
     private void send() {
-        if (editMode) return;   // the editor never presses the game's buttons
+        if (editMode) return;
         int m = 0;
         for (Btn b : btns) if (b.pointer >= 0) m |= b.mask;
         int sticks = ls.ax | ls.ay << 8 | rs.ax << 16 | rs.ay << 24;
@@ -1224,30 +1318,50 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         return (a << 24) | (argb & 0xFFFFFF);
     }
 
-    /* The DualShock glyph colours (CROSS blue, CIRCLE red, SQUARE pink,
-     * TRIANGLE teal): a touch overlay reads instantly when the face buttons
-     * match what the game's prompts show. Everything else stays neutral. */
+    private int alphaOf(int argb, int itemPct) {
+        int a = (int) ((argb >>> 24) * (opacity / 100f) * (itemPct / 100f));
+        return (a << 24) | (argb & 0xFFFFFF);
+    }
+
     private int glyphColor(Btn b) {
         switch (b.mask) {
-            case CROSS:    return 0xFF53B4F0;
-            case CIRCLE:   return 0xFFF05A5A;
-            case SQUARE:   return 0xFFF06AB4;
-            case TRIANGLE: return 0xFF4AE0C0;
-            default:       return 0xFFFFFFFF;
+            case CROSS:    return 0xFF38BDF8;
+            case CIRCLE:   return 0xFFFB7185;
+            case SQUARE:   return 0xFFF472B6;
+            case TRIANGLE: return 0xFF5EEAD4;
+            default:       return 0xFFF0F9FF;
         }
     }
 
     private void drawGear(Canvas c) {
-        fill.setColor(panelOpen ? 0xDD243142 : alpha(0x99141A22));
-        line.setColor(panelOpen ? 0xEEFFFFFF : alpha(0x5AFFFFFF));
+        fill.setColor(panelOpen ? 0xEE0F3452 : alpha(0xA60C2840));
+        line.setColor(panelOpen ? 0xFFFBBF24 : alpha(0x88AEEBFF));
         c.drawOval(gearR, fill);
         c.drawOval(gearR, line);
-        text.setColor(0xFFE8EDF4);
-        text.setAlpha(panelOpen ? 255 : 200 * opacity / 100);
+        text.setColor(0xFFF0F9FF);
+        text.setAlpha(panelOpen ? 255 : 220 * opacity / 100);
         String g = panelOpen ? "X" : (text.hasGlyph("\u2699") ? "\u2699" : "?");
         c.drawText(g, gearR.centerX(), gearR.centerY() - (text.descent() + text.ascent()) / 2, text);
         text.setColor(0xFFFFFFFF);
         text.setAlpha(255);
+    }
+
+    private String selectedBadgeText() {
+        if (selected >= 0) {
+            Btn b = btns.get(selected);
+            String st = hidden.contains(b.id) ? " · " + tr("HIDDEN", "СКРЫТА", "ЖАСЫРЫН") : "";
+            return b.label + "  " + Math.round(b.scale * 100) + "%  ·  OP " + b.alphaPct + "%" + st;
+        }
+        if (selectedStick == STICK_LS) {
+            String st = hidden.contains("ls") ? " · " + tr("HIDDEN", "СКРЫТ", "ЖАСЫРЫН") : "";
+            return "LS  " + Math.round(stickScale * 100) + "%  ·  OP " + ls.alphaPct + "%" + st;
+        }
+        if (selectedStick == STICK_RS) {
+            String st = hidden.contains("rs") ? " · " + tr("HIDDEN", "СКРЫТ", "ЖАСЫРЫН") : "";
+            return "RS  " + Math.round(stickScale * 100) + "%  ·  OP " + rs.alphaPct + "%" + st;
+        }
+        return tr("Tap a button to edit · MAG: ", "Нажмите кнопку · МАГНИТ: ", "Батырманы таңдаңыз · МАГНИТ: ")
+                + (magnetism ? "ON" : "OFF");
     }
 
     @Override
@@ -1266,75 +1380,122 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             float tw = chipText.width(), pad = 0.14f * u;
             chip.set(0.12f * u, 0.12f * u, 0.12f * u + tw + 2 * pad,
                      0.12f * u + text.getTextSize() + 1.6f * pad);
-            fill.setColor(alpha(0x99000000));
+            fill.setColor(alpha(0xAA0C2840));
             float rr = chip.height() / 2f;
             c.drawRoundRect(chip, rr, rr, fill);
-            line.setColor(alpha(0x40FFFFFF));
+            line.setColor(alpha(0x66AEEBFF));
             c.drawRoundRect(chip, rr, rr, line);
-            text.setAlpha(210 * opacity / 100);
+            text.setAlpha(220 * opacity / 100);
             c.drawText(s, chip.centerX(), chip.centerY() - (text.descent() + text.ascent()) / 2, text);
             text.setAlpha(255);
         }
         if (panelOpen) {
             drawPanel(c);
-            drawGear(c);   // always on top so the X close button is visible and tappable
+            drawGear(c);
             return;
+        }
+        if (editMode && magnetism) {
+            final float w = getWidth(), h = getHeight();
+            guidePaint.setColor(0x227DD3FC);
+            for (int i = 1; i < 20; i++) {
+                float gx = w * i / 20f;
+                c.drawLine(gx, 0, gx, h, guidePaint);
+            }
+            for (int i = 1; i < 10; i++) {
+                float gy = h * i / 10f;
+                c.drawLine(0, gy, w, gy, guidePaint);
+            }
+            guidePaint.setColor(0x6638BDF8);
+            c.drawLine(w * 0.5f, 0, w * 0.5f, h, guidePaint);
+            c.drawLine(0, h * 0.5f, w, h * 0.5f, guidePaint);
+            // Active snap laser guides
+            if (snapLineX >= 0f) {
+                guidePaint.setColor(0xEEFBBF24);
+                c.drawLine(snapLineX, 0, snapLineX, h, guidePaint);
+            }
+            if (snapLineY >= 0f) {
+                guidePaint.setColor(0xEEFBBF24);
+                c.drawLine(0, snapLineY, w, snapLineY, guidePaint);
+            }
         }
         drawGear(c);
         for (Btn b : btns) {
-            if (hidden.contains(b.id)) continue;   // «Раскладка: простая» hides it
+            boolean isHid = hidden.contains(b.id);
+            if (!editMode && isHid) continue;
             boolean on = b.pointer >= 0;
-            /* Two-layer control: a dark slate base under a light ring, so a
-             * button reads against any scene; pressed lights the whole one. */
-            fill.setColor(alpha(on ? 0x50FFFFFF : 0x99141A22));
-            line.setColor(alpha(on ? 0xF0FFFFFF : 0x5AFFFFFF));
+            int itemPct = isHid ? Math.min(35, b.alphaPct) : b.alphaPct;
+            fill.setColor(alphaOf(on ? 0x6038BDF8 : 0x990C2840, itemPct));
+            line.setColor(alphaOf(on ? 0xF0FFFFFF : (isHid ? 0x66FBBF24 : 0x77AEEBFF), itemPct));
             float rad = b.round ? Math.min(b.r.width(), b.r.height()) / 2f : 0.3f * Math.min(b.r.width(), b.r.height());
             if (b.round) { c.drawOval(b.r, fill); c.drawOval(b.r, line); }
             else { c.drawRoundRect(b.r, rad, rad, fill); c.drawRoundRect(b.r, rad, rad, line); }
-            if (on) {   // pressed glow: a second, inner ring
+            if (on) {
                 glow.set(b.r.left + line.getStrokeWidth() * 1.6f, b.r.top + line.getStrokeWidth() * 1.6f,
                          b.r.right - line.getStrokeWidth() * 1.6f, b.r.bottom - line.getStrokeWidth() * 1.6f);
-                line.setColor(alpha(0x60FFFFFF));
+                line.setColor(alphaOf(0x88FFFFFF, itemPct));
                 if (b.round) c.drawOval(glow, line); else c.drawRoundRect(glow, rad, rad, line);
             }
             text.setColor(on ? 0xFFFFFFFF : glyphColor(b));
-            text.setAlpha(on ? 255 : 200 * opacity / 100);
+            text.setAlpha(on ? 255 : (int) (220 * (opacity / 100f) * (itemPct / 100f)));
             c.drawText(b.label, b.r.centerX(), b.r.centerY() - (text.descent() + text.ascent()) / 2, text);
             text.setColor(0xFFFFFFFF);
             if (editMode && btns.indexOf(b) == selected) {
-                line.setColor(0xFF7FD4FF);
+                line.setColor(0xFFFBBF24);
                 if (b.round) c.drawOval(b.r, line);
                 else c.drawRoundRect(b.r, rad, rad, line);
             }
         }
-        if (!hidden.contains("ls")) drawStick(c, ls, editMode && selectedStick == STICK_LS);
-        if (!hidden.contains("rs")) drawStick(c, rs, editMode && selectedStick == STICK_RS);
+        if (editMode || !hidden.contains("ls")) drawStick(c, ls, editMode && selectedStick == STICK_LS, hidden.contains("ls"));
+        if (editMode || !hidden.contains("rs")) drawStick(c, rs, editMode && selectedStick == STICK_RS, hidden.contains("rs"));
         if (editMode) {
+            boolean selHid = (selected >= 0 && hidden.contains(btns.get(selected).id))
+                    || (selectedStick == STICK_LS && hidden.contains("ls"))
+                    || (selectedStick == STICK_RS && hidden.contains("rs"));
             for (int i = 0; i < tool.length; i++) {
+                String lbl = toolLabels[i];
+                int bgCol = 0xD00C2840;
+                int borderCol = 0xAA9CE2FF;
+                int txtCol = 0xFFFFFFFF;
+                if (i == 4) lbl = selHid ? "SHOW" : "HIDE";
+                if (i == 5 && magnetism) { bgCol = 0xEEB45309; borderCol = 0xFFFDE68A; }
+                if (i == 6) { bgCol = 0xEE0284C7; borderCol = 0xFFFFFFFF; }
                 toolFill.setStyle(Paint.Style.FILL);
-                toolFill.setColor(alpha(0xC0141A22));
-                c.drawRoundRect(tool[i], 0.3f * u, 0.3f * u, toolFill);
+                toolFill.setColor(bgCol);
+                c.drawRoundRect(tool[i], 0.24f * u, 0.24f * u, toolFill);
                 toolFill.setStyle(Paint.Style.STROKE);
-                toolFill.setColor(alpha(0x88FFFFFF));
-                c.drawRoundRect(tool[i], 0.3f * u, 0.3f * u, toolFill);
+                toolFill.setColor(borderCol);
+                c.drawRoundRect(tool[i], 0.24f * u, 0.24f * u, toolFill);
                 toolFill.setStyle(Paint.Style.FILL);
+                toolText.setColor(txtCol);
                 toolText.setAlpha(255);
-                c.drawText(toolLabels[i], tool[i].centerX(),
+                c.drawText(lbl, tool[i].centerX(),
                         tool[i].centerY() - (toolText.descent() + toolText.ascent()) / 2, toolText);
             }
+            // Selected control info pill below the toolbar
+            String badge = selectedBadgeText();
+            float bw = Math.max(3.6f * u, toolText.measureText(badge) + 0.6f * u);
+            float bx = (getWidth() - bw) / 2f, by = tool[0].bottom + 0.14f * u;
+            RectF br = new RectF(bx, by, bx + bw, by + 0.48f * u);
+            toolFill.setStyle(Paint.Style.FILL);
+            toolFill.setColor(0xD80A2239);
+            c.drawRoundRect(br, 0.24f * u, 0.24f * u, toolFill);
+            toolText.setColor(0xFFFDE68A);
+            c.drawText(badge, br.centerX(), br.centerY() - (toolText.descent() + toolText.ascent()) / 2, toolText);
+            toolText.setColor(0xFFFFFFFF);
         }
     }
 
-    private void drawStick(Canvas c, Stick s, boolean isSelected) {
+    private void drawStick(Canvas c, Stick s, boolean isSelected, boolean isHid) {
         boolean on = s.pointer >= 0;
+        int itemPct = isHid ? Math.min(35, s.alphaPct) : s.alphaPct;
         float bx = on ? s.ox : s.homeX, by = on ? s.oy : s.homeY;
-        fill.setColor(alpha(on ? 0x3DFFFFFF : 0x80141A22));
-        line.setColor(isSelected ? 0xFF7FD4FF : alpha(on ? 0xE6FFFFFF : 0x66FFFFFF));
+        fill.setColor(alphaOf(on ? 0x4438BDF8 : 0x800C2840, itemPct));
+        line.setColor(isSelected ? 0xFFFBBF24 : alphaOf(on ? 0xE6FFFFFF : (isHid ? 0x66FBBF24 : 0x77AEEBFF), itemPct));
         c.drawCircle(bx, by, stickR, fill);
         c.drawCircle(bx, by, stickR, line);
         float kx = bx + (s.ax - 128) / 127f * stickR, ky = by + (s.ay - 128) / 127f * stickR;
-        fill.setColor(alpha(on ? 0xA8FFFFFF : 0x59FFFFFF));
-        line.setColor(alpha(on ? 0xFFFFFFFF : 0xB8FFFFFF));
+        fill.setColor(alphaOf(on ? 0xB8FFFFFF : 0x66BAE6FD, itemPct));
+        line.setColor(alphaOf(on ? 0xFFFFFFFF : 0xCCAEEBFF, itemPct));
         c.drawCircle(kx, ky, 0.45f * stickR, fill);
         c.drawCircle(kx, ky, 0.45f * stickR, line);
     }

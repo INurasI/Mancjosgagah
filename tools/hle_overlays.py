@@ -2487,7 +2487,7 @@ RUNTIME_COMPAT_FILE_OVERLAYS = (*RUNTIME_COMPAT_FILE_OVERLAYS,
 VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
     path="libs/video/rsx_vulkan_encode.inc",
     base_sha256="e8182f4fea7aac7373f7fe04c3d9f874aab73655f6563e708565efa2a763e8f2",
-    patched_sha256="badecf556d2966040c0df93712ae21ae6f3b68d72b49a5ed561409c08ac3e6ec",
+    patched_sha256="388fca2f0cc5fe289c14be15e7b506106cf19ca4dbc7e91e8f5925320afd764b",
     compile=False,   # included by rsx_vulkan_engine.c (SDL3 + Vulkan headers); the NDK/host build is the compile gate
     replacements=(
         (
@@ -2682,6 +2682,17 @@ VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
                         const VkClearColorValue black = { { 0.0f, 0.0f, 0.0f, 1.0f } };
                         const VkImageSubresourceRange all = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
                         vkCmdClearColorImage(s_cmd, s_swap_img[img_index], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &all);
+                        /* Release fix (Mali-G57 1 ms black flash): serialize clear -> blit WAW on the swapchain image. */
+                        VkImageMemoryBarrier cb = { VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER };
+                        cb.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+                        cb.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+                        cb.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+                        cb.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+                        cb.srcQueueFamilyIndex = cb.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+                        cb.image = s_swap_img[img_index];
+                        cb.subresourceRange = all;
+                        vkCmdPipelineBarrier(s_cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                             0, 0, NULL, 0, NULL, 1, &cb);
                     }
                     /* the crop in the transposed frame: the axes swap */
                     int tx0 = cy0, ty0 = cx0, tx1 = cy1, ty1 = cx1;
@@ -2701,6 +2712,16 @@ VK_ENGINE_ROTATION_FILE_OVERLAY = FileOverlay(
                         const VkClearColorValue black = { { 0.0f, 0.0f, 0.0f, 1.0f } };
                         const VkImageSubresourceRange all = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
                         vkCmdClearColorImage(s_cmd, s_swap_img[img_index], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &all);
+                        VkImageMemoryBarrier cb = { VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER };
+                        cb.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+                        cb.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+                        cb.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+                        cb.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+                        cb.srcQueueFamilyIndex = cb.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+                        cb.image = s_swap_img[img_index];
+                        cb.subresourceRange = all;
+                        vkCmdPipelineBarrier(s_cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                             0, 0, NULL, 0, NULL, 1, &cb);
                     }
                     bl.srcOffsets[0].x = cx0; bl.srcOffsets[0].y = cy0;
                     bl.srcOffsets[1].x = cx1; bl.srcOffsets[1].y = cy1;

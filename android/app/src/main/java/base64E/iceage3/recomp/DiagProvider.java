@@ -1,4 +1,4 @@
-package kz.inurasi.iceage3;
+package base64E.iceage3.recomp;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -25,7 +25,7 @@ public class DiagProvider extends ContentProvider {
     }
 
     static Uri shareUri() {
-        return Uri.parse("content://kz.inurasi.iceage3.diag/ia3-diag.zip");
+        return Uri.parse("content://base64E.iceage3.recomp.diag/ia3-diag.zip");
     }
 
     @Override

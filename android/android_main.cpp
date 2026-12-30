@@ -130,6 +130,8 @@ void* rss_thread(void*) {
  * measurement (TouchControls_nativeFps reads it). */
 static volatile unsigned s_touch_btns;
 static volatile unsigned s_touch_sticks = 0x80808080u;
+static volatile unsigned s_kbd_btns;
+static volatile unsigned s_kbd_sticks = 0x80808080u;
 static volatile int s_ia3_fps;
 static volatile int s_ia3_ftms;            /* mean frame interval x10 ms */
 
@@ -161,20 +163,25 @@ static int touch_host_input(void* user, int focused, CellPadHostInput* out)
     fps_count++;
     const unsigned b = __atomic_load_n(&s_touch_btns, __ATOMIC_ACQUIRE);
     const unsigned st = __atomic_load_n(&s_touch_sticks, __ATOMIC_ACQUIRE);
-    out->buttons = (unsigned short)(b & 0xFFFFu);
-    out->lx = (unsigned char)(st & 255);
-    out->ly = (unsigned char)((st >> 8) & 255);
-    out->rx = (unsigned char)((st >> 16) & 255);
-    out->ry = (unsigned char)((st >> 24) & 255);
+    const unsigned kb = __atomic_load_n(&s_kbd_btns, __ATOMIC_ACQUIRE);
+    const unsigned kst = __atomic_load_n(&s_kbd_sticks, __ATOMIC_ACQUIRE);
+    const unsigned merged_b = (b | kb) & 0xFFFFu;
+    const unsigned merged_lx = ((st & 0xFFFFu) != 0x8080u) ? (st & 0xFFFFu) : (kst & 0xFFFFu);
+    const unsigned merged_rx = (((st >> 16) & 0xFFFFu) != 0x8080u) ? ((st >> 16) & 0xFFFFu) : ((kst >> 16) & 0xFFFFu);
+    out->buttons = (unsigned short)merged_b;
+    out->lx = (unsigned char)(merged_lx & 255);
+    out->ly = (unsigned char)((merged_lx >> 8) & 255);
+    out->rx = (unsigned char)(merged_rx & 255);
+    out->ry = (unsigned char)((merged_rx >> 8) & 255);
     out->l2 = out->r2 = 0;
-    /* 1 = the overlay carried input this poll (cellPad's keyboard-vs-pad
+    /* 1 = the overlay/keyboard carried input this poll (cellPad's keyboard-vs-pad
      * heuristic); idle ticks say 0 so a real controller stays the one that
      * was "touched last". */
-    return b != 0u || st != 0x80808080u;
+    return merged_b != 0u || merged_lx != 0x8080u || merged_rx != 0x8080u;
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_kz_inurasi_iceage3_TouchControls_nativeTouchPad(JNIEnv* env, jclass clazz,
+Java_base64E_iceage3_recomp_TouchControls_nativeTouchPad(JNIEnv* env, jclass clazz,
                                                      jint buttons, jint sticks)
 {
     (void)env; (void)clazz;
@@ -182,8 +189,17 @@ Java_kz_inurasi_iceage3_TouchControls_nativeTouchPad(JNIEnv* env, jclass clazz,
     __atomic_store_n(&s_touch_sticks, (unsigned)sticks, __ATOMIC_RELEASE);
 }
 
+extern "C" JNIEXPORT void JNICALL
+Java_base64E_iceage3_recomp_IceAge3Activity_nativeKeyPad(JNIEnv* env, jclass clazz,
+                                                         jint buttons, jint sticks)
+{
+    (void)env; (void)clazz;
+    __atomic_store_n(&s_kbd_btns, (unsigned)buttons & 0xFFFFu, __ATOMIC_RELEASE);
+    __atomic_store_n(&s_kbd_sticks, (unsigned)sticks, __ATOMIC_RELEASE);
+}
+
 extern "C" JNIEXPORT jint JNICALL
-Java_kz_inurasi_iceage3_TouchControls_nativeFps(JNIEnv* env, jclass clazz)
+Java_base64E_iceage3_recomp_TouchControls_nativeFps(JNIEnv* env, jclass clazz)
 {
     (void)env; (void)clazz;
     return s_ia3_fps;
@@ -195,7 +211,7 @@ Java_kz_inurasi_iceage3_TouchControls_nativeFps(JNIEnv* env, jclass clazz)
  * interval. Everything here is measured or read from the live process --
  * nothing is echoed back from the ini. */
 extern "C" JNIEXPORT jstring JNICALL
-Java_kz_inurasi_iceage3_TouchControls_nativeStats(JNIEnv* env, jclass clazz)
+Java_base64E_iceage3_recomp_TouchControls_nativeStats(JNIEnv* env, jclass clazz)
 {
     (void)clazz;
     long hwm, rss;
@@ -221,7 +237,7 @@ Java_kz_inurasi_iceage3_TouchControls_nativeStats(JNIEnv* env, jclass clazz)
 extern volatile int g_rsx_display_reload;   /* rsx_draw_engine.c, same .so */
 
 extern "C" JNIEXPORT jint JNICALL
-Java_kz_inurasi_iceage3_TouchControls_nativeApplyDisplay(JNIEnv* env, jclass clazz,
+Java_base64E_iceage3_recomp_TouchControls_nativeApplyDisplay(JNIEnv* env, jclass clazz,
                                                          jstring key, jstring value)
 {    (void)clazz;
     if (!key || !value) return 0;
@@ -278,7 +294,7 @@ static void* audio_capture_stop_timer(void* arg)
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_kz_inurasi_iceage3_TouchControls_nativeAudioCapture(JNIEnv* env, jclass clazz, jint seconds)
+Java_base64E_iceage3_recomp_TouchControls_nativeAudioCapture(JNIEnv* env, jclass clazz, jint seconds)
 {
     (void)env; (void)clazz;
     if (s_capture_dir.empty()) return;
@@ -421,38 +437,16 @@ extern "C" int SDL_main(int argc, char** argv)
     def("PS3RECOMP_GUEST_DIR", (F + "/cache/guest").c_str());
     if (getenv("PS3RECOMP_GUEST_DIR")) mkdirs(getenv("PS3RECOMP_GUEST_DIR"));
     def("RSX_GUEST_PREWARM", (F + "/cache/guest").c_str());
-    // Per-second [RSX FPS] lines in last_run_err.txt (device QA asked for the
-    // FPS counter; the overlay also shows one, this backs it in the log).
-    def("PS3RECOMP_VK_FPS", "1");
-    // Performance defaults for the phone build; iceage3.ini (the launcher's
-    // fields) overrides each. RSX_SCALE 0.75 renders at 960x540 and the
-    // present upscales -- the same GPU-fill lever the other recomp ports'
-    // docs lead with (dod3: 0.5..8; DeS reached its target at 1.0 on faster
-    // GPUs). A Mali-class phone is fill-bound at full 720p. RSX_ANISO 2: the
-    // engine's unset default is 16x, which costs real texture bandwidth on
-    // these GPUs; the console's own filtering was trilinear (dod3's "1").
+    // Per-second [RSX FPS] log off in release (on-screen FPS uses nativeFps() directly).
+    def("PS3RECOMP_VK_FPS", "0");
+    // Performance defaults for the phone build; iceage3.ini overrides each.
     def("RSX_SCALE", "0.5");            // GPU-proven: 6 ms/frame at 640x360 vs 28 ms at 960x540, 70 ms at 1080
-    def("PS3_AUDIO_BUF_MS", "160");     // the mixer queue in ms (the SDL path honours it since the
-                                        // audio overlay): 43 ms ran dry on every >43 ms guest hitch
-                                        // -- the frozen, crackling sound. ini/panel may override.
+    def("PS3_AUDIO_BUF_MS", "160");     // 160 ms mixer queue (survives frame hitches cleanly)
     def("RSX_ANISO", "2");
-    // Round-4 diagnosis: the fork's per-frame breakdown for every frame over
-    // 34 ms -- walker's GPU wait, texture uploads (create/decode/stage),
-    // vertex conversions, pipelines built and their milliseconds, draws and
-    // their milliseconds, pipeline states. The device log then names the
-    // bottleneck instead of a guess. RSX_HITCH_LOG=0 turns the lines off.
-    def("RSX_HITCH_LOG", "34");
-    // Round-5 diagnosis: the engine's own per-60-frame split -- encode,
-    // submit, fence wait/join, the encoder thread, GPU timestamps, and the
-    // counted Vulkan calls. Costs one atomic add per Vulkan call; the next
-    // device log names where the frame actually goes. RSX_VK_STATS=0 off.
-    def("RSX_VK_STATS", "60");   // "[vk-stats] a frame: ..." in last_run_err.txt
-    // Round-6 diagnosis: vk-stats put the whole Vulkan path at 1-7 ms of a
-    // 57 ms frame -- the rest is guest-side. The fork's wait profiler names
-    // it: time inside lv2 syscalls and HLE calls per thread, call and guest
-    // call site every 5 s; =2 also prints the most frequent calls. PPU_
-    // WAITPROF=0 turns it off.
-    def("PPU_WAITPROF", "2");
+    // Release defaults: disable noisy per-frame diagnostics / wait profiler overhead.
+    def("RSX_HITCH_LOG", "0");
+    def("RSX_VK_STATS", "0");
+    def("PPU_WAITPROF", "0");
     // Landscape only.
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 

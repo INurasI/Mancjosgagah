@@ -24,7 +24,7 @@
   gcc 12/cmake 4.5/ninja 1.13 (на pinned SDL2-стеке; под форк-рантайм —
   та же структура графа с SDL3/glslang из prefix).
 - `android_main.cpp` — Android-хост: каталоги приложения
-  (`Android/data/kz.inurasi.iceage3/files`), drives (`hdd0/hdd1/gamedata/no_flash`),
+  (`Android/data/base64E.iceage3.recomp/files`), drives (`hdd0/hdd1/gamedata/no_flash`),
   env рантайма (`PS3_TITLE`, `PS3_NO_SAIL=1`, Vulkan/SPU-SPIRV-кэш), опциональный
   `files/iceage3.ini` (KEY=VALUE), логи запуска в `files/logs/`, thread VmHWM/VmRSS
   в logcat (tag `IceAge3`).
@@ -121,7 +121,7 @@ APK не содержит игру — нужен ISO своего диска (�
 (`android/build_so.sh`), тесты нативной части: `ia3tool selftest` +
 `ia3tool iso-selftest` (хост-CLI `android/native/install_iso.cpp`).
 
-Логи запуска: `Android/data/kz.inurasi.iceage3/files/logs/last_run_err.txt`.
+Логи запуска: `Android/data/base64E.iceage3.recomp/files/logs/last_run_err.txt`.
 
 ## Целевое устройство
 

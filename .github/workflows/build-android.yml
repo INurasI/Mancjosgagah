@@ -508,7 +508,7 @@ jobs:
             out=$(gh release create "$TAG" \
               --target "$GITHUB_SHA" \
               --title "Ice Age 3 recomp beta ($TAG)" \
-              --notes "Beta-сборка Android-порта (Stage 3). Строгий Stage 2 гейт пройден; APK содержит только рекомпилированный код и рантайм — ISO/SELF/PRX не входят. Файлы игры кладутся в Android/data/kz.inurasi.iceage3/files/game (см. android/README.md). Подпись: ephemeral release-keystore этой сборки." 2>&1) && ok=1 && break
+              --notes "Release-сборка Android-порта Ice Age 3 (v1.0.0). Строгий Stage 2 гейт пройден; APK содержит только рекомпилированный код и рантайм — ISO/SELF/PRX не входят. Файлы игры кладутся в Android/data/base64E.iceage3.recomp/files/game (см. android/README.md). Подпись: ephemeral release-keystore этой сборки." 2>&1) && ok=1 && break
             echo "::error title=release attempt $i::${out:0:300}"
             sleep 25
           done
@@ -530,7 +530,7 @@ jobs:
                 --target "$GITHUB_SHA" \
                 --latest \
                 --title "Ice Age 3 (PS3) → Android — latest APK" \
-                --notes "Нативный Android-порт Ice Age 3: Dawn of the Dinosaurs (PS3) — статическая рекомпиляция PPU/SPU + свой Runtime с Vulkan (не эмулятор). Статус: запуск/геймплей отлаживаются — рабочий APK с полной диагностикой. Установка: разрешите установку из неизвестных источников; распакуйте игры из своего ISO в Android/data/kz.inurasi.iceage3/files/game (см. android/README.md в репозитории); APK содержит только рекомпилированный код и рантайм — игровые файлы ISO/SELF/PRX не входят и не распространяются. Диагностика: в лаунчере есть экспорт лога (ia3-diag.zip) — пришлите его при проблемах. Подпись: ephemeral release-keystore сборки." 2>&1) && break
+                --notes "Нативный Android-порт Ice Age 3: Dawn of the Dinosaurs (PS3) — статическая рекомпиляция PPU/SPU + свой Runtime с Vulkan (не эмулятор). Версия 1.0.0: Ice Age тема и иконка, EN/RU/KK локализация, экспорт/импорт сохранений, редактор кнопок с магнетизмом, поддержка геймпада/клавиатуры/мыши. Установка: разрешите установку из неизвестных источников; распакуйте файлы игры из своего ISO в Android/data/base64E.iceage3.recomp/files/game (см. android/README.md); APK содержит только рекомпилированный код и рантайм — игровые файлы ISO/SELF/PRX не входят и не распространяются. Подпись: ephemeral release-keystore сборки." 2>&1) && break
               echo "::warning title=latest release attempt $i::${lout:0:200}"
               sleep 25
             done

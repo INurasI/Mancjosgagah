@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Ice Age 3 (ps3recomp) for Android: SDL3's SDLActivity around libmain.so.
-     The decrypted game goes in /sdcard/Android/data/kz.inurasi.iceage3/files
+     The decrypted game goes in /sdcard/Android/data/base64E.iceage3.recomp/files
      (adb push or a file manager; no storage permission needed).
      hasFragileUserData: uninstalling asks whether to keep that folder. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -45,7 +45,7 @@
         <!-- In-game "Export diagnostics (ZIP)": the zip written into files/
              is shared through this provider (no storage permission). -->
         <provider android:name=".DiagProvider"
-            android:authorities="kz.inurasi.iceage3.diag"
+            android:authorities="base64E.iceage3.recomp.diag"
             android:grantUriPermissions="true"
             android:exported="false" />
     </application>

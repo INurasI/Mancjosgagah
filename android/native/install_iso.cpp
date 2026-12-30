@@ -930,7 +930,7 @@ static int ia3_self_decrypt_extent(int fd, uint32_t lba, uint32_t size, int prx,
 
 #ifdef __ANDROID__
 extern "C" JNIEXPORT jlong JNICALL
-Java_kz_inurasi_iceage3_Installer_isoOpen(JNIEnv*, jclass, jint fd) {
+Java_base64E_iceage3_recomp_Installer_isoOpen(JNIEnv*, jclass, jint fd) {
     Iso* iso = (Iso*)malloc(sizeof(Iso));
     if (!iso) return 0;
     int rc = iso_open(iso, fd);
@@ -939,17 +939,17 @@ Java_kz_inurasi_iceage3_Installer_isoOpen(JNIEnv*, jclass, jint fd) {
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_kz_inurasi_iceage3_Installer_isoClose(JNIEnv*, jclass, jlong h) {
+Java_base64E_iceage3_recomp_Installer_isoClose(JNIEnv*, jclass, jlong h) {
     free((void*)(uintptr_t)h);
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_kz_inurasi_iceage3_Installer_isoPhase(JNIEnv*, jclass, jlong h) {
+Java_base64E_iceage3_recomp_Installer_isoPhase(JNIEnv*, jclass, jlong h) {
     return h ? ((Iso*)(uintptr_t)h)->phase : 0;
 }
 
 extern "C" JNIEXPORT jintArray JNICALL
-Java_kz_inurasi_iceage3_Installer_isoProgress(JNIEnv* env, jclass, jlong h) {
+Java_base64E_iceage3_recomp_Installer_isoProgress(JNIEnv* env, jclass, jlong h) {
     jint r[4] = {0, 0, 0, 0};
     if (h) {
         Iso* iso = (Iso*)(uintptr_t)h;
@@ -963,7 +963,7 @@ Java_kz_inurasi_iceage3_Installer_isoProgress(JNIEnv* env, jclass, jlong h) {
 
 /* Blocking: extract the whole disc tree into dest (files/game). */
 extern "C" JNIEXPORT jint JNICALL
-Java_kz_inurasi_iceage3_Installer_isoExtract(JNIEnv* env, jclass, jlong h,
+Java_base64E_iceage3_recomp_Installer_isoExtract(JNIEnv* env, jclass, jlong h,
                                              jstring destPath, jboolean movies) {
     if (!h) return 6;
     Iso* iso = (Iso*)(uintptr_t)h;
@@ -976,7 +976,7 @@ Java_kz_inurasi_iceage3_Installer_isoExtract(JNIEnv* env, jclass, jlong h,
 
 /* Blocking: find PS3_GAME/USRDIR/EBOOT.BIN in the ISO, decrypt, write. */
 extern "C" JNIEXPORT jint JNICALL
-Java_kz_inurasi_iceage3_Installer_selfDecrypt(JNIEnv* env, jclass, jlong h,
+Java_base64E_iceage3_recomp_Installer_selfDecrypt(JNIEnv* env, jclass, jlong h,
                                               jstring inIsoPath, jstring outElfPath,
                                               jstring keysPath) {
     if (!h) return 6;

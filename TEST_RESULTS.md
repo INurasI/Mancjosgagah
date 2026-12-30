@@ -1,5 +1,18 @@
 # TEST_RESULTS.md — результаты проверок
 
+## 2026-12-30 — Release v1.0.0 (`base64E.iceage3.recomp`, Ice Age UI/icon, EN/RU/KK, Export/Import saves, магнетизм, фикс 1 мс мерцания, клавиатура/мышь)
+
+| Проверка | Результат |
+|---|---|
+| Поиск остаточных `kz.inurasi.iceage3` / `kz_inurasi_iceage3` | ✅ `0 leftover references` по `android/ tools/ .github/ README.md` |
+| Проверка JNI-символов (`android_main.cpp`, `install_iso.cpp`) | ✅ Все 12 символов переведены на `Java_base64E_iceage3_recomp_*`, включая `IceAge3Activity_nativeKeyPad` |
+| `tools/hle_overlays.py --target android-runtime` | ✅ 27/27 оверлеев verified (`rsx_vulkan_encode.inc` с `TRANSFER_WRITE → TRANSFER_WRITE` барьером → `388fca2f…`) |
+| `pytest tools/test_tools.py -q` | ✅ `87 passed, 2 skipped in 45.82s` |
+| Java lexer balance (`base64E/iceage3/recomp/*.java`) | ✅ Все 7 файлов сбалансированы (`DiagProvider`, `I18n`, `IceAge3Activity`, `Installer`, `LauncherActivity`, `Saves`, `TouchControls`) |
+| GitHub Actions YAML (`ruby -ryaml`) | ✅ Все 6 `.github/workflows/*.yml` валидны |
+| Графика в Vulkan (`rsx_vulkan_encode.inc`) | ⚠️ Проверено по коду: `RSX_SCALE`, `RSX_VSYNC`, `PS3RECOMP_VK_ROT` применяются на лету; `RSX_ANISO` (Preset) НЕ перечитывается на лету в Vulkan |
+| Финальный тест на устройстве (TECNO KL4) | ⏳ ОЖИДАЕТСЯ: после сборки APK в GitHub Actions (проверить иконку, стиль Ice Age, 1 мс мерцание, EN/RU/KK, экспорт/импорт сохранений, магнетизм, геймпад/клавиатуру/мышь) |
+
 ## 2026-12-27 — B-022j («зззз» фикс + новая удобная раскладка УПРАВЛЕНИЕ)
 
 | Проверка | Результат |
